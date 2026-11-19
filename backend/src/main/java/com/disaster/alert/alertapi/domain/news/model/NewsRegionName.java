@@ -12,8 +12,10 @@ import java.util.Map;
  *
  * @param query   검색에 쓸 지역 이름 하나
  * @param aliases 제목 대조에 쓸 별칭 목록(중복 없음)
+ * @param requiredAliases 제목에 이 중 하나가 반드시 있어야 하는 별칭(시도 이름 등). 비어 있으면 조건 없음
  */
-public record NewsRegionName(String query, List<String> aliases) {
+// Red 단계 뼈대 — requiredAliases 는 Green 에서 채운다
+public record NewsRegionName(String query, List<String> aliases, List<String> requiredAliases) {
 
     /** 시도 전체 이름 → 기사에서 흔히 쓰는 약칭. 표에 없으면 약칭 없이 원래 이름을 쓴다. */
     private static final Map<String, String> SIDO_ABBREVIATION = Map.ofEntries(
@@ -49,6 +51,6 @@ public record NewsRegionName(String query, List<String> aliases) {
         if (!shortName.equals(original)) {
             aliases.add(shortName);
         }
-        return new NewsRegionName(shortName, List.copyOf(aliases));
+        return new NewsRegionName(shortName, List.copyOf(aliases), List.of());
     }
 }

@@ -16,13 +16,14 @@ public final class NewsTitleFilter {
     }
 
     /** 출처가 준 순서를 유지하며 조건을 만족하는 기사만 최대 {@code max} 건 돌려준다. */
-    public static List<NewsItem> filter(List<NewsItem> items, List<String> regionAliases,
+    // Red 단계 뼈대 — region.requiredAliases() 는 Green 에서 반영한다
+    public static List<NewsItem> filter(List<NewsItem> items, NewsRegionName region,
                                         List<String> keywords, NewsPeriod period, int max) {
         // 링크로 중복을 판정한다 — 같은 기사가 여러 검색어에 걸려 두 번 올 수 있다.
         // 제목·기간 조건을 통과한 기사만 링크를 기록해야 탈락한 기사가 같은 링크의 통과본을 막지 않는다
         Set<String> seenUrls = new HashSet<>();
         return items.stream()
-                .filter(item -> containsAny(item.title(), regionAliases))
+                .filter(item -> containsAny(item.title(), region.aliases()))
                 .filter(item -> containsAny(item.title(), keywords))
                 .filter(item -> period.includes(item.publishedAt()))
                 .filter(item -> seenUrls.add(item.url()))

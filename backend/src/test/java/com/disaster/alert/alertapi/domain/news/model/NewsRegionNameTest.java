@@ -34,4 +34,20 @@ class NewsRegionNameTest {
         assertThat(name.query()).isEqualTo("경북");
         assertThat(name.aliases()).contains("경상북도", "경북");
     }
+
+    /**
+     * 여러 시도에 같은 이름이 있는 시군구("중구"는 서울·부산·대구…)는 시군구 이름만으로 검색하면 다른 도시 기사가 섞인다.
+     * 그래서 시도 약칭을 검색어에 붙이고, 제목에도 시도 이름이 있어야 한다는 조건을 둔다.
+     * Red 단계 뼈대는 query "중구", requiredAliases 빈 목록을 돌려줘 둘 다 단언에서 실패한다.
+     */
+    @Test
+    @DisplayName("여러 시도에 있는 시군구 이름은 시도 약칭을 붙여 검색하고 제목에 시도가 있어야 한다")
+    void ambiguousSigunguRequiresSido() {
+        // 준비 + 실행: "중구"는 서울·부산·대구·인천·대전·울산에 모두 있다
+        NewsRegionName name = NewsRegionName.of("부산광역시 중구");
+
+        // 검증: 검색은 "부산 중구", 제목 조건은 "부산"(또는 부산광역시)이 필수
+        assertThat(name.query()).isEqualTo("부산 중구");
+        assertThat(name.requiredAliases()).contains("부산");
+    }
 }

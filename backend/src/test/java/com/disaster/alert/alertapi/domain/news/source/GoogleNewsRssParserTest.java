@@ -11,6 +11,7 @@ import java.time.LocalDateTime;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatCode;
 
 /**
  * 구글 뉴스 RSS 응답을 기사 목록으로 읽는 규칙을 고정한다. 픽스처는 실제 응답(인천 화재 검색)에서 기사 2건만 잘라 둔 것이다.
@@ -21,7 +22,11 @@ import static org.assertj.core.api.Assertions.assertThat;
 class GoogleNewsRssParserTest {
 
     private static String sampleXml() throws IOException {
-        try (InputStream in = GoogleNewsRssParserTest.class.getResourceAsStream("/news/google-news-sample.xml")) {
+        return readFixture("/news/google-news-sample.xml");
+    }
+
+    private static String readFixture(String path) throws IOException {
+        try (InputStream in = GoogleNewsRssParserTest.class.getResourceAsStream(path)) {
             return new String(in.readAllBytes(), StandardCharsets.UTF_8);
         }
     }
@@ -47,5 +52,23 @@ class GoogleNewsRssParserTest {
         // 검증: 한국은 GMT+9 라 같은 날 16:00 — 날짜 경계 근처 기사가 하루 어긋나지 않게 하는 변환
         assertThat(items).hasSize(2);
         assertThat(items.get(0).publishedAt()).isEqualTo(LocalDateTime.of(2026, 7, 18, 16, 0));
+    }
+
+    /**
+     * 기사 하나의 발행 시각 형식이 달라도(RFC 1123 이 못 읽는 "UTC" 표기) 나머지 기사까지 잃지 않는다.
+     * 현재 구현은 DateTimeParseException 을 그대로 던져 전체 검색이 실패하므로 첫 단언에서 실패한다.
+     */
+    @Test
+    @DisplayName("발행 시각을 읽을 수 없는 기사는 그 기사만 건너뛴다")
+    void skipsOnlyItemWithUnreadableDate() throws IOException {
+        // 준비: 3건 중 가운데 기사의 pubDate 가 "Thu, 19 Nov 2026 01:00:00 UTC" — RFC 1123 은 UTC 대신 GMT/오프셋만 읽는다
+        String xml = readFixture("/news/google-news-bad-date.xml");
+
+        // 검증 1: 한 기사 때문에 전체 파싱이 예외로 터지면 정상 기사 2건도 못 보여 준다
+        assertThatCode(() -> GoogleNewsRssParser.parse(xml)).doesNotThrowAnyException();
+
+        // 검증 2: 읽을 수 있는 앞뒤 기사 2건만 순서대로 남는다
+        List<NewsItem> items = GoogleNewsRssParser.parse(xml);
+        assertThat(items).extracting(NewsItem::press).containsExactly("소방방재신문", "연합뉴스");
     }
 }

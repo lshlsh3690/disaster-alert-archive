@@ -19,8 +19,8 @@ import static org.assertj.core.api.Assertions.assertThat;
  */
 class NewsTitleFilterTest {
 
-    /** 대조에 쓰는 지역 별칭 — 시군구 전체 이름과 줄인 이름. */
-    private static final List<String> ALIASES = List.of("청도군", "청도");
+    /** 대조에 쓰는 지역 — 별칭은 시군구 전체 이름과 줄인 이름, 시도 필수 조건은 없다. */
+    private static final NewsRegionName REGION = new NewsRegionName("청도", List.of("청도군", "청도"), List.of());
     /** 핵심어(폭염 동의어 일부). */
     private static final List<String> KEYWORDS = List.of("폭염", "열사병");
     /** 사건 기간: 7/18 15:30 첫 알림 ~ 7/20 10:00 마지막 알림 + 여유 3일 → 7/18 00:00 ~ 7/23 10:00. */
@@ -41,7 +41,7 @@ class NewsTitleFilterTest {
         NewsItem both = item("청도군 폭염 속 열사병 환자 속출", "u2", IN_PERIOD);
 
         // 실행: 두 기사를 한 번에 거른다
-        List<NewsItem> result = NewsTitleFilter.filter(List.of(regionOnly, both), ALIASES, KEYWORDS, PERIOD, 5);
+        List<NewsItem> result = NewsTitleFilter.filter(List.of(regionOnly, both), REGION, KEYWORDS, PERIOD, 5);
 
         // 검증: 핵심어가 없는 기사는 빠지고 둘 다 있는 기사만 남는다
         assertThat(result).containsExactly(both);
@@ -54,7 +54,7 @@ class NewsTitleFilterTest {
         NewsItem both = item("청도 열사병 사망 잇따라", "u1", IN_PERIOD);
 
         // 실행
-        List<NewsItem> result = NewsTitleFilter.filter(List.of(both), ALIASES, KEYWORDS, PERIOD, 5);
+        List<NewsItem> result = NewsTitleFilter.filter(List.of(both), REGION, KEYWORDS, PERIOD, 5);
 
         // 검증: 별칭 중 하나, 핵심어 중 하나만 맞아도 통과한다(각 목록 안은 OR, 두 목록 사이는 AND)
         assertThat(result).containsExactly(both);
@@ -68,7 +68,7 @@ class NewsTitleFilterTest {
         NewsItem inside = item("청도군 폭염 피해 집계", "u2", IN_PERIOD);
 
         // 실행
-        List<NewsItem> result = NewsTitleFilter.filter(List.of(late, inside), ALIASES, KEYWORDS, PERIOD, 5);
+        List<NewsItem> result = NewsTitleFilter.filter(List.of(late, inside), REGION, KEYWORDS, PERIOD, 5);
 
         // 검증: 비슷한 이름의 다른 해·다른 사건 기사를 막는 것이 기간의 역할
         assertThat(result).containsExactly(inside);
@@ -84,9 +84,41 @@ class NewsTitleFilterTest {
         input.add(1, item("청도군 폭염 기사 중복", "u0", IN_PERIOD));
 
         // 실행: 한도 5
-        List<NewsItem> result = NewsTitleFilter.filter(input, ALIASES, KEYWORDS, PERIOD, 5);
+        List<NewsItem> result = NewsTitleFilter.filter(input, REGION, KEYWORDS, PERIOD, 5);
 
         // 검증: 중복(u0 두 번째)은 빠지고, 출처가 준 순서대로 u0~u4 다섯 건만 남는다
         assertThat(result).extracting(NewsItem::url).containsExactly("u0", "u1", "u2", "u3", "u4");
+    }
+
+    @Test
+    @DisplayName("여러 시도에 있는 시군구는 제목에 시도 이름이 없으면 버린다")
+    void dropsAmbiguousSigunguWithoutSido() {
+        // 준비: 부산 중구 사건인데 출처 검색은 "중구"가 든 다른 도시 기사도 섞어 준다
+        NewsRegionName busanJung = NewsRegionName.of("부산광역시 중구");
+        NewsItem seoul = item("서울 중구 상가 화재", "u1", IN_PERIOD);
+        NewsItem busan = item("부산 중구 상가 화재", "u2", IN_PERIOD);
+
+        // 실행: 핵심어는 "화재"
+        List<NewsItem> result = NewsTitleFilter.filter(List.of(seoul, busan), busanJung, List.of("화재"), PERIOD, 5);
+
+        // 검증: 두 제목 모두 "중구"+"화재"는 있지만, 시도가 맞는 부산 기사만 남는다.
+        // Red 단계 뼈대는 시도 조건을 보지 않아 서울 기사까지 남기므로 실패한다
+        assertThat(result).containsExactly(busan);
+    }
+
+    @Test
+    @DisplayName("사건 기간의 끝은 마지막 알림 날짜 + 여유 일수의 하루 끝까지다")
+    void periodEndIsInclusiveOfWholeLastDay() {
+        // 준비: 마지막 알림 7/20 06:00, 여유 3일 → 끝 날짜는 7/23. 7/23 09:00 은 마지막 알림 시각(06:00)+3일보다 뒤다
+        NewsPeriod morningPeriod =
+                new NewsPeriod(LocalDateTime.of(2026, 7, 18, 15, 30), LocalDateTime.of(2026, 7, 20, 6, 0), 3);
+        NewsItem sameDay = item("청도군 폭염 후속 보도", "u1", LocalDateTime.of(2026, 7, 23, 9, 0));
+
+        // 실행
+        List<NewsItem> result = NewsTitleFilter.filter(List.of(sameDay), REGION, KEYWORDS, morningPeriod, 5);
+
+        // 검증: 기간은 시각이 아니라 일 단위라 그날 안에 나온 후속 보도는 남아야 한다.
+        // 현재 구현은 7/23 06:00 에서 끊어 이 기사를 버리므로 실패한다
+        assertThat(result).containsExactly(sameDay);
     }
 }
