@@ -184,6 +184,18 @@ clustering:
     mover-keywords: "찾습니다|실종|수배|가출|배회|탈출|출몰|멧돼지|들개|늑대"   # 현재 읽는 코드 없음(옛 게이트)
     animal-keywords: "탈출|출몰|멧돼지|들개|늑대"   # 인물(이름+나이) 아닌 동물·비정형만 임베딩+LLM
 
+# 사건 관련 뉴스 기사(specs/010-news-event-link). 출처는 구글 뉴스 RSS 검색(비공식 — 문서·한도 없음).
+# 화면이 기사 API 를 부를 때 그 요청 안에서 동기로 찾는다(research R1). 기타 유형만 핵심어 추출에 LLM 을 사건당 한 번 쓴다.
+news:
+  # 끄면 기사 API 가 HIDDEN 을 돌려주고 출처·LLM 을 부르지 않는다. 출처가 막히거나 형식이 바뀌었을 때 화면은 그대로 두고 기사만 끄는 용도
+  enabled: ${NEWS_ENABLED:true}
+  refresh-hours: 6            # 진행 중 사건 재검색 주기, 실패한 검색의 재시도 간격(FR-008, research R3)
+  grace-days: 3               # 마지막 알림 뒤 며칠까지 발행된 기사를 사건 기사로 보나(FR-004). 실측 시작값
+  max-articles: 5             # 사건당 표시·저장 기사 수(FR-001)
+  min-interval-ms: 2000       # 출처 호출 사이 전역 최소 간격 — 크롤러가 화면을 대량으로 열어도 시간당 최대 1,800회(research R2)
+  max-wait-ms: 5000           # 차례가 이보다 뒤면 검색하지 않고 저장 목록만 준다 — 요청 스레드를 오래 잡지 않기 위함
+  refusal-pause-minutes: 30   # 출처가 거부(429·503·RSS 아닌 응답)하면 이 시간 동안 새 검색을 멈춘다(FR-009)
+
 springdoc:
   swagger-ui:
     path: /swagger-ui.html
