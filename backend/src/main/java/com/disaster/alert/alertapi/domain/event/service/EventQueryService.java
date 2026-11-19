@@ -8,6 +8,7 @@ import com.disaster.alert.alertapi.domain.disasteralert.repository.DisasterAlert
 import com.disaster.alert.alertapi.domain.event.dto.EventAlertItem;
 import com.disaster.alert.alertapi.domain.event.dto.EventDetailResponse;
 import com.disaster.alert.alertapi.domain.event.dto.EventListResponse;
+import com.disaster.alert.alertapi.domain.event.dto.EventNewsSubject;
 import com.disaster.alert.alertapi.domain.event.dto.EventSearchRequest;
 import com.disaster.alert.alertapi.domain.event.dto.EventTimelineRow;
 import com.disaster.alert.alertapi.domain.event.model.DisasterEvent;
@@ -26,6 +27,7 @@ import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.time.ZoneId;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -235,5 +237,30 @@ public class EventQueryService {
     /** 사건의 대표 알림 sn — 가장 먼저 발령된 알림, 같은 시각이면 작은 sn. 알림이 없으면 null. */
     public Long representativeSn(Long eventId) {
         return disasterEventRepository.findRepresentativeSn(eventId).orElse(null);
+    }
+
+    // ── 사건 관련 기사용 조회 (specs/010-news-event-link) ─────────────
+
+    /**
+     * 기사 찾기에 필요한 사건 정보 — 대표 유형·지역, 기간, 진행 여부, 서로 다른 본문(발령순).
+     * 진행 여부는 사건 상세와 같은 계산을 쓴다. 번역하지 않는다.
+     *
+     * @throws CustomException 없는 사건 (EVENT_NOT_FOUND)
+     */
+    public EventNewsSubject newsSubject(Long eventId) {
+        DisasterEvent event = disasterEventRepository.findById(eventId)
+                .orElseThrow(() -> new CustomException(ErrorCode.EVENT_NOT_FOUND, "id=" + eventId));
+        List<String> messages = disasterEventRepository.findTimelineRows(eventId).stream()
+                .sorted(Comparator.comparing(EventTimelineRow::createdAt))
+                .map(EventTimelineRow::message)
+                .distinct()
+                .toList();
+        return new EventNewsSubject(
+                event.getPrimaryDisasterType(),
+                event.getPrimaryRegionName(),
+                event.getFirstAlertAt(),
+                event.getLastAlertAt(),
+                event.isActive(LocalDateTime.now(KST)),
+                messages);
     }
 }
