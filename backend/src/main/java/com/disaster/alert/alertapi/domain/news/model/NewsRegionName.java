@@ -3,18 +3,19 @@ package com.disaster.alert.alertapi.domain.news.model;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 /**
  * 사건 대표 지역명에서 만든 검색용 이름과 제목 대조용 별칭(FR-003a, research R5).
  *
  * <p>뉴스 제목은 "경상북도 청도군"이 아니라 "청도"·"청도군"으로 쓰므로, 시군구가 있으면 시군구를,
  * 없으면 시도 약칭을 검색 이름으로 쓴다. 별칭은 제목 대조에 쓰는 원래 이름과 줄인 이름이다.
+ * 여러 시도에 같은 이름이 있는 시군구("중구" 등)는 시도 약칭을 검색어에 붙이고 제목에도 시도가 있어야 한다.
  *
- * @param query   검색에 쓸 지역 이름 하나
- * @param aliases 제목 대조에 쓸 별칭 목록(중복 없음)
+ * @param query           검색에 쓸 지역 이름
+ * @param aliases         제목 대조에 쓸 별칭 목록(중복 없음)
  * @param requiredAliases 제목에 이 중 하나가 반드시 있어야 하는 별칭(시도 이름 등). 비어 있으면 조건 없음
  */
-// Red 단계 뼈대 — requiredAliases 는 Green 에서 채운다
 public record NewsRegionName(String query, List<String> aliases, List<String> requiredAliases) {
 
     /** 시도 전체 이름 → 기사에서 흔히 쓰는 약칭. 표에 없으면 약칭 없이 원래 이름을 쓴다. */
@@ -27,16 +28,45 @@ public record NewsRegionName(String query, List<String> aliases, List<String> re
             Map.entry("경상남도", "경남"), Map.entry("제주특별자치도", "제주"),
             Map.entry("전남광주통합특별시", "전남광주"));
 
+    /**
+     * 여러 시도에 같은 이름이 있는 시군구. 2026-11-19 활성 법정동에서 시도가 둘 이상인 시군구를 조회한 결과이고,
+     * 경기 광주시는 줄이면 "광주"가 되어 옛 광주광역시 기사와 겹치므로 함께 넣었다.
+     */
+    private static final Set<String> AMBIGUOUS_SIGUNGU =
+            Set.of("중구", "동구", "서구", "남구", "북구", "강서구", "고성군", "광주시");
+
+    /** 전남광주통합특별시(2026-07 통합) 소속 구는 기사에서 옛 이름 그대로 "광주 동구"처럼 쓴다. */
+    private static final String MERGED_SIDO = "전남광주통합특별시";
+
     public static NewsRegionName of(String primaryRegionName) {
         // 1) 공백으로 나눠 첫 토큰은 시도, 둘째 토큰이 있으면 시군구로 본다
         String[] tokens = primaryRegionName.trim().split("\\s+");
-        if (tokens.length >= 2) {
-            // 2) 시군구가 있으면 시군구로 검색한다 — 기사는 시도를 생략하고 "청도"처럼 쓴다
-            return build(tokens[1], stripSigunguSuffix(tokens[1]));
-        }
-        // 3) 시군구가 없으면 시도 약칭으로 검색한다. 표에 없는 이름이면 원래 이름 그대로 쓴다
         String sido = tokens[0];
-        return build(sido, SIDO_ABBREVIATION.getOrDefault(sido, sido));
+        String sidoShort = SIDO_ABBREVIATION.getOrDefault(sido, sido);
+        if (tokens.length < 2) {
+            // 2) 시군구가 없으면 시도 약칭으로 검색한다. 표에 없는 이름이면 원래 이름 그대로 쓴다
+            return build(sido, sidoShort, sidoShort, List.of());
+        }
+        // 3) 시군구가 있으면 시군구로 검색한다 — 기사는 시도를 생략하고 "청도"처럼 쓴다
+        String sigungu = tokens[1];
+        String sigunguShort = stripSigunguSuffix(sigungu);
+        if (!AMBIGUOUS_SIGUNGU.contains(sigungu)) {
+            return build(sigungu, sigunguShort, sigunguShort, List.of());
+        }
+        // 4) 다른 시도에도 있는 이름이면 시도 약칭을 붙여 검색하고, 제목에도 시도가 있어야 남긴다
+        return build(sigungu, sigunguShort, sidoShort + " " + sigunguShort, requiredSido(sido, sidoShort));
+    }
+
+    /** 제목에서 시도를 알아볼 이름들 — 정식 이름과 약칭, 통합 시도는 옛 광주·전남 이름도. */
+    private static List<String> requiredSido(String sido, String sidoShort) {
+        List<String> names = new ArrayList<>(List.of(sido));
+        if (!sidoShort.equals(sido)) {
+            names.add(sidoShort);
+        }
+        if (MERGED_SIDO.equals(sido)) {
+            names.addAll(List.of("광주", "전남"));
+        }
+        return List.copyOf(names);
     }
 
     /** "청도군" → "청도". 두 글자 이름("중구" 등)은 떼면 한 글자만 남아 오탐이 크므로 그대로 둔다. */
@@ -45,12 +75,12 @@ public record NewsRegionName(String query, List<String> aliases, List<String> re
         return name.length() >= 3 && hasSuffix ? name.substring(0, name.length() - 1) : name;
     }
 
-    private static NewsRegionName build(String original, String shortName) {
+    private static NewsRegionName build(String original, String shortName, String query, List<String> required) {
         List<String> aliases = new ArrayList<>();
         aliases.add(original);
         if (!shortName.equals(original)) {
             aliases.add(shortName);
         }
-        return new NewsRegionName(shortName, List.copyOf(aliases), List.of());
+        return new NewsRegionName(query, List.copyOf(aliases), required);
     }
 }

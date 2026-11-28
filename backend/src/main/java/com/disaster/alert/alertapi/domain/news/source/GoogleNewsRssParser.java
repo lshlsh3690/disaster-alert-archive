@@ -4,15 +4,16 @@ import com.disaster.alert.alertapi.domain.news.model.NewsItem;
 import org.w3c.dom.Document;
 import org.w3c.dom.Element;
 import org.w3c.dom.NodeList;
+import org.xml.sax.InputSource;
 
 import javax.xml.XMLConstants;
 import javax.xml.parsers.DocumentBuilderFactory;
-import java.io.ByteArrayInputStream;
-import java.nio.charset.StandardCharsets;
+import java.io.StringReader;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.time.ZonedDateTime;
 import java.time.format.DateTimeFormatter;
+import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -30,7 +31,7 @@ public final class GoogleNewsRssParser {
     }
 
     /**
-     * @return 응답에 담긴 순서대로의 기사. 제목·링크·발행 시각이 없는 item 은 건너뛴다
+     * @return 응답에 담긴 순서대로의 기사. 제목·링크·발행 시각이 없거나 발행 시각을 읽을 수 없는 item 은 건너뛴다
      * @throws IllegalArgumentException XML 이 아니거나 읽을 수 없을 때(호출한 쪽이 출처 거부로 처리한다)
      */
     public static List<NewsItem> parse(String xml) {
@@ -60,9 +61,14 @@ public final class GoogleNewsRssParser {
                 ? rawTitle.substring(0, rawTitle.length() - suffix.length())
                 : rawTitle;
         // RSS 시각은 GMT(RFC 1123) — 한국 시간으로 바꿔 사건 기간과 같은 기준으로 비교한다
-        LocalDateTime publishedAt = ZonedDateTime.parse(pubDate, DateTimeFormatter.RFC_1123_DATE_TIME)
-                .withZoneSameInstant(KST).toLocalDateTime();
-        return new NewsItem(title, press, link, publishedAt);
+        try {
+            LocalDateTime publishedAt = ZonedDateTime.parse(pubDate, DateTimeFormatter.RFC_1123_DATE_TIME)
+                    .withZoneSameInstant(KST).toLocalDateTime();
+            return new NewsItem(title, press, link, publishedAt);
+        } catch (DateTimeParseException e) {
+            // 형식이 다른 기사 하나(예: "UTC" 표기) 때문에 나머지 기사까지 잃지 않도록 그 기사만 건너뛴다
+            return null;
+        }
     }
 
     /** item 안의 첫 해당 태그 텍스트. 없거나 비었으면 null. */
@@ -86,7 +92,7 @@ public final class GoogleNewsRssParser {
             factory.setXIncludeAware(false);
             factory.setExpandEntityReferences(false);
             return factory.newDocumentBuilder()
-                    .parse(new ByteArrayInputStream(xml.getBytes(StandardCharsets.UTF_8)));
+                    .parse(new InputSource(new StringReader(xml)));
         } catch (Exception e) {
             throw new IllegalArgumentException("구글 뉴스 RSS 를 읽을 수 없다", e);
         }
