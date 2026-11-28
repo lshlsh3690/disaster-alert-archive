@@ -94,7 +94,10 @@ class NewsRegionNameTest {
         // 준비 + 실행
         NewsRegionName name = NewsRegionName.of("전남광주통합특별시");
 
-        // 검증: "경기"가 제목에 있으면 "광주" 매칭과 무관하게 버려야 한다
-        assertThat(name.excludedAliases()).contains("경기");
+        // 검증: 배제 별칭은 "경기" 단독이 아니라 "경기 광주"류 지명 구절이어야 한다 — 단독 "경기"는
+        // "야구 경기"·"경기 침체"처럼 흔한 일반 명사라 그걸로 좁히면 정상 기사까지 버린다(2차 code-reviewer
+        // 재검토로 발견된 회귀, 커밋 94e9e084 리뷰)
+        assertThat(name.excludedAliases()).contains("경기 광주");
+        assertThat(name.excludedAliases()).noneMatch(alias -> alias.equals("경기"));
     }
 }

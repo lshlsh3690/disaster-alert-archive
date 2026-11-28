@@ -53,9 +53,12 @@ public record NewsRegionName(String query, List<String> aliases, List<String> re
             //    한 토큰만으로는 없어 "전남" 쪽 기사는 검색 단계에서 놓칠 수 있다(별칭에는 넣어 둬서
             //    제목에 "전남"이 있으면 걸러지지는 않게 한다 — 검색 재현율의 한계이지 정확도 문제는 아니다).
             //    다만 "광주" 하나만으로는 경기도 광주시(별개 지자체, "경기 광주시"로 쓰임)와 겹친다 —
-            //    "경기"가 제목에 있으면 그쪽으로 보고 통째로 버린다(code-reviewer 재검토로 발견).
+            //    "경기 광주"류 지명 구절이 제목에 있으면 그쪽으로 보고 통째로 버린다. 배제 검사는 핵심어와
+            //    같은 순수 부분 문자열이라, 단독 "경기"(운동 경기·경기 침체 등 일반 명사)로 좁혔다간
+            //    "광주 폭우에 야구 경기 취소" 같은 정상 기사까지 버리는 회귀가 난다(code-reviewer 재검토).
             if (MERGED_SIDO.equals(sido)) {
-                return new NewsRegionName("광주", List.of(sido, "전남광주", "광주", "전남"), List.of(), List.of("경기"));
+                return new NewsRegionName("광주", List.of(sido, "전남광주", "광주", "전남"), List.of(),
+                        List.of("경기 광주", "경기도 광주", "경기광주"));
             }
             return build(sido, sidoShort, sidoShort, List.of());
         }

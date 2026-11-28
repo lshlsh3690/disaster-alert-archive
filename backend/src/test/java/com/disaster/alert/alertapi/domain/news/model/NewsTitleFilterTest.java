@@ -160,8 +160,28 @@ class NewsTitleFilterTest {
         List<NewsItem> result = NewsTitleFilter.filter(List.of(gyeonggi, jeonnamGwangju), mergedSidoWhole,
                 List.of("폭염"), PERIOD, 5);
 
-        // 검증: 지명·핵심어·기간 조건은 둘 다 맞지만, "경기"가 있는 쪽은 배제 별칭에 걸려 버려진다
+        // 검증: 지명·핵심어·기간 조건은 둘 다 맞지만, "경기 광주"가 있는 쪽은 배제 별칭에 걸려 버려진다
         assertThat(result).containsExactly(jeonnamGwangju);
+    }
+
+    /**
+     * 배제 별칭을 단독 "경기"가 아니라 "경기 광주"류 구절로 좁혀야 하는 이유 — "경기"는 운동 경기·경기
+     * 침체처럼 지역과 무관하게 아주 흔히 쓰는 일반 명사다. 2차 code-reviewer 재검토(커밋 94e9e084 리뷰)로
+     * 발견된 회귀: 단독 "경기"로 배제하면 이런 정상 기사까지 버려진다.
+     */
+    @Test
+    @DisplayName("배제 구절과 무관하게 '경기'(운동 경기 등 일반 명사)만 있는 제목은 버리지 않는다")
+    void doesNotDropTitleWithUnrelatedGyeonggiWord() {
+        // 준비: 전남광주 시도 전체 사건 — "광주"는 맞고 "경기"는 야구 경기를 뜻할 뿐 경기도가 아니다
+        NewsRegionName mergedSidoWhole = NewsRegionName.of("전남광주통합특별시");
+        NewsItem baseballGame = item("광주 폭우에 프로야구 경기 우천 취소", "u1", IN_PERIOD);
+
+        // 실행: 핵심어는 "폭우"
+        List<NewsItem> result = NewsTitleFilter.filter(List.of(baseballGame), mergedSidoWhole,
+                List.of("폭우"), PERIOD, 5);
+
+        // 검증: 단독 "경기"는 배제 대상이 아니므로 정상 기사로 남는다
+        assertThat(result).containsExactly(baseballGame);
     }
 
     @Test
