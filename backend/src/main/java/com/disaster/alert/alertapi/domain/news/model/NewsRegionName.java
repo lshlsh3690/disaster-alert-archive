@@ -44,7 +44,14 @@ public record NewsRegionName(String query, List<String> aliases, List<String> re
         String sido = tokens[0];
         String sidoShort = SIDO_ABBREVIATION.getOrDefault(sido, sido);
         if (tokens.length < 2) {
-            // 2) 시군구가 없으면 시도 약칭으로 검색한다. 표에 없는 이름이면 원래 이름 그대로 쓴다
+            // 2) 시군구가 없으면 시도 약칭으로 검색한다. 표에 없는 이름이면 원래 이름 그대로 쓴다.
+            //    통합 시도(전남광주)는 기사가 옛 이름을 쓰므로 "광주"로 검색한다(시군구 분기와 같은 이유,
+            //    60행 참고) — 다만 통합 전 두 지역(광주·전남) 중 어느 쪽 사건인지 구분할 정보가 시도
+            //    한 토큰만으로는 없어 "전남" 쪽 기사는 검색 단계에서 놓칠 수 있다(별칭에는 넣어 둬서
+            //    제목에 "전남"이 있으면 걸러지지는 않게 한다 — 검색 재현율의 한계이지 정확도 문제는 아니다).
+            if (MERGED_SIDO.equals(sido)) {
+                return new NewsRegionName("광주", List.of(sido, "전남광주", "광주", "전남"), List.of());
+            }
             return build(sido, sidoShort, sidoShort, List.of());
         }
         // 3) 시군구가 있으면 시군구로 검색한다 — 기사는 시도를 생략하고 "청도"처럼 쓴다

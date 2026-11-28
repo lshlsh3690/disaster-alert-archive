@@ -67,4 +67,20 @@ class NewsRegionNameTest {
         assertThat(name.query()).isEqualTo("광주 동구");
         assertThat(name.requiredAliases()).contains("광주", "전남");
     }
+
+    /**
+     * 시군구 없이 시도 전체("전남광주통합특별시")가 대표 지역인 사건도 같은 옛 이름 문제가 있다 —
+     * code-reviewer 재검토(커밋 2e48b402 리뷰)로 발견된, 시군구 분기와 짝이 되는 버그.
+     */
+    @Test
+    @DisplayName("전남광주통합특별시가 시도 전체로 대표 지역이어도 검색어·별칭에 옛 이름을 쓴다")
+    void mergedSidoWholeRegionUsesArticleFacingNames() {
+        // 준비 + 실행: 시군구 토큰 없이 시도 하나만 있는 대표 지역명
+        NewsRegionName name = NewsRegionName.of("전남광주통합특별시");
+
+        // 검증: "전남광주"로 검색하면 "광주"·"전남" 기사를 놓친다. 둘 중 어느 쪽 사건인지 구분할 정보가
+        // 없으므로 검색어는 "광주"로 좁히고, 제목 대조용 별칭에는 "전남"도 남겨 둔다.
+        assertThat(name.query()).isEqualTo("광주");
+        assertThat(name.aliases()).contains("광주", "전남");
+    }
 }

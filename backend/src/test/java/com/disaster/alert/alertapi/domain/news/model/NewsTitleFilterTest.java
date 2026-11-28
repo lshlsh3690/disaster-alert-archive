@@ -107,6 +107,24 @@ class NewsTitleFilterTest {
     }
 
     /**
+     * 핵심어는 지명이 아니라 "집중호우"·"대형산불"처럼 다른 한글 단어에 그대로 붙어 쓰이는 게 흔하다.
+     * 지명 오탐을 막으려고 넣은 경계 검사(앞 글자가 한글이면 불인정)를 핵심어에도 그대로 적용했다가
+     * 이런 정상 표기까지 탈락하는 회귀가 났다 — code-reviewer 재검토(커밋 2e48b402 리뷰)로 발견.
+     */
+    @Test
+    @DisplayName("핵심어는 다른 한글 단어에 붙어 있어도(집중호우 등) 인정한다")
+    void keywordMatchIgnoresWordBoundary() {
+        // 준비: "호우"가 "집중호우"에 붙어 있다 — 지명이었다면 경계 검사로 탈락했을 모양
+        NewsItem glued = item("청도군 집중호우로 도로 통제", "u1", IN_PERIOD);
+
+        // 실행: 핵심어 목록에 "호우"를 넣어 확인한다(이 클래스 상단 KEYWORDS 는 폭염 동의어라 새로 만든다)
+        List<NewsItem> result = NewsTitleFilter.filter(List.of(glued), REGION, List.of("호우"), PERIOD, 5);
+
+        // 검증: 지명과 달리 핵심어는 순수 부분 문자열로 봐야 하므로 남는다
+        assertThat(result).containsExactly(glued);
+    }
+
+    /**
      * "서구"는 "대구 서구"의 별칭이자 "달서구"의 뒷부분이기도 하다. 부분 문자열로만 대조하면 전혀 다른
      * 구(달서구)의 기사를 "서구" 사건으로 잘못 붙인다 — code-reviewer 지적(커밋 62049b53 리뷰)으로
      * 발견된 버그. 제목 앞 글자가 한글이면 더 큰 지명의 일부로 보고 인정하지 않아야 한다.

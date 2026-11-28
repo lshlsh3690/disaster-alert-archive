@@ -22,17 +22,24 @@ public final class NewsTitleFilter {
         // 제목·기간 조건을 통과한 기사만 링크를 기록해야 탈락한 기사가 같은 링크의 통과본을 막지 않는다
         Set<String> seenUrls = new HashSet<>();
         return items.stream()
-                .filter(item -> containsAny(item.title(), region.aliases()))
+                .filter(item -> containsRegionName(item.title(), region.aliases()))
                 // 여러 시도에 있는 시군구는 시도 이름도 있어야 한다 — 다른 도시의 같은 이름 기사를 막는다
-                .filter(item -> region.requiredAliases().isEmpty() || containsAny(item.title(), region.requiredAliases()))
-                .filter(item -> containsAny(item.title(), keywords))
+                .filter(item -> region.requiredAliases().isEmpty() || containsRegionName(item.title(), region.requiredAliases()))
+                // 핵심어는 지명이 아니라 "집중호우"·"대형산불"처럼 다른 한글 단어에 그대로 붙어 쓰이는 게
+                // 흔하다 — 경계 검사를 걸면 그런 정상 표기까지 탈락한다(code-reviewer 재검토로 발견된 회귀),
+                // 그래서 핵심어는 순수 부분 문자열로만 본다.
+                .filter(item -> containsAnySubstring(item.title(), keywords))
                 .filter(item -> period.includes(item.publishedAt()))
                 .filter(item -> seenUrls.add(item.url()))
                 .limit(max)
                 .collect(Collectors.toList());
     }
 
-    private static boolean containsAny(String title, List<String> words) {
+    private static boolean containsAnySubstring(String title, List<String> words) {
+        return words.stream().anyMatch(title::contains);
+    }
+
+    private static boolean containsRegionName(String title, List<String> words) {
         return words.stream().anyMatch(word -> containsAsWord(title, word));
     }
 
@@ -40,6 +47,7 @@ public final class NewsTitleFilter {
      * 부분 문자열이 아니라 "독립된 이름"으로 포함되는지 본다. 예: "서구"는 "대구 서구 화재"에서는
      * 인정하지만 "대구 달서구 화재"에서는 "달서구" 뒤쪽에 붙어 있을 뿐이므로 인정하지 않는다 — 앞 글자가
      * 한글이면 더 큰 지명의 일부일 수 있어서다. 같은 단어가 제목에 여러 번 나오면 다음 위치도 본다.
+     * 지명에만 쓴다 — 핵심어는 {@link #containsAnySubstring}을 쓴다(위 주석 참고).
      */
     private static boolean containsAsWord(String title, String word) {
         int from = 0;
