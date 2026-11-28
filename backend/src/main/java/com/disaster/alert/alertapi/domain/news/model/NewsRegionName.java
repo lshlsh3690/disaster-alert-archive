@@ -53,8 +53,12 @@ public record NewsRegionName(String query, List<String> aliases, List<String> re
         if (!AMBIGUOUS_SIGUNGU.contains(sigungu)) {
             return build(sigungu, sigunguShort, sigunguShort, List.of());
         }
-        // 4) 다른 시도에도 있는 이름이면 시도 약칭을 붙여 검색하고, 제목에도 시도가 있어야 남긴다
-        return build(sigungu, sigunguShort, sidoShort + " " + sigunguShort, requiredSido(sido, sidoShort));
+        // 4) 다른 시도에도 있는 이름이면 시도 이름을 붙여 검색하고, 제목에도 시도가 있어야 남긴다.
+        //    검색어 접두어는 기사가 실제로 쓰는 이름 기준이다 — 통합 시도(전남광주)는 기사가 옛 이름
+        //    "광주"를 그대로 쓰므로, 검색어에 "전남광주"를 붙이면 그 기사들이 출처 단계에서부터 안 걸린다
+        //    (제목 대조용 requiredAliases 에만 옛 이름을 넣는 것으로는 부족하다).
+        String queryPrefix = MERGED_SIDO.equals(sido) ? "광주" : sidoShort;
+        return build(sigungu, sigunguShort, queryPrefix + " " + sigunguShort, requiredSido(sido, sidoShort));
     }
 
     /** 제목에서 시도를 알아볼 이름들 — 정식 이름과 약칭, 통합 시도는 옛 광주·전남 이름도. */

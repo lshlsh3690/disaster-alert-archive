@@ -50,4 +50,21 @@ class NewsRegionNameTest {
         assertThat(name.query()).isEqualTo("부산 중구");
         assertThat(name.requiredAliases()).contains("부산");
     }
+
+    /**
+     * 2026-07 광주광역시·전라남도가 전남광주통합특별시로 합쳐졌지만, 기사는 여전히 옛 이름 "광주"를 쓴다.
+     * 검색어에 새 통합 시도 이름("전남광주")을 붙이면 "광주 동구 화재" 같은 실제 기사가 출처 단계에서부터
+     * 안 걸린다 — code-reviewer 지적(커밋 62049b53 리뷰)으로 발견된 버그.
+     */
+    @Test
+    @DisplayName("전남광주통합특별시 소속 구는 검색어에 기사가 실제로 쓰는 옛 이름 '광주'를 붙인다")
+    void mergedSidoUsesArticleFacingNameInQuery() {
+        // 준비 + 실행: 통합 시도의 "동구" — 광주광역시 시절에도, 지금도 기사는 "광주 동구"로 쓴다
+        NewsRegionName name = NewsRegionName.of("전남광주통합특별시 동구");
+
+        // 검증: 검색어는 "전남광주 동구"가 아니라 "광주 동구"여야 실제 기사를 찾는다.
+        // 제목 대조용 필수 별칭에는 신·구 이름을 모두 남겨 어느 쪽으로 써도 통과하게 한다.
+        assertThat(name.query()).isEqualTo("광주 동구");
+        assertThat(name.requiredAliases()).contains("광주", "전남");
+    }
 }

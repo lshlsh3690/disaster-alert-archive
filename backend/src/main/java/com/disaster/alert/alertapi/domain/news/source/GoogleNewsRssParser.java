@@ -1,6 +1,7 @@
 package com.disaster.alert.alertapi.domain.news.source;
 
 import com.disaster.alert.alertapi.domain.news.model.NewsItem;
+import lombok.extern.slf4j.Slf4j;
 import org.w3c.dom.Document;
 import org.w3c.dom.Element;
 import org.w3c.dom.NodeList;
@@ -23,6 +24,7 @@ import java.util.List;
  * <p>구글은 제목 끝에 " - 언론사"를 붙이고 발행 시각을 GMT 로 준다. 그대로 쓰면 언론사가 두 번 나오고
  * 시각이 9시간 어긋나 기간 필터가 틀어진다.
  */
+@Slf4j
 public final class GoogleNewsRssParser {
 
     private static final ZoneId KST = ZoneId.of("Asia/Seoul");
@@ -66,7 +68,10 @@ public final class GoogleNewsRssParser {
                     .withZoneSameInstant(KST).toLocalDateTime();
             return new NewsItem(title, press, link, publishedAt);
         } catch (DateTimeParseException e) {
-            // 형식이 다른 기사 하나(예: "UTC" 표기) 때문에 나머지 기사까지 잃지 않도록 그 기사만 건너뛴다
+            // 형식이 다른 기사 하나(예: "UTC" 표기) 때문에 나머지 기사까지 잃지 않도록 그 기사만 건너뛴다.
+            // 다만 아무 흔적도 안 남기면 "관련 기사 없음"과 구분이 안 되므로 warn 으로 남긴다 — 구글이 응답
+            // 형식을 바꿔 전건이 이 분기를 타도 이 로그로만 알아챌 수 있다(이 레포는 로그가 유일한 신호).
+            log.warn("뉴스 RSS pubDate 를 읽을 수 없어 건너뜀 — link={}, pubDate={}", link, pubDate);
             return null;
         }
     }

@@ -106,6 +106,26 @@ class NewsTitleFilterTest {
         assertThat(result).containsExactly(busan);
     }
 
+    /**
+     * "서구"는 "대구 서구"의 별칭이자 "달서구"의 뒷부분이기도 하다. 부분 문자열로만 대조하면 전혀 다른
+     * 구(달서구)의 기사를 "서구" 사건으로 잘못 붙인다 — code-reviewer 지적(커밋 62049b53 리뷰)으로
+     * 발견된 버그. 제목 앞 글자가 한글이면 더 큰 지명의 일부로 보고 인정하지 않아야 한다.
+     */
+    @Test
+    @DisplayName("다른 구 이름 뒤에 붙어 나오는 동명 시군구는 독립된 이름으로 보지 않는다")
+    void doesNotMatchSigunguGluedInsideAnotherGuName() {
+        // 준비: 대구 서구 사건인데, 제목 조건(시도 "대구" + 시군구 "서구")만 보면 "달서구" 기사도 걸려든다
+        NewsRegionName daeguSeo = NewsRegionName.of("대구광역시 서구");
+        NewsItem dalseo = item("대구 달서구 상가 화재", "u1", IN_PERIOD);
+        NewsItem seo = item("대구 서구 상가 화재", "u2", IN_PERIOD);
+
+        // 실행
+        List<NewsItem> result = NewsTitleFilter.filter(List.of(dalseo, seo), daeguSeo, List.of("화재"), PERIOD, 5);
+
+        // 검증: "서구"가 "달서구"의 일부로만 들어있는 기사는 빠지고, 독립된 "서구"만 남는다
+        assertThat(result).containsExactly(seo);
+    }
+
     @Test
     @DisplayName("사건 기간의 끝은 마지막 알림 날짜 + 여유 일수의 하루 끝까지다")
     void periodEndIsInclusiveOfWholeLastDay() {

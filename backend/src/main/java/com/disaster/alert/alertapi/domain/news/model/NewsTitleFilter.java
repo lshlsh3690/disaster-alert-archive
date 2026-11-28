@@ -33,6 +33,29 @@ public final class NewsTitleFilter {
     }
 
     private static boolean containsAny(String title, List<String> words) {
-        return words.stream().anyMatch(title::contains);
+        return words.stream().anyMatch(word -> containsAsWord(title, word));
+    }
+
+    /**
+     * 부분 문자열이 아니라 "독립된 이름"으로 포함되는지 본다. 예: "서구"는 "대구 서구 화재"에서는
+     * 인정하지만 "대구 달서구 화재"에서는 "달서구" 뒤쪽에 붙어 있을 뿐이므로 인정하지 않는다 — 앞 글자가
+     * 한글이면 더 큰 지명의 일부일 수 있어서다. 같은 단어가 제목에 여러 번 나오면 다음 위치도 본다.
+     */
+    private static boolean containsAsWord(String title, String word) {
+        int from = 0;
+        while (true) {
+            int idx = title.indexOf(word, from);
+            if (idx < 0) {
+                return false;
+            }
+            if (idx == 0 || !isHangul(title.charAt(idx - 1))) {
+                return true;
+            }
+            from = idx + 1;
+        }
+    }
+
+    private static boolean isHangul(char c) {
+        return c >= 0xAC00 && c <= 0xD7A3;
     }
 }
