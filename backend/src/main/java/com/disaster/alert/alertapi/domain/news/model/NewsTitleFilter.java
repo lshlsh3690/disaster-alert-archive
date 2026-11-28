@@ -25,6 +25,9 @@ public final class NewsTitleFilter {
                 .filter(item -> containsRegionName(item.title(), region.aliases()))
                 // 여러 시도에 있는 시군구는 시도 이름도 있어야 한다 — 다른 도시의 같은 이름 기사를 막는다
                 .filter(item -> region.requiredAliases().isEmpty() || containsRegionName(item.title(), region.requiredAliases()))
+                // 동명이지만 확실히 다른 지역(경기 광주시 등)이 제목에 있으면 통째로 버린다 — 경계 검사로는
+                // "광주"/"광주시" 자체를 구분할 수 없어 공존 단어로 거른다
+                .filter(item -> region.excludedAliases().isEmpty() || !containsAnySubstring(item.title(), region.excludedAliases()))
                 // 핵심어는 지명이 아니라 "집중호우"·"대형산불"처럼 다른 한글 단어에 그대로 붙어 쓰이는 게
                 // 흔하다 — 경계 검사를 걸면 그런 정상 표기까지 탈락한다(code-reviewer 재검토로 발견된 회귀),
                 // 그래서 핵심어는 순수 부분 문자열로만 본다.

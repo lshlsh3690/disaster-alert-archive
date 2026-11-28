@@ -20,7 +20,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 class NewsTitleFilterTest {
 
     /** 대조에 쓰는 지역 — 별칭은 시군구 전체 이름과 줄인 이름, 시도 필수 조건은 없다. */
-    private static final NewsRegionName REGION = new NewsRegionName("청도", List.of("청도군", "청도"), List.of());
+    private static final NewsRegionName REGION = new NewsRegionName("청도", List.of("청도군", "청도"), List.of(), List.of());
     /** 핵심어(폭염 동의어 일부). */
     private static final List<String> KEYWORDS = List.of("폭염", "열사병");
     /** 사건 기간: 7/18 15:30 첫 알림 ~ 7/20 10:00 마지막 알림 + 여유 3일 → 7/18 00:00 ~ 7/23 10:00. */
@@ -142,6 +142,26 @@ class NewsTitleFilterTest {
 
         // 검증: "서구"가 "달서구"의 일부로만 들어있는 기사는 빠지고, 독립된 "서구"만 남는다
         assertThat(result).containsExactly(seo);
+    }
+
+    /**
+     * "광주" 하나만으로 경기도 광주시 기사까지 걸리는 걸 막는다 — code-reviewer 재검토(커밋 303620b9
+     * 리뷰)로 발견된 버그. 배제 별칭("경기")이 있으면 다른 조건이 다 맞아도 버려야 한다.
+     */
+    @Test
+    @DisplayName("배제 별칭이 제목에 있으면 다른 조건을 다 만족해도 버린다")
+    void dropsTitleWithExcludedAlias() {
+        // 준비: 전남광주통합특별시가 시도 전체로 대표 지역인 사건 — "광주"만으로는 경기도 광주시와 겹친다
+        NewsRegionName mergedSidoWhole = NewsRegionName.of("전남광주통합특별시");
+        NewsItem gyeonggi = item("경기 광주시, 폭염경보 발효…무더위쉼터 운영", "u1", IN_PERIOD);
+        NewsItem jeonnamGwangju = item("광주 폭염특보 확대", "u2", IN_PERIOD);
+
+        // 실행: 핵심어는 "폭염"
+        List<NewsItem> result = NewsTitleFilter.filter(List.of(gyeonggi, jeonnamGwangju), mergedSidoWhole,
+                List.of("폭염"), PERIOD, 5);
+
+        // 검증: 지명·핵심어·기간 조건은 둘 다 맞지만, "경기"가 있는 쪽은 배제 별칭에 걸려 버려진다
+        assertThat(result).containsExactly(jeonnamGwangju);
     }
 
     @Test

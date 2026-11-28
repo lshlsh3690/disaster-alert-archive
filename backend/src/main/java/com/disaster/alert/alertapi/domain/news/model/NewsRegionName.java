@@ -15,8 +15,11 @@ import java.util.Set;
  * @param query           검색에 쓸 지역 이름
  * @param aliases         제목 대조에 쓸 별칭 목록(중복 없음)
  * @param requiredAliases 제목에 이 중 하나가 반드시 있어야 하는 별칭(시도 이름 등). 비어 있으면 조건 없음
+ * @param excludedAliases 제목에 이 중 하나라도 있으면 통째로 버리는 이름(동명이지만 확실히 다른 지역).
+ *                        비어 있으면 조건 없음
  */
-public record NewsRegionName(String query, List<String> aliases, List<String> requiredAliases) {
+public record NewsRegionName(String query, List<String> aliases, List<String> requiredAliases,
+                              List<String> excludedAliases) {
 
     /** 시도 전체 이름 → 기사에서 흔히 쓰는 약칭. 표에 없으면 약칭 없이 원래 이름을 쓴다. */
     private static final Map<String, String> SIDO_ABBREVIATION = Map.ofEntries(
@@ -49,8 +52,10 @@ public record NewsRegionName(String query, List<String> aliases, List<String> re
             //    60행 참고) — 다만 통합 전 두 지역(광주·전남) 중 어느 쪽 사건인지 구분할 정보가 시도
             //    한 토큰만으로는 없어 "전남" 쪽 기사는 검색 단계에서 놓칠 수 있다(별칭에는 넣어 둬서
             //    제목에 "전남"이 있으면 걸러지지는 않게 한다 — 검색 재현율의 한계이지 정확도 문제는 아니다).
+            //    다만 "광주" 하나만으로는 경기도 광주시(별개 지자체, "경기 광주시"로 쓰임)와 겹친다 —
+            //    "경기"가 제목에 있으면 그쪽으로 보고 통째로 버린다(code-reviewer 재검토로 발견).
             if (MERGED_SIDO.equals(sido)) {
-                return new NewsRegionName("광주", List.of(sido, "전남광주", "광주", "전남"), List.of());
+                return new NewsRegionName("광주", List.of(sido, "전남광주", "광주", "전남"), List.of(), List.of("경기"));
             }
             return build(sido, sidoShort, sidoShort, List.of());
         }
@@ -92,6 +97,6 @@ public record NewsRegionName(String query, List<String> aliases, List<String> re
         if (!shortName.equals(original)) {
             aliases.add(shortName);
         }
-        return new NewsRegionName(query, List.copyOf(aliases), required);
+        return new NewsRegionName(query, List.copyOf(aliases), required, List.of());
     }
 }

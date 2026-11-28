@@ -89,9 +89,17 @@ public class NewsKeywordExtractor {
         return sb.toString();
     }
 
-    /** {@code {"keywords": [...]}} 의 문자열 원소. 형식이 다르면 예외를 던져 실패로 센다. */
+    /**
+     * {@code {"keywords": [...]}} 의 문자열 원소. 배열이 아니라 문자열 하나만 온 경우도 받아 준다 —
+     * temperature 0 이라 같은 사건은 같은 응답이 나오므로, 특정 사건에서 모델이 매번 배열이 아닌
+     * 형식으로만 답하면 6시간마다 유료 호출이 영원히 실패로 반복된다(code-reviewer 지적). 그 밖의
+     * 형식(숫자·객체 등)은 그대로 예외를 던져 실패로 센다.
+     */
     private List<String> parseKeywords(String raw) throws Exception {
         JsonNode keywords = objectMapper.readTree(raw).path("keywords");
+        if (keywords.isTextual()) {
+            return List.of(keywords.asText());
+        }
         if (!keywords.isArray()) {
             throw new IllegalStateException("keywords 배열이 없는 응답");
         }

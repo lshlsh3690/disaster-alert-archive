@@ -1,5 +1,6 @@
 package com.disaster.alert.alertapi.domain.news.source;
 
+import com.disaster.alert.alertapi.domain.news.config.NewsProperties;
 import com.disaster.alert.alertapi.domain.news.model.NewsItem;
 import com.disaster.alert.alertapi.domain.news.model.NewsSearchQuery;
 import org.springframework.http.HttpHeaders;
@@ -35,12 +36,12 @@ public class GoogleNewsRssSource implements NewsSource {
             "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36";
     // 구글 검색 연산자는 일 단위라 전날부터 묻는다(정확한 기간은 NewsPeriod 가 다시 거른다)
     private static final int AFTER_DAYS_BEFORE_FIRST = 1;
-    // before: 는 그날을 포함하지 않는다 — 마지막 알림 + 여유 3일을 다 받으려고 하루를 더 둔다
-    private static final int BEFORE_DAYS_AFTER_LAST = 4;
 
     private final RestClient restClient;
+    private final NewsProperties newsProperties;
 
-    public GoogleNewsRssSource() {
+    public GoogleNewsRssSource(NewsProperties newsProperties) {
+        this.newsProperties = newsProperties;
         SimpleClientHttpRequestFactory factory = new SimpleClientHttpRequestFactory();
         factory.setConnectTimeout(CONNECT_TIMEOUT);
         factory.setReadTimeout(READ_TIMEOUT);
@@ -66,14 +67,19 @@ public class GoogleNewsRssSource implements NewsSource {
         }
     }
 
-    /** {@code {지역} (k1 OR k2) after:{첫 알림 전날} before:{마지막 알림 + 4일}}, 한국어·한국 지역판. */
-    static URI searchUri(NewsSearchQuery query) {
+    /**
+     * {@code {지역} (k1 OR k2) after:{첫 알림 전날} before:{마지막 알림 + 여유일수 + 1일}}, 한국어·한국 지역판.
+     * before: 는 그날을 포함하지 않으므로 {@code news.grace-days} 를 다 받으려면 하루를 더 둔다 — 이 값이
+     * {@link com.disaster.alert.alertapi.domain.news.model.NewsPeriod} 가 기사를 다시 거르는 기준과
+     * 어긋나면, 설정을 늘려도 구글이 애초에 기사를 안 주는 조용한 축소가 생긴다(code-reviewer 지적).
+     */
+    URI searchUri(NewsSearchQuery query) {
         String keywords = query.keywords().stream()
                 .map(GoogleNewsRssSource::quoteIfPhrase)
                 .collect(Collectors.joining(" OR ", "(", ")"));
         String q = query.region() + " " + keywords
                 + " after:" + query.from().toLocalDate().minusDays(AFTER_DAYS_BEFORE_FIRST)
-                + " before:" + query.to().toLocalDate().plusDays(BEFORE_DAYS_AFTER_LAST);
+                + " before:" + query.to().toLocalDate().plusDays(newsProperties.graceDays() + 1L);
         // 변수로 넘겨 엄격하게 인코딩한다 — 리터럴로 두면 검색어 속 '+' 같은 문자가 그대로 나가 공백으로 읽힌다
         return UriComponentsBuilder.fromUriString(SEARCH_URL)
                 .queryParam("q", "{q}")
@@ -85,9 +91,17 @@ public class GoogleNewsRssSource implements NewsSource {
                 .toUri();
     }
 
-    /** 띄어쓴 핵심어는 묶지 않으면 OR 가 단어 하나에만 걸려 검색 뜻이 바뀐다. */
+    /**
+     * 띄어쓴 핵심어는 묶지 않으면 OR 가 단어 하나에만 걸려 검색 뜻이 바뀐다. LLM이 준 핵심어에 따옴표가
+     * 섞여 있으면 묶었을 때 구문이 깨지고, 맨 앞이 "-"면 구글이 제외 연산자로 읽으므로 둘 다 지운다
+     * (code-reviewer 지적 — NewsKeywordSanitizer 는 이 둘을 거르지 않는다).
+     */
     private static String quoteIfPhrase(String keyword) {
-        return keyword.contains(" ") ? "\"" + keyword + "\"" : keyword;
+        String cleaned = keyword.replace("\"", "");
+        while (cleaned.startsWith("-")) {
+            cleaned = cleaned.substring(1);
+        }
+        return cleaned.contains(" ") ? "\"" + cleaned + "\"" : cleaned;
     }
 
     private String fetch(URI uri) {

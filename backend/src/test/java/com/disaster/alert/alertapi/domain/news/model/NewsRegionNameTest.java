@@ -83,4 +83,18 @@ class NewsRegionNameTest {
         assertThat(name.query()).isEqualTo("광주");
         assertThat(name.aliases()).contains("광주", "전남");
     }
+
+    /**
+     * "광주" 하나만으로는 경기도 광주시(별개 지자체, 기사는 "경기 광주시"로 쓴다)와 겹친다 — code-reviewer
+     * 재검토(커밋 303620b9 리뷰)로 발견된, 시도 전체 분기에만 있던 버그.
+     */
+    @Test
+    @DisplayName("전남광주통합특별시가 시도 전체로 대표 지역이면 경기도 광주시를 배제 대상으로 둔다")
+    void mergedSidoWholeRegionExcludesGyeonggiGwangju() {
+        // 준비 + 실행
+        NewsRegionName name = NewsRegionName.of("전남광주통합특별시");
+
+        // 검증: "경기"가 제목에 있으면 "광주" 매칭과 무관하게 버려야 한다
+        assertThat(name.excludedAliases()).contains("경기");
+    }
 }
