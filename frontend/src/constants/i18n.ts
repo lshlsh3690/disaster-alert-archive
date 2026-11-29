@@ -418,6 +418,15 @@ export const i18n = {
       unbound: "이 재난문자는 현재 어떤 사건으로도 묶여 있지 않습니다. 아래는 원문 기록입니다.",
       viewAlert: "원문 상세 보기",
     },
+    news: {
+      title: "관련 기사",
+      loading: "관련 기사를 찾고 있습니다.",
+      empty: "관련 기사를 찾지 못했습니다.",
+      unavailable: "지금은 관련 기사를 불러올 수 없습니다. 잠시 후 다시 확인해 주세요.",
+      disclaimer: "자동으로 찾은 기사라 관련 없는 기사가 섞일 수 있습니다.",
+      sourceGoogle: "출처: Google 뉴스",
+      opensNewTab: "새 창",
+    },
     levels: { 안전안내: "안전안내", 긴급재난: "긴급재난", 위급재난: "위급재난" },
     metroShort: {
       서울특별시: "서울",
@@ -1000,6 +1009,15 @@ export const i18n = {
       unbound: "This alert is not currently grouped into any event. Below is the original record.",
       viewAlert: "View original alert",
     },
+    news: {
+      title: "Related news",
+      loading: "Looking for related news articles.",
+      empty: "No related news articles were found.",
+      unavailable: "Related news is unavailable right now. Please check again later.",
+      disclaimer: "These articles were found automatically, so some may be unrelated.",
+      sourceGoogle: "Source: Google News",
+      opensNewTab: "opens in a new tab",
+    },
     levels: { 안전안내: "Safety Notice", 긴급재난: "Emergency Disaster", 위급재난: "Critical Disaster" },
     metroShort: {
       서울특별시: "Seoul",
@@ -1509,6 +1527,15 @@ export const i18n = {
       unbound: "この災害文字は現在どの事案にもまとめられていません。以下は原文の記録です。",
       viewAlert: "原文の詳細を見る",
     },
+    news: {
+      title: "関連記事",
+      loading: "関連記事を探しています。",
+      empty: "関連記事は見つかりませんでした。",
+      unavailable: "現在、関連記事を読み込めません。しばらくしてから再度ご確認ください。",
+      disclaimer: "自動で見つけた記事のため、関係のない記事が含まれる場合があります。",
+      sourceGoogle: "出典: Google ニュース",
+      opensNewTab: "新しいタブで開く",
+    },
     levels: { 안전안내: "安全案内", 긴급재난: "緊急災害", 위급재난: "危急災害" },
     metroShort: {
       서울특별시: "ソウル",
@@ -2017,6 +2044,15 @@ export const i18n = {
       copyFailed: "无法复制，请手动选择地址复制。",
       unbound: "该灾害短信目前未归入任何事件。以下为原文记录。",
       viewAlert: "查看原文详情",
+    },
+    news: {
+      title: "相关新闻",
+      loading: "正在查找相关新闻。",
+      empty: "未找到相关新闻。",
+      unavailable: "暂时无法加载相关新闻，请稍后再查看。",
+      disclaimer: "以下新闻为自动检索结果，可能包含无关报道。",
+      sourceGoogle: "来源：Google 新闻",
+      opensNewTab: "在新标签页中打开",
     },
     levels: { 안전안내: "安全通知", 긴급재난: "紧急灾害", 위급재난: "危急灾害" },
     metroShort: {
