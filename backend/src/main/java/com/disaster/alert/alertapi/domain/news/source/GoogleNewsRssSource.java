@@ -3,6 +3,7 @@ package com.disaster.alert.alertapi.domain.news.source;
 import com.disaster.alert.alertapi.domain.news.config.NewsProperties;
 import com.disaster.alert.alertapi.domain.news.model.NewsItem;
 import com.disaster.alert.alertapi.domain.news.model.NewsSearchQuery;
+import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.http.client.SimpleClientHttpRequestFactory;
@@ -25,6 +26,7 @@ import java.util.stream.Collectors;
  * 출처가 느리면 요청 스레드를 오래 잡기 때문이다.
  */
 @Component
+@RequiredArgsConstructor
 public class GoogleNewsRssSource implements NewsSource {
 
     private static final String ID = "GOOGLE_NEWS";
@@ -37,15 +39,14 @@ public class GoogleNewsRssSource implements NewsSource {
     // 구글 검색 연산자는 일 단위라 전날부터 묻는다(정확한 기간은 NewsPeriod 가 다시 거른다)
     private static final int AFTER_DAYS_BEFORE_FIRST = 1;
 
-    private final RestClient restClient;
+    private final RestClient restClient = buildRestClient();
     private final NewsProperties newsProperties;
 
-    public GoogleNewsRssSource(NewsProperties newsProperties) {
-        this.newsProperties = newsProperties;
+    private static RestClient buildRestClient() {
         SimpleClientHttpRequestFactory factory = new SimpleClientHttpRequestFactory();
         factory.setConnectTimeout(CONNECT_TIMEOUT);
         factory.setReadTimeout(READ_TIMEOUT);
-        this.restClient = RestClient.builder()
+        return RestClient.builder()
                 .requestFactory(factory)
                 .defaultHeader(HttpHeaders.USER_AGENT, USER_AGENT)
                 .build();
@@ -77,7 +78,7 @@ public class GoogleNewsRssSource implements NewsSource {
         String keywords = query.keywords().stream()
                 .map(GoogleNewsRssSource::quoteIfPhrase)
                 .collect(Collectors.joining(" OR ", "(", ")"));
-        String q = query.region() + " " + keywords
+        String q = regionTerm(query.regions()) + " " + keywords
                 + " after:" + query.from().toLocalDate().minusDays(AFTER_DAYS_BEFORE_FIRST)
                 + " before:" + query.to().toLocalDate().plusDays(newsProperties.graceDays() + 1L);
         // 변수로 넘겨 엄격하게 인코딩한다 — 리터럴로 두면 검색어 속 '+' 같은 문자가 그대로 나가 공백으로 읽힌다
@@ -102,6 +103,16 @@ public class GoogleNewsRssSource implements NewsSource {
             cleaned = cleaned.substring(1);
         }
         return cleaned.contains(" ") ? "\"" + cleaned + "\"" : cleaned;
+    }
+
+    /** 한 곳이면 그대로, 여러 곳이면 OR 묶음. "부산 중구"처럼 두 단어인 지역은 괄호로 묶어야 OR 가 흐트러지지 않는다. */
+    private static String regionTerm(List<String> regions) {
+        if (regions.size() == 1) {
+            return regions.get(0);
+        }
+        return regions.stream()
+                .map(region -> region.contains(" ") ? "(" + region + ")" : region)
+                .collect(Collectors.joining(" OR ", "(", ")"));
     }
 
     private String fetch(URI uri) {

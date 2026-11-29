@@ -37,7 +37,7 @@ class GoogleNewsRssSourceTest {
     @DisplayName("검색 기간은 첫 알림 전날부터 마지막 알림 + grace-days + 1일까지다")
     void dateRangeFollowsGraceDaysConfig() {
         // 준비: 첫 알림 11/10, 마지막 알림 11/12, grace-days=3 → before 는 11/16(=12+3+1)
-        NewsSearchQuery query = new NewsSearchQuery("청도", List.of("폭염"),
+        NewsSearchQuery query = new NewsSearchQuery(List.of("청도"), List.of("폭염"),
                 LocalDateTime.of(2026, 11, 10, 9, 0), LocalDateTime.of(2026, 11, 12, 18, 0));
 
         // 실행
@@ -52,7 +52,7 @@ class GoogleNewsRssSourceTest {
     @DisplayName("띄어쓴 핵심어는 따옴표로 묶어 OR 범위가 단어 하나에 걸리지 않게 한다")
     void quotesPhraseKeywords() {
         // 준비: 핵심어 하나는 단어 하나("늑대"), 하나는 구("퀴어 축제")
-        NewsSearchQuery query = new NewsSearchQuery("대전", List.of("늑대", "퀴어 축제"),
+        NewsSearchQuery query = new NewsSearchQuery(List.of("대전"), List.of("늑대", "퀴어 축제"),
                 LocalDateTime.of(2026, 11, 10, 9, 0), LocalDateTime.of(2026, 11, 12, 18, 0));
 
         // 실행
@@ -66,7 +66,7 @@ class GoogleNewsRssSourceTest {
     @DisplayName("검색어 속 '+'가 변수로 엄격히 인코딩돼 공백으로 읽히지 않는다")
     void encodesPlusSignStrictly() {
         // 준비: 핵심어에 '+'가 섞여 있다 — 리터럴 쿼리 문자열에 그대로 두면 '+'가 공백으로 해석된다
-        NewsSearchQuery query = new NewsSearchQuery("청도", List.of("C++"),
+        NewsSearchQuery query = new NewsSearchQuery(List.of("청도"), List.of("C++"),
                 LocalDateTime.of(2026, 11, 10, 9, 0), LocalDateTime.of(2026, 11, 12, 18, 0));
 
         // 실행
@@ -76,5 +76,14 @@ class GoogleNewsRssSourceTest {
         // 디코딩하면 원래 핵심어가 그대로 나온다
         assertThat(uri.getRawQuery()).contains("%2B");
         assertThat(decodedQ(uri)).contains("C++");
+    }
+
+    @Test
+    @DisplayName("지역이 여러 곳이면 OR 로 묶고, 두 단어 지역은 괄호로 한 번 더 묶는다")
+    void groupsMultipleRegionsWithOr() {
+        NewsSearchQuery query = new NewsSearchQuery(List.of("부산 중구", "청도"), List.of("화재"),
+                LocalDateTime.of(2026, 11, 10, 9, 0), LocalDateTime.of(2026, 11, 12, 18, 0));
+
+        assertThat(decodedQ(SOURCE.searchUri(query))).startsWith("((부산 중구) OR 청도) (화재) after:");
     }
 }

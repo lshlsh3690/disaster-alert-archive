@@ -250,10 +250,13 @@ public class EventQueryService {
     public EventNewsSubject newsSubject(Long eventId) {
         DisasterEvent event = disasterEventRepository.findById(eventId)
                 .orElseThrow(() -> new CustomException(ErrorCode.EVENT_NOT_FOUND, "id=" + eventId));
-        List<String> messages = disasterEventRepository.findTimelineRows(eventId).stream()
+        List<EventTimelineRow> rows = disasterEventRepository.findTimelineRows(eventId).stream()
                 .sorted(Comparator.comparing(EventTimelineRow::createdAt))
-                .map(EventTimelineRow::message)
-                .distinct()
+                .toList();
+        List<String> messages = rows.stream().map(EventTimelineRow::message).distinct().toList();
+        Map<Long, List<String>> regionNames = loadRegionNames(rows);
+        List<List<String>> regionNamesByAlert = rows.stream()
+                .map(r -> regionNames.getOrDefault(r.alertId(), List.of()))
                 .toList();
         return new EventNewsSubject(
                 event.getPrimaryDisasterType(),
@@ -261,6 +264,7 @@ public class EventQueryService {
                 event.getFirstAlertAt(),
                 event.getLastAlertAt(),
                 event.isActive(LocalDateTime.now(KST)),
-                messages);
+                messages,
+                regionNamesByAlert);
     }
 }

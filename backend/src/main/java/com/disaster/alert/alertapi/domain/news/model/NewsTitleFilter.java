@@ -1,5 +1,8 @@
 package com.disaster.alert.alertapi.domain.news.model;
 
+import lombok.AccessLevel;
+import lombok.NoArgsConstructor;
+
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -10,10 +13,8 @@ import java.util.stream.Collectors;
  *
  * <p>출처 검색은 느슨해 같은 지역의 다른 소식이나 한참 뒤 기사가 섞여 오므로 호출한 쪽이 다시 거른다.
  */
+@NoArgsConstructor(access = AccessLevel.PRIVATE)
 public final class NewsTitleFilter {
-
-    private NewsTitleFilter() {
-    }
 
     /** 출처가 준 순서를 유지하며 조건을 만족하는 기사만 최대 {@code max} 건 돌려준다. */
     public static List<NewsItem> filter(List<NewsItem> items, NewsRegionName region,
@@ -22,12 +23,7 @@ public final class NewsTitleFilter {
         // 제목·기간 조건을 통과한 기사만 링크를 기록해야 탈락한 기사가 같은 링크의 통과본을 막지 않는다
         Set<String> seenUrls = new HashSet<>();
         return items.stream()
-                .filter(item -> containsRegionName(item.title(), region.aliases()))
-                // 여러 시도에 있는 시군구는 시도 이름도 있어야 한다 — 다른 도시의 같은 이름 기사를 막는다
-                .filter(item -> region.requiredAliases().isEmpty() || containsRegionName(item.title(), region.requiredAliases()))
-                // 동명이지만 확실히 다른 지역(경기 광주시 등)이 제목에 있으면 통째로 버린다 — 경계 검사로는
-                // "광주"/"광주시" 자체를 구분할 수 없어 공존 단어로 거른다
-                .filter(item -> region.excludedAliases().isEmpty() || !containsAnySubstring(item.title(), region.excludedAliases()))
+                .filter(item -> matchesRegion(item.title(), region))
                 // 핵심어는 지명이 아니라 "집중호우"·"대형산불"처럼 다른 한글 단어에 그대로 붙어 쓰이는 게
                 // 흔하다 — 경계 검사를 걸면 그런 정상 표기까지 탈락한다(code-reviewer 재검토로 발견된 회귀),
                 // 그래서 핵심어는 순수 부분 문자열로만 본다.
@@ -36,6 +32,15 @@ public final class NewsTitleFilter {
                 .filter(item -> seenUrls.add(item.url()))
                 .limit(max)
                 .collect(Collectors.toList());
+    }
+
+    private static boolean matchesRegion(String title, NewsRegionName region) {
+        return containsRegionName(title, region.aliases())
+                // 여러 시도에 있는 시군구는 시도 이름도 있어야 한다 — 다른 도시의 같은 이름 기사를 막는다
+                && (region.requiredAliases().isEmpty() || containsRegionName(title, region.requiredAliases()))
+                // 동명이지만 확실히 다른 지역(경기 광주시 등)이 제목에 있으면 버린다 — 경계 검사로는
+                // "광주"/"광주시" 자체를 구분할 수 없어 공존 단어로 거른다
+                && !containsAnySubstring(title, region.excludedAliases());
     }
 
     private static boolean containsAnySubstring(String title, List<String> words) {

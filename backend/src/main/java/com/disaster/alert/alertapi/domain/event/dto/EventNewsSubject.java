@@ -13,6 +13,7 @@ import java.util.List;
  * @param lastAlertAt         마지막 알림 시각
  * @param active              진행 중 여부 — 사건 상세 응답과 같은 계산({@code DisasterEvent.isActive})
  * @param messages            서로 다른 문자 본문, 발령순(실종자 판정·핵심어 추출 입력)
+ * @param regionNamesByAlert  알림마다의 지역명, 발령순(번진 지역까지 기사를 찾기 위한 입력)
  */
 public record EventNewsSubject(
         String primaryDisasterType,
@@ -20,6 +21,7 @@ public record EventNewsSubject(
         LocalDateTime firstAlertAt,
         LocalDateTime lastAlertAt,
         boolean active,
-        List<String> messages
+        List<String> messages,
+        List<List<String>> regionNamesByAlert
 ) {
 }

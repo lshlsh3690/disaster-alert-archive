@@ -9,17 +9,20 @@ import com.disaster.alert.alertapi.domain.event.model.MergeMethod;
 import com.disaster.alert.alertapi.domain.event.repository.DisasterEventRepository;
 import com.disaster.alert.alertapi.domain.news.dto.EventNewsResponse;
 import com.disaster.alert.alertapi.domain.news.model.NewsItem;
+import com.disaster.alert.alertapi.domain.news.model.NewsSearchQuery;
 import com.disaster.alert.alertapi.domain.news.repository.EventNewsArticleRepository;
 import com.disaster.alert.alertapi.domain.news.source.NewsSource;
 import com.disaster.alert.alertapi.global.testsupport.IntegrationTest;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -106,6 +109,48 @@ class EventNewsServiceIntegrationTest {
         assertThat(response.source()).isNull();
         assertThat(response.articles()).isEmpty();
         verifyNoInteractions(newsSource, keywordExtractor);
+    }
+
+    @Test
+    @DisplayName("유형 없이 UNKNOWN 으로 저장된 사건은 유형 이름이 아니라 본문 핵심어로 검색한다")
+    void 유형_없는_사건은_본문_핵심어로_검색한다() {
+        // 유형 없는 알림으로 만든 사건은 "UNKNOWN" 이 저장된다. 그 글자를 검색어로 쓰면 기사가 영원히 안 붙는다
+        saveAlert(SN, "청도군 낙석 발생, 도로 우회 바랍니다", saveEvent("UNKNOWN"));
+        when(newsSource.id()).thenReturn("GOOGLE_NEWS");
+        when(keywordExtractor.extract(any(), any())).thenReturn(Optional.of(List.of("낙석")));
+        when(newsSource.search(any())).thenReturn(List.of(item("청도 낙석으로 도로 통제", "https://news.example/3")));
+
+        EventNewsResponse response = eventNewsService.getNews(SN);
+
+        ArgumentCaptor<NewsSearchQuery> query = ArgumentCaptor.forClass(NewsSearchQuery.class);
+        verify(newsSource).search(query.capture());
+        assertThat(query.getValue().keywords()).containsExactly("낙석");
+        assertThat(response.status()).isEqualTo(EventNewsResponse.Status.FOUND);
+    }
+
+    @Test
+    @DisplayName("문자가 번진 시군구는 검색어에만 더하고, 제목에는 대표 지역이 있어야 남긴다")
+    void 번진_지역은_검색어에만_더한다() {
+        DisasterEvent event = saveEvent("호우");
+        saveAlert(SN, "청도군 호우경보, 하천 접근 금지", event);
+        DisasterAlert spread = DisasterAlert.builder()
+                .sn(SN + 1).message("밀양시 호우로 하천 범람").disasterType("호우")
+                .createdAt(FIRST_ALERT_AT.plusHours(1)).build();
+        spread.assignToEvent(event, 2, null, MergeMethod.SEED);
+        spread.addRegionCode("4827000000"); // 경상남도 밀양시
+        alertRepository.saveAndFlush(spread);
+        when(newsSource.id()).thenReturn("GOOGLE_NEWS");
+        when(newsSource.search(any())).thenReturn(List.of(
+                item("밀양 호우로 하천 범람", "https://news.example/4"),
+                item("청도 호우, 밀양까지 하천 범람", "https://news.example/5")));
+
+        EventNewsResponse response = eventNewsService.getNews(SN);
+
+        ArgumentCaptor<NewsSearchQuery> query = ArgumentCaptor.forClass(NewsSearchQuery.class);
+        verify(newsSource).search(query.capture());
+        assertThat(query.getValue().regions()).containsExactly("청도", "밀양");
+        assertThat(response.articles()).extracting(EventNewsResponse.Article::url)
+                .containsExactly("https://news.example/5");
     }
 
     @Test
