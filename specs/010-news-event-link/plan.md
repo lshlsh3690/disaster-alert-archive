@@ -63,7 +63,7 @@
 | IV. 정직한 문서화 | 통과 | 실측 수치와 판정 주체(사람 판단)를 spec 가정 절에 남겼다. 받아들인 한계(다중 인스턴스 중복 검색, 이름 없는 실종 문자)는 research 에 적었다 |
 | V. 한글 커밋 | 통과 | 해당 없음(작업 시 스킬 사용) |
 | VI. 순수 도메인 규칙 | 통과 | 지역명·유형 동의어·핵심어 정리·기간·제목 조건·다시 찾기 판정·RSS 파싱·간격 제한은 JPA·Spring import 없는 클래스로 둔다(data-model 표). 출처는 포트 `NewsSource` 를 처음부터 둔다. 같은 역할의 연동 대상이 둘 이상이 되는 경계(구글 → 네이버 대체 전제, FR-010)라 원칙의 예외 조항에 해당한다. 핵심어 추출기는 구현이 하나라 포트 없이 service 로 둔다 |
-| VII. 맥락 경계 | 통과 | `domain/news` 는 알림·사건 맥락의 리포지토리를 주입하지 않는다. `DisasterAlertQueryService.findBySn`, `EventQueryService.newsSubject`(새 메서드)를 거친다. 저장은 대표 sn 숫자로만 참조하고 `@ManyToOne`·외래 키가 없다 |
+| VII. 맥락 경계 | 통과 | `domain/news` 는 알림·사건 맥락의 리포지토리를 주입하지 않는다. `DisasterAlertQueryService.findAlertSummary`, `EventQueryService.newsSubject`(새 메서드)를 거친다. 저장은 대표 sn 숫자로만 참조하고 `@ManyToOne`·외래 키가 없다 |
 
 Phase 1 설계 후 재검사도 같은 결과다. 위반 사항이 없으므로 복잡도 추적 절은 비워 둔다.
 

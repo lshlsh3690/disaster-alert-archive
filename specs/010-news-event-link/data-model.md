@@ -68,5 +68,5 @@ FAILED ──6h 경과 후 재시도──▶ FOUND / NONE / FAILED
 
 ## 다른 맥락에서 받는 값
 
-- 알림 맥락 `DisasterAlertQueryService.findBySn(sn)` → `AlertSnLookup`(eventId, representativeSn). 기존 메서드 재사용.
+- 알림 맥락 `DisasterAlertQueryService.findAlertSummary(sn)` → `AlertSummary`(eventId, representativeSn). 기존 메서드 재사용.
 - 사건 맥락 `EventQueryService` 에 새 조회 메서드 `newsSubject(eventId)` → `EventNewsSubject`(재난 유형, 대표 지역명, 첫·마지막 알림 시각, 진행 여부, 서로 다른 문자 본문 앞 몇 건). 진행 여부는 사건 상세와 같은 계산을 쓴다. 번역은 하지 않는다.

@@ -2,7 +2,7 @@ package com.disaster.alert.alertapi.domain.news.service;
 
 import com.disaster.alert.alertapi.domain.common.exception.CustomException;
 import com.disaster.alert.alertapi.domain.common.exception.ErrorCode;
-import com.disaster.alert.alertapi.domain.disasteralert.dto.AlertSnLookup;
+import com.disaster.alert.alertapi.domain.disasteralert.dto.AlertSummary;
 import com.disaster.alert.alertapi.domain.disasteralert.service.DisasterAlertQueryService;
 import com.disaster.alert.alertapi.domain.event.dto.EventNewsSubject;
 import com.disaster.alert.alertapi.domain.event.model.DisasterEvent;
@@ -72,7 +72,7 @@ public class EventNewsService {
 
     /** sn 알림이 지금 속한 사건의 관련 기사. 없는 sn 은 DISASTER_ALERT_NOT_FOUND. */
     public EventNewsResponse getNews(Long sn) {
-        AlertSnLookup lookup = alertQueryService.findBySn(sn)
+        AlertSummary lookup = alertQueryService.findAlertSummary(sn)
                 .orElseThrow(() -> new CustomException(ErrorCode.DISASTER_ALERT_NOT_FOUND));
         Long representativeSn = lookup.representativeSn();
         if (lookup.eventId() == null || !properties.enabled()) {
