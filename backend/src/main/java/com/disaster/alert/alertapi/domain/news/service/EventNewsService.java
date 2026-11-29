@@ -72,12 +72,16 @@ public class EventNewsService {
 
     /** sn 알림이 지금 속한 사건의 관련 기사. 없는 sn 은 DISASTER_ALERT_NOT_FOUND. */
     public EventNewsResponse getNews(Long sn) {
+        // sn으로 알림 요약(속한 이벤트 ID, 그 이벤트의 대표 sn)을 가져옴. 수집된 적 없는 sn 이면 404
         AlertSummary lookup = alertQueryService.findAlertSummary(sn)
                 .orElseThrow(() -> new CustomException(ErrorCode.DISASTER_ALERT_NOT_FOUND));
+        // sn이 속한 이벤트의 대표 sn 번호(가장 먼저 발령된 알림). 기사는 이 번호로 저장·조회한다. 이벤트가 없으면 null
         Long representativeSn = lookup.representativeSn();
+        // sn이 속한 이벤트가 없거나 기사 기능이 꺼져 있으면(news.enabled=false) 아무것도 보여주지 않는다(HIDDEN)
         if (lookup.eventId() == null || !properties.enabled()) {
             return EventNewsResponse.hidden(representativeSn);
         }
+        // 기사 검색에 필요한 이벤트 정보를 가져옴(재난 유형, 대표 지역, 첫·마지막 알림 시각, 진행 여부, 문자 본문, 알림별 지역명)
         EventNewsSubject subject = eventQueryService.newsSubject(lookup.eventId());
         // 실종자 사건은 이름이 검색어·기사에 섞이지 않도록 아예 찾지 않는다(FR-000, R7)
         if (subject.messages().stream().anyMatch(MissingPersonIdentity::isPerson)) {
