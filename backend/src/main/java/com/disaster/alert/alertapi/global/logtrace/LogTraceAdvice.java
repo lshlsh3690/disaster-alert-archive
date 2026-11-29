@@ -1,5 +1,6 @@
 package com.disaster.alert.alertapi.global.logtrace;
 
+import lombok.RequiredArgsConstructor;
 import org.aopalliance.intercept.MethodInterceptor;
 import org.aopalliance.intercept.MethodInvocation;
 
@@ -19,15 +20,12 @@ import java.util.stream.Collectors;
 // 그래서 이 클래스가 직접 ThreadLocal 깊이 카운터로 "지금 억제 대상 안에 들어와 있는지"를
 // 추적해, 억제 대상에 처음 들어온 뒤로는 그 안에서 무엇을 호출하든(패키지 무관) 전부
 // LogTrace를 완전히 건너뛴다 — 포인트컷은 관여하지 않고 어드바이스 로직만으로 처리.
+@RequiredArgsConstructor
 public class LogTraceAdvice implements MethodInterceptor {
 
     private final LogTrace logTrace;
     // 0이면 억제 대상 밖, 1 이상이면 억제 대상(또는 그 안에서 중첩 호출된 무언가) 안.
     private final ThreadLocal<Integer> suppressedDepth = ThreadLocal.withInitial(() -> 0);
-
-    public LogTraceAdvice(LogTrace logTrace) {
-        this.logTrace = logTrace;
-    }
 
     @Override
     public Object invoke(MethodInvocation invocation) throws Throwable {

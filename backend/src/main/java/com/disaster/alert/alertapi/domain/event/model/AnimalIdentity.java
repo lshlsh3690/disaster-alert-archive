@@ -1,5 +1,8 @@
 package com.disaster.alert.alertapi.domain.event.model;
 
+import lombok.AccessLevel;
+import lombok.NoArgsConstructor;
+
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Set;
@@ -17,6 +20,7 @@ import java.util.regex.Pattern;
  * cross-region 안 함(보수적). 추출과 Postgres {@code ~} 매칭이 같은 정규식을 공유하도록 POSIX
  * 안전 문자클래스({@code [0-9]}, {@code [ ]})만 쓴다(Java/Postgres 양쪽 호환).
  */
+@NoArgsConstructor(access = AccessLevel.PRIVATE)
 public final class AnimalIdentity {
 
     /**
@@ -51,9 +55,6 @@ public final class AnimalIdentity {
      * 멀리 이동하고 시도 레벨로 태깅되는 경우가 많아 시도 인접을 쓴다.
      */
     private static final Set<String> ENDEMIC = Set.of("멧돼지", "들개", "뱀");
-
-    private AnimalIdentity() {
-    }
 
     /**
      * 본문에서 종 식별 — 사전 순서대로 첫 매칭 canonical 종 반환. 없으면 null.

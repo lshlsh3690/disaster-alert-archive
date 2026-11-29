@@ -1,5 +1,7 @@
 package com.disaster.alert.alertapi.global.translation;
 
+import lombok.RequiredArgsConstructor;
+
 import java.util.Arrays;
 import java.util.Optional;
 
@@ -39,6 +41,7 @@ import java.util.Optional;
  * 구분하고 큰 단위에서 작은 단위 순({@code 忠清南道 牙山市}, {@code Chungcheongnam-do Asan-si})
  * 이다. 현재 시드가 모두 이 구조를 따른다.
  */
+@RequiredArgsConstructor
 public enum SupportedLanguage {
     EN("en"),
     JA("ja"),
@@ -46,10 +49,6 @@ public enum SupportedLanguage {
 
     /** API 요청/응답에서 사용하는 소문자 표기 */
     private final String code;
-
-    SupportedLanguage(String code) {
-        this.code = code;
-    }
 
     public String getCode() {
         return code;

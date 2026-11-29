@@ -1,5 +1,6 @@
 package com.disaster.alert.alertapi.domain.disasteralert.model;
 
+import lombok.RequiredArgsConstructor;
 import com.disaster.alert.alertapi.domain.common.exception.CustomException;
 import com.disaster.alert.alertapi.domain.common.exception.ErrorCode;
 
@@ -10,6 +11,7 @@ import com.disaster.alert.alertapi.domain.common.exception.ErrorCode;
  * 이름 파싱으로 "시 단위"까지만 묶는 기존 {@code /stats/sigungu} 와 달리 구가 있는 일반시(수원시 장안구 등)를
  * 구별로 나눈다.
  */
+@RequiredArgsConstructor
 public enum RegionCodeUnit {
     /** 시군구(5자리, 구가 있는 시는 구 단위). 시도 전체 코드(xx00000000)는 제외한다. */
     SIGUNGU(5),
@@ -17,10 +19,6 @@ public enum RegionCodeUnit {
     EMD(8);
 
     private final int prefixLength;
-
-    RegionCodeUnit(int prefixLength) {
-        this.prefixLength = prefixLength;
-    }
 
     public int prefixLength() {
         return prefixLength;

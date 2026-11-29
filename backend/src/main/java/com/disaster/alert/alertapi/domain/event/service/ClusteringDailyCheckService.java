@@ -1,5 +1,6 @@
 package com.disaster.alert.alertapi.domain.event.service;
 
+import lombok.RequiredArgsConstructor;
 import com.disaster.alert.alertapi.domain.event.dto.ClusteringDashboardDailyCheckAlertsResponse;
 import com.disaster.alert.alertapi.domain.event.model.ClusteringDailyCheck;
 import com.disaster.alert.alertapi.domain.event.repository.ClusteringDailyCheckRepository;
@@ -19,6 +20,7 @@ import java.util.List;
  * {@link #checkRecent} 를 부르면 최근 며칠을 다시 세어 날짜마다 {@code clustering_daily_check} 에 한 줄로 남긴다.
  */
 @Service
+@RequiredArgsConstructor
 public class ClusteringDailyCheckService {
 
     // 하루 한 번 도는 작업이라 쿼리를 합치지 않고 읽기 쉽게 나눈다. 네 쿼리의 날짜·종류 조건은 같아야
@@ -55,11 +57,6 @@ public class ClusteringDailyCheckService {
 
     private final JdbcTemplate jdbcTemplate;
     private final ClusteringDailyCheckRepository repository;
-
-    public ClusteringDailyCheckService(JdbcTemplate jdbcTemplate, ClusteringDailyCheckRepository repository) {
-        this.jdbcTemplate = jdbcTemplate;
-        this.repository = repository;
-    }
 
     /**
      * 해당 날짜(created_at 이 그날 00:00 이상, 다음날 00:00 미만)에 생성된 INCIDENT 알림을 세어 저장한다.

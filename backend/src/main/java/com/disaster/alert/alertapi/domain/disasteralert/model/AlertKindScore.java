@@ -1,5 +1,8 @@
 package com.disaster.alert.alertapi.domain.disasteralert.model;
 
+import lombok.AccessLevel;
+import lombok.NoArgsConstructor;
+
 import java.util.ArrayList;
 import java.util.List;
 
@@ -8,10 +11,8 @@ import java.util.List;
  * 사건을 비사건으로 분류하면 그 알림이 클러스터링에서 빠지고, 비사건을 사건으로 분류하면 클러스터링에 들어간다 —
  * 결과가 다르므로 두 오류를 각자의 분모로 따로 센다.
  */
+@NoArgsConstructor(access = AccessLevel.PRIVATE)
 public final class AlertKindScore {
-
-    private AlertKindScore() {
-    }
 
     /** 한 알림의 사람 라벨과 분류기 답. predicted 가 null 이면 분류 실패(미분류). */
     public record Item(long alertId, AlertKind human, AlertKind predicted) {

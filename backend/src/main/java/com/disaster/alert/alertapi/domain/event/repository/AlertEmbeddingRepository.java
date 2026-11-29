@@ -1,6 +1,6 @@
 package com.disaster.alert.alertapi.domain.event.repository;
 
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;
 
@@ -17,14 +17,10 @@ import org.springframework.stereotype.Repository;
  * <p>JPA validate 모드는 엔티티에서 매핑하지 않은 DB 컬럼을 문제삼지 않는다.
  */
 @Repository
+@RequiredArgsConstructor
 public class AlertEmbeddingRepository {
 
     private final JdbcTemplate jdbcTemplate;
-
-    @Autowired
-    public AlertEmbeddingRepository(JdbcTemplate jdbcTemplate) {
-        this.jdbcTemplate = jdbcTemplate;
-    }
 
     /**
      * 단건 임베딩 저장. {@code embedding} 은 pgvector text 표현 ("[0.1, 0.2, ...]").

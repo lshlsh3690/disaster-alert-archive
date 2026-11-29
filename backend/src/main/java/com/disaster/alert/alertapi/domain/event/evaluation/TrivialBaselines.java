@@ -1,13 +1,14 @@
 package com.disaster.alert.alertapi.domain.event.evaluation;
 
+import lombok.AccessLevel;
+import lombok.NoArgsConstructor;
+
 import java.util.List;
 import java.util.OptionalDouble;
 
 /** 판단 없이 전부 묶거나 전부 나눌 때의 결과를 같은 평가 집합에서 만드는 순수 계산기. */
+@NoArgsConstructor(access = AccessLevel.PRIVATE)
 public final class TrivialBaselines {
-
-    private TrivialBaselines() {
-    }
 
     /** 실제 평가에서 제외한 쌍은 그대로 제외하고, 유효한 쌍을 전부 한 이벤트에 둔 결과를 만든다. */
     public static PairCountResult allMerged(PairCountResult counts) {

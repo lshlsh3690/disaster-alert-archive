@@ -1,5 +1,7 @@
 package com.disaster.alert.alertapi.domain.event.dashboard;
 
+import lombok.AccessLevel;
+import lombok.NoArgsConstructor;
 import com.disaster.alert.alertapi.domain.event.dashboard.ClusteringDashboardMetrics.Ratio;
 import com.disaster.alert.alertapi.domain.event.evaluation.LabelJson.Label;
 import com.disaster.alert.alertapi.domain.event.judge.JudgeVerdict;
@@ -16,10 +18,8 @@ import java.util.Map;
  * "누가 틀렸는가", 판사 버전별 어려운 쌍 성적 규칙을 이 클래스 한 곳에 둔다.
  * service 는 저장소에서 읽은 값을 아래 record 로 바꿔 넘기기만 한다.
  */
+@NoArgsConstructor(access = AccessLevel.PRIVATE)
 public final class DisagreementGrading {
-
-    private DisagreementGrading() {
-    }
 
     /** 사람 라벨을 정답으로 봤을 때 틀린 쪽. */
     public enum WrongSide {

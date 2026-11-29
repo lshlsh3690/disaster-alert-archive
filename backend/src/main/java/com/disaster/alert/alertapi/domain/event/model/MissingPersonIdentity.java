@@ -1,5 +1,8 @@
 package com.disaster.alert.alertapi.domain.event.model;
 
+import lombok.AccessLevel;
+import lombok.NoArgsConstructor;
+
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -10,14 +13,12 @@ import java.util.regex.Pattern;
  * 템플릿 유사도(~0.9)로 섞인다. 그래서 임베딩/지역이 아니라 <b>이름+나이+키</b>로 동일인을
  * 판정한다(같은 사람=한 이벤트, 다른 사람=다른 이벤트). 클러스터링·cross-region 양쪽 공용.
  */
+@NoArgsConstructor(access = AccessLevel.PRIVATE)
 public final class MissingPersonIdentity {
 
     private static final Pattern NAME = Pattern.compile("([가-힣]{2,4})씨");
     private static final Pattern AGE = Pattern.compile("(\\d{1,3})\\s*세");
     private static final Pattern HEIGHT = Pattern.compile("(\\d{2,3})\\s*cm");
-
-    private MissingPersonIdentity() {
-    }
 
     /** "OOO씨" 이름. 없으면 null. */
     public static String name(String message) {

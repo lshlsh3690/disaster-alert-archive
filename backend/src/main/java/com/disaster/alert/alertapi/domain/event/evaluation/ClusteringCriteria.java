@@ -1,5 +1,8 @@
 package com.disaster.alert.alertapi.domain.event.evaluation;
 
+import lombok.AccessLevel;
+import lombok.NoArgsConstructor;
+
 import java.time.LocalDate;
 
 /**
@@ -8,6 +11,7 @@ import java.time.LocalDate;
  * <p>{@code specs/001-event-clustering-pipeline/CLUSTERING_CRITERIA.md} 를 바꾸면 이 값도 바꾼다 —
  * 불일치 쌍 사람 라벨은 이 날짜를 기준 시점으로 함께 저장하므로, 기준이 바뀐 뒤에 매긴 라벨과 이전 라벨을 구분할 수 있다.
  */
+@NoArgsConstructor(access = AccessLevel.PRIVATE)
 public final class ClusteringCriteria {
 
     /**
@@ -15,6 +19,4 @@ public final class ClusteringCriteria {
      */
     public static final LocalDate VERSION_DATE = LocalDate.of(2026, 11, 13);
 
-    private ClusteringCriteria() {
-    }
 }
