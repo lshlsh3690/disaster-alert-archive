@@ -2,7 +2,7 @@
 
 새 맥락 `domain/news`. 사건·알림은 사건 맥락(`domain/event`)과 알림 맥락(`domain/disasteralert`)의 service 를 거쳐 읽고, 저장은 대표 알림 sn(숫자)로만 참조한다(헌법 VII). 명세 엔티티 "뉴스 기사"와 "사건-기사 연결"은 한 표 `event_news_article` 로 합쳤다. 같은 기사가 여러 사건에 붙는 경우는 드물어 기사 표를 따로 두면 조인만 늘기 때문이다(헌법 I). 같은 기사가 두 사건에 붙으면 행이 두 개다.
 
-## 표 (Flyway `V143__create_event_news.sql`)
+## 표 (Flyway `V148__create_event_news.sql`)
 
 ### `event_news_search` — 사건 기사 검색 기록 (사건당 1행)
 

@@ -27,7 +27,7 @@
 - 백엔드: Spring Web(`RestClient`), Spring Data JPA, Spring AI(`ChatModel`, 기본 gpt-4o-mini), JDK XML 파서. 새 라이브러리는 없다.
 - 프론트엔드: React Query, zod, react-i18next.
 
-**저장소**: PostgreSQL. 새 표 2개(`event_news_search`, `event_news_article`), Flyway `V143`.
+**저장소**: PostgreSQL. 새 표 2개(`event_news_search`, `event_news_article`), Flyway `V148`.
 
 **테스트**:
 - 순수 규칙: JUnit 단위 테스트.
@@ -110,7 +110,7 @@ backend/src/main/java/com/disaster/alert/alertapi/
 ├── domain/event/dto/EventNewsSubject.java       # 새 record
 └── resources/
     ├── application.yml                          # + news.* (enabled 는 ${NEWS_ENABLED:true})
-    └── db/migration/V143__create_event_news.sql
+    └── db/migration/V148__create_event_news.sql
 
 backend/src/test/java/.../domain/news/
 ├── model/*Test.java                              # 순수 규칙 단위 테스트
@@ -135,7 +135,7 @@ frontend/src/
 백엔드는 Red → 사용자 확인 → Green(CLAUDE.md). 순수 규칙부터 쌓아, 서비스 통합 테스트가 그 규칙들을 조립만 검증하게 한다.
 
 1. **순수 규칙**: `NewsRegionName`·`NewsTypeKeywords`·`NewsPeriod`·`NewsTitleFilter`(FR-003a·FR-004), `NewsRefreshPolicy`(FR-008), `NewsKeywordSanitizer`(FR-011), `GoogleNewsRssParser`(FR-012). 핵심 동작만 2~4개씩 테스트한다.
-2. **저장**: `V143`, 엔티티 2개, 리포지토리.
+2. **저장**: `V148`, 엔티티 2개, 리포지토리.
 3. **사건 맥락 조회**: `EventQueryService.newsSubject`.
 4. **출처·추출기**: `NewsSource` + `GoogleNewsRssSource`, `NewsKeywordExtractor`, `NewsSearchThrottle`.
 5. **서비스·API**: `EventNewsService`, `NewsController`, `NewsProperties`, `.env.example`. 통합 테스트(처음 검색·재사용·실종자 `HIDDEN`·실패 시 목록 유지).

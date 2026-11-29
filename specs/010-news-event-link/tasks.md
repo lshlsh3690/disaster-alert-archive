@@ -50,7 +50,7 @@
 
 **목적**: 저장 구조, 다른 맥락에서 받을 값, 출처 포트
 
-- [ ] T004 `R/db/migration/V143__create_event_news.sql` 을 만든다. 표 `event_news_search`·`event_news_article` 을 [data-model.md](data-model.md) 표 정의대로 만들고, `UNIQUE (representative_sn, url)` 를 둔다. 외래 키는 두지 않는다. 만들기 직전에 `origin/develop` 에 V143 이 생기지 않았는지 다시 확인한다.
+- [ ] T004 `R/db/migration/V148__create_event_news.sql` 을 만든다. 표 `event_news_search`·`event_news_article` 을 [data-model.md](data-model.md) 표 정의대로 만들고, `UNIQUE (representative_sn, url)` 를 둔다. 외래 키는 두지 않는다. 만들기 직전에 `origin/develop` 에 V148 이 생기지 않았는지 다시 확인한다.
 - [ ] T005 [P] `B/domain/news/model/EventNewsSearch.java` — `@Entity`. 상태 변경 메서드는 `recordFound(now)`, `recordNone(now)`, `recordFailed(now)`, `rememberKeywords(List<String>)` 다. setter 는 두지 않는다. 상태는 enum `NewsSearchStatus { FOUND, NONE, FAILED }`(`B/domain/news/model/NewsSearchStatus.java`)이고 `@Enumerated(STRING)` 으로 저장한다.
 - [ ] T006 [P] `B/domain/news/model/EventNewsArticle.java` — `@Entity`, 정적 생성 메서드만 두고 생성 후 바뀌지 않는다.
 - [ ] T007 `B/domain/news/repository/EventNewsSearchRepository.java`, `EventNewsArticleRepository.java` 를 만든다. 사건별 조회는 `position` 순, 사건별 삭제도 둔다.
@@ -62,7 +62,7 @@
   - `B/domain/news/model/NewsItem.java`: record — title, press, url, publishedAt
   - `B/domain/news/model/NewsSearchQuery.java`: record — 지역 검색 이름, 핵심어 목록, 기간
 
-**체크포인트**: `./gradlew compileJava` 통과. 로컬 DB 로 앱을 띄우면 V143 이 적용된다.
+**체크포인트**: `./gradlew compileJava` 통과. 로컬 DB 로 앱을 띄우면 V148 이 적용된다.
 
 **커밋 지점 ②**: `feat(news): 사건 기사 저장 표와 출처 포트 추가`
 
