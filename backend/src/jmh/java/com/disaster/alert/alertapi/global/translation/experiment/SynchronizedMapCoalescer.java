@@ -1,0 +1,50 @@
+package com.disaster.alert.alertapi.global.translation.experiment;
+
+import java.util.HashMap;
+import java.util.concurrent.Callable;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CompletionException;
+
+/**
+ * 구현 B. 맵과 원자성 확보 수단만 현재 코드(C)와 다르고 나머지는 일부러 똑같이 두었다
+ * (그래야 B 대 C 의 차이를 잠금 방식 하나로 돌릴 수 있다). 조회·등록·제거만 잠그고
+ * work 실행과 합류 대기는 잠금 밖에서 한다.
+ */
+final class SynchronizedMapCoalescer<K, V> {
+
+    private final HashMap<K, CompletableFuture<V>> inFlight = new HashMap<>();
+
+    V coalesce(K key, Callable<V> work) throws Exception {
+        CompletableFuture<V> myFuture = new CompletableFuture<>();
+        CompletableFuture<V> existing;
+        synchronized (inFlight) {
+            existing = inFlight.putIfAbsent(key, myFuture);
+        }
+        if (existing != null) {
+            try {
+                return existing.join();
+            } catch (CompletionException e) {
+                Throwable cause = e.getCause();
+                if (cause instanceof Exception ex) {
+                    throw ex;
+                }
+                if (cause instanceof Error err) {
+                    throw err;
+                }
+                throw e;
+            }
+        }
+        try {
+            V result = work.call();
+            myFuture.complete(result);
+            return result;
+        } catch (Throwable t) {
+            myFuture.completeExceptionally(t);
+            throw t;
+        } finally {
+            synchronized (inFlight) {
+                inFlight.remove(key, myFuture);
+            }
+        }
+    }
+}
