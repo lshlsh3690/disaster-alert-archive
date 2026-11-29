@@ -1,5 +1,7 @@
 package com.disaster.alert.alertapi.domain.news.source;
 
+import lombok.AccessLevel;
+import lombok.NoArgsConstructor;
 import com.disaster.alert.alertapi.domain.news.model.NewsItem;
 import lombok.extern.slf4j.Slf4j;
 import org.w3c.dom.Document;
@@ -25,12 +27,10 @@ import java.util.List;
  * 시각이 9시간 어긋나 기간 필터가 틀어진다.
  */
 @Slf4j
+@NoArgsConstructor(access = AccessLevel.PRIVATE)
 public final class GoogleNewsRssParser {
 
     private static final ZoneId KST = ZoneId.of("Asia/Seoul");
-
-    private GoogleNewsRssParser() {
-    }
 
     /**
      * @return 응답에 담긴 순서대로의 기사. 제목·링크·발행 시각이 없거나 발행 시각을 읽을 수 없는 item 은 건너뛴다

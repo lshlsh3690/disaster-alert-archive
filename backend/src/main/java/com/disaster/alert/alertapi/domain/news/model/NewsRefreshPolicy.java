@@ -1,5 +1,7 @@
 package com.disaster.alert.alertapi.domain.news.model;
 
+import lombok.RequiredArgsConstructor;
+
 import java.time.LocalDateTime;
 
 /**
@@ -8,13 +10,10 @@ import java.time.LocalDateTime;
  * <p>요청마다 출처를 부르면 크롤러 폭주에 막히므로, 끝난 사건은 한 번 찾은 결과를 계속 쓰고
  * 진행 중 사건만 주기적으로 갱신한다. 실패한 검색은 진행 여부와 무관하게 주기 뒤 한 번 더 시도한다.
  */
+@RequiredArgsConstructor
 public class NewsRefreshPolicy {
 
     private final int refreshHours;
-
-    public NewsRefreshPolicy(int refreshHours) {
-        this.refreshHours = refreshHours;
-    }
 
     /**
      * @param lastStatus     마지막 검색 상태. 기록이 없으면 null

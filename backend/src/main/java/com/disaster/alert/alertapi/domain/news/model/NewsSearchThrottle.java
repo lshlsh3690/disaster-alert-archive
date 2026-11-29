@@ -1,5 +1,7 @@
 package com.disaster.alert.alertapi.domain.news.model;
 
+import lombok.RequiredArgsConstructor;
+
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
@@ -10,6 +12,7 @@ import java.time.Instant;
  * <p>요청은 자기 차례를 예약하고, 차례가 대기 상한보다 뒤면 기다리지 않고 포기해 요청 스레드를 오래 잡지 않는다.
  * 단일 인스턴스 가정이라 상태를 메모리에만 둔다(분산 제한은 쓰지 않기로 했다). 시계는 생성자로 받아 테스트에서 조작한다.
  */
+@RequiredArgsConstructor
 public class NewsSearchThrottle {
 
     private final Clock clock;
@@ -21,13 +24,6 @@ public class NewsSearchThrottle {
     private Instant nextAllowedAt = Instant.EPOCH;
     /** 출처가 거부한 뒤 이 시각까지는 검색하지 않는다. */
     private Instant pausedUntil = Instant.EPOCH;
-
-    public NewsSearchThrottle(Clock clock, long minIntervalMs, long maxWaitMs, Duration refusalPause) {
-        this.clock = clock;
-        this.minIntervalMs = minIntervalMs;
-        this.maxWaitMs = maxWaitMs;
-        this.refusalPause = refusalPause;
-    }
 
     /** 0 = 바로 호출, 양수 = 기다릴 ms(최대 maxWaitMs), -1 = 지금은 검색하지 않는다(중지 중이거나 차례가 너무 뒤). */
     public synchronized long reserve() {
