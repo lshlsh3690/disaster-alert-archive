@@ -6,7 +6,7 @@
 
 ## 요약
 
-사건 상세 화면의 타임라인 아래에 그 사건을 다룬 뉴스 기사를 최대 5건 보여준다. 각 기사는 제목, 언론사, 발행 시각, 링크로 표시한다.
+사건 상세 화면의 오른쪽 여백(좁은 화면에서는 타임라인 아래)에 그 사건을 다룬 뉴스 기사를 최대 5건 보여준다(research R8, 2026-11-29 사용자 결정). 각 기사는 제목, 언론사, 발행 시각, 링크로 표시한다.
 
 - **검색**
   - 출처는 구글 뉴스 RSS 검색이다.
@@ -122,7 +122,7 @@ frontend/src/
 ├── api/newsApi.ts (+ newsApi.test.ts)
 ├── lib/queries/useEventNews.ts
 ├── components/EventNewsSection.tsx
-├── app/events/[id]/EventDetailClient.tsx   # 타임라인 아래에 섹션 추가만
+├── app/events/[id]/EventDetailClient.tsx   # 1157px 이상은 본문 오른쪽 기사 칸(그리드·sticky), 그보다 좁으면 타임라인 아래(R8)
 └── constants/i18n.ts                       # news.* 키 (ko/en/ja/zh)
 
 .env.example                                # + NEWS_ENABLED
@@ -147,7 +147,6 @@ frontend/src/
 - 인스턴스가 둘 이상이 되면 같은 사건을 인스턴스마다 한 번씩 찾을 수 있다. 지금 운영은 단일 인스턴스다(R2).
 - 이름이 없는 실종 문자는 실종자 판정에 걸리지 않아 기사 영역이 생길 수 있다. 검색어에서 이름은 빠진다(R7).
 - 구글 경유 링크를 그대로 쓴다. 구글이 링크 형식을 바꾸면 저장된 옛 링크가 깨질 수 있다(R4).
-- 기사 영역은 데스크톱에서도 타임라인 아래에 둔다. "옆" 배치는 화면 개편 때 정한다(R8).
 
 ## 복잡도 추적
 

@@ -133,8 +133,8 @@
 - [ ] T022 [US1] **멈춤** — 사용자 확인 뒤 **GREEN**. 구현 내용:
   - `F/api/newsApi.ts`: `X-Auth-Required: false`
   - `F/lib/queries/useEventNews.ts`: 키 `["eventNews", sn]`, `retry: false`, `staleTime` 5분, `enabled: sn != null`
-  - `F/components/EventNewsSection.tsx`: 제목(새 탭, `rel="noopener noreferrer"`), 언론사, 발행 시각(분 단위). `HIDDEN` 이면 렌더링하지 않고, 로딩·`NONE`·`UNAVAILABLE` 은 안내 문구로 보인다
-  - `F/app/events/[id]/EventDetailClient.tsx`: 타임라인 `section` 바로 아래에 `<EventNewsSection sn={data.representativeSn} />` 만 추가하고, 기존 마크업은 바꾸지 않는다
+  - `F/components/EventNewsSection.tsx`: 제목(새 탭, `rel="noopener noreferrer"`), 언론사, 발행 시각(분 단위). 로딩·`NONE`·`UNAVAILABLE` 은 안내 문구로 보인다
+  - `F/app/events/[id]/EventDetailClient.tsx`: 1157px 이상은 본문 오른쪽에 기사 칸(그리드·sticky), 그보다 좁으면 타임라인 `section` 바로 아래에 둔다. `HIDDEN` 이면 칸을 두지 않는다(research R8, 2026-11-29 사용자 결정). 제목 카드·타임라인 마크업은 바꾸지 않는다
   - `F/constants/i18n.ts`: `news.title`·`news.empty`·`news.unavailable`·`news.loading` 을 ko/en/ja/zh 로
 - [ ] T023 [US1] `ui-checker` 로 사건 상세의 모바일·데스크톱 폭을 확인한다(기사 있는 사건, 없는 사건, 실종자 사건).
 

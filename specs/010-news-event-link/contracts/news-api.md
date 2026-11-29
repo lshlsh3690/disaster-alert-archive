@@ -63,5 +63,5 @@
 - `frontend/src/types/news.ts` — 위 응답의 zod 스키마 `ZEventNews`. 필드 이름은 백엔드와 같게.
 - `frontend/src/api/newsApi.ts` — `fetchEventNews(sn)`.
 - `frontend/src/lib/queries/useEventNews.ts` — 쿼리 키 `["eventNews", sn]`, `retry: false`, `staleTime` 5분. `sn` 이 null 이면 호출하지 않는다.
-- 화면: `EventDetailClient` 타임라인 섹션 아래 `EventNewsSection`(research R8). 제목은 `target="_blank" rel="noopener noreferrer"` 로 새 탭(FR-012). 언론사·발행 시각(분 단위, FR-002)을 함께 보인다.
+- 화면: `EventNewsSection`. 넓은 화면(1157px 이상)은 본문 오른쪽 340px 칸에 두고 스크롤해도 따라오며, 좁은 화면은 타임라인 섹션 아래에 둔다(research R8, 2026-11-29 사용자 결정). `HIDDEN` 이면 `EventDetailClient` 가 칸을 두지 않는다. 제목은 `target="_blank" rel="noopener noreferrer"` 로 새 탭(FR-012). 언론사·발행 시각(분 단위, FR-002)을 함께 보인다.
 - i18n(`constants/i18n.ts`, ko/en/ja/zh): `news.title`, `news.disclaimer`, `news.sourceGoogle`, `news.empty`, `news.unavailable`, `news.loading`. 기사 제목은 번역하지 않는다(명세 범위 밖).
