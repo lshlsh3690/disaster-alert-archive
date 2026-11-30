@@ -113,7 +113,7 @@
   - 기타 유형 사건은 추출기가 준 핵심어로 검색하고, 핵심어를 검색 기록에 저장한다
   - 뼈대: `B/domain/news/service/EventNewsService.java`(빈 응답 반환), `B/domain/news/dto/EventNewsResponse.java`(contracts 필드, 기사 목록은 중첩 record)
 - [ ] T018 [US1] **멈춤** — 사용자 확인 뒤 **GREEN**. 구현 내용:
-  - sn 해석은 `DisasterAlertQueryService.findBySn` 으로 한다. 묶이지 않은 알림은 `HIDDEN`, 없는 sn 은 `DISASTER_ALERT_NOT_FOUND`
+  - sn 해석은 `DisasterAlertQueryService.findAlertSummary`(`AlertSummary`) 로 한다. 묶이지 않은 알림은 `HIDDEN`, 없는 sn 은 `DISASTER_ALERT_NOT_FOUND`
   - 사건 정보는 `EventQueryService.newsSubject` 로 읽는다
   - `NewsRefreshPolicy` 판정 → `TranslationRequestCoalescer` 로 사건별 병합 → `NewsSearchThrottle` 차례 예약 순서로 진행한다. 차례가 5초를 넘으면 저장 목록만 돌려준다(없으면 `UNAVAILABLE`)
   - 검색 → `NewsTitleFilter` → 저장. 외부 호출 구간은 트랜잭션 밖에 두고, 저장만 짧은 트랜잭션으로 한다

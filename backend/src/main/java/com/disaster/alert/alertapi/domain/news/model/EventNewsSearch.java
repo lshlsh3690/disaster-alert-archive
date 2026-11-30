@@ -21,7 +21,7 @@ import java.util.List;
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class EventNewsSearch {
 
-    private static final String KEYWORD_DELIMITER = ",";
+    private static final String KEYWORD_DELIMITER = "\n"; // 핵심어에 쉼표가 들 수 있다("1,2-디클로로에탄")
 
     @Id
     @Column(name = "representative_sn")
@@ -63,10 +63,15 @@ public class EventNewsSearch {
 
     /** 검색 핵심어를 기억한다 — 진행 중 사건을 다시 찾을 때도 LLM 을 다시 부르지 않고 재사용한다(FR-004a). */
     public void rememberKeywords(List<String> words) {
-        this.keywords = (words == null || words.isEmpty()) ? null : String.join(KEYWORD_DELIMITER, words);
+        // null = 아직 안 뽑음, 빈 문자열 = 뽑았지만 없음. 둘을 구분해야 유료 추출을 되풀이하지 않는다
+        this.keywords = words == null ? null : String.join(KEYWORD_DELIMITER, words);
     }
 
     /** 저장된 핵심어. 없으면 빈 목록. */
+    public boolean keywordsExtracted() {
+        return keywords != null;
+    }
+
     public List<String> keywordList() {
         if (keywords == null || keywords.isBlank()) {
             return List.of();

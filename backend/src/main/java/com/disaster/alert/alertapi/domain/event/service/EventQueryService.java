@@ -12,6 +12,7 @@ import com.disaster.alert.alertapi.domain.event.dto.EventNewsSubject;
 import com.disaster.alert.alertapi.domain.event.dto.EventSearchRequest;
 import com.disaster.alert.alertapi.domain.event.dto.EventTimelineRow;
 import com.disaster.alert.alertapi.domain.event.model.DisasterEvent;
+import com.disaster.alert.alertapi.domain.event.model.MissingPersonIdentity;
 import com.disaster.alert.alertapi.domain.event.repository.DisasterEventRepository;
 import com.disaster.alert.alertapi.domain.event.repository.DisasterEventTranslationRepository;
 import com.disaster.alert.alertapi.domain.legaldistrict.service.LegalDistrictTranslationService;
@@ -121,11 +122,12 @@ public class EventQueryService {
 
         // 사건 영구 링크(/archive/events/{대표 sn})용 대표 알림 sn — 규칙은 findRepresentativeSn 한 곳에 둔다
         Long representativeSn = representativeSn(id);
+        boolean missingPerson = rows.stream().map(EventTimelineRow::message).anyMatch(MissingPersonIdentity::isPerson);
 
         Optional<SupportedLanguage> langOpt = SupportedLanguage.fromRequestParam(lang);
         if (langOpt.isEmpty()) {
             List<EventAlertItem> timeline = buildTimeline(rows, regionNamesByAlert, null, null, null, null);
-            return EventDetailResponse.of(event, now, timeline, representativeSn);
+            return EventDetailResponse.of(event, now, timeline, representativeSn, missingPerson);
         }
 
         SupportedLanguage language = langOpt.get();
@@ -152,7 +154,8 @@ public class EventQueryService {
 
         List<EventAlertItem> timeline = buildTimeline(
                 rows, regionNamesByAlert, alertTrMap, alertIdToCodes, codeToTranslated, language.getCode());
-        return EventDetailResponse.of(event, now, timeline, translatedTitle, language.getCode(), representativeSn);
+        return EventDetailResponse.of(event, now, timeline, translatedTitle, language.getCode(), representativeSn,
+                missingPerson);
     }
 
     /**

@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet><link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css"><link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard-gov.min.css"><style>a{color:inherit;text-decoration:none}a:hover{text-decoration:none}</style></helmet>
+<div style="width:1440px;height:900px;position:relative;overflow:hidden;background:{{ bg }};font-family:'Pretendard GOV',Pretendard,'Noto Sans KR',sans-serif;color:#1e2124;display:flex;flex-direction:column">
+<header style="flex-shrink:0;position:relative;z-index:3;height:64px;box-sizing:border-box;padding:0 32px;display:flex;align-items:center;justify-content:space-between;background:{{ hdBg }};border-bottom:1px solid {{ hdLine }}">
+<a onClick="{{ goDash }}" style="display:flex;align-items:center;gap:10px;cursor:pointer"><img src="assets/apple-icon-180.png" alt="logo" style="width:32px;height:32px;border-radius:50%"><span style="white-space:nowrap;font-size:19px;font-weight:700;letter-spacing:-0.02em;color:{{ hdTitle }}">재난 안전문자 아카이브</span></a>
+<nav style="display:flex;align-items:stretch;height:64px;gap:4px;font-size:17px;flex-shrink:0">
+<sc-for list="{{ nav }}" as="n" hint-placeholder-count="5"><a onClick="{{ n.go }}" style="display:flex;align-items:center;padding:0 10px;white-space:nowrap;cursor:pointer;font-weight:{{ n.fw }};color:{{ n.color }};box-shadow:{{ n.ind }}">{{ n.label }}</a></sc-for>
+</nav>
+<div style="display:flex;align-items:center;gap:8px;font-size:15px"><a style="padding:8px 10px;white-space:nowrap;color:{{ hdSub }}">관심지역</a><a style="padding:8px 10px;white-space:nowrap;color:{{ hdSub }}">한국어</a><a style="padding:0 16px;height:40px;display:flex;align-items:center;border-radius:6px;font-weight:700;white-space:nowrap;background:{{ loginBg }};color:{{ loginFg }}">로그인</a></div>
+</header>
+<div style="position:relative;flex:1;min-height:0">
+
+<sc-if value="{{ isDash }}" hint-placeholder-val="{{ true }}">
+<div style="position:absolute;inset:{{ dashInset }};border-radius:{{ dashRadius }};background:{{ dashCardBg }};border:{{ dashCardBorder }};overflow:hidden">
+<div style="position:absolute;left:0;right:0;top:{{ mapTop }};bottom:0;display:flex;align-items:center;justify-content:center">
+<div style="position:relative;height:{{ mapH }};aspect-ratio:760/740">
+<svg viewBox="0 -10 760 740" style="width:100%;height:100%;overflow:visible;filter:drop-shadow(0 12px 18px rgba(30,33,36,.12))"><g transform="translate(0,9)"><sc-for list="{{ map }}" as="r" hint-placeholder-count="0"><path d="{{ r.d }}" fill="{{ r.wall }}"></path></sc-for></g><sc-for list="{{ map }}" as="r" hint-placeholder-count="0"><path d="{{ r.d }}" fill="{{ r.fill }}" stroke="#b1b8be" stroke-width="1" stroke-linejoin="round"></path></sc-for></svg>
+<sc-for list="{{ labelsCold }}" as="l" hint-placeholder-count="0"><span style="position:absolute;left:{{ l.lx }};top:{{ l.ly }};transform:translate(-50%,-50%);font-size:13px;color:#6d7882;white-space:nowrap;pointer-events:none">{{ l.name }}</span></sc-for>
+<sc-for list="{{ labelsHot }}" as="l" hint-placeholder-count="0"><div style="position:absolute;left:{{ l.lx }};top:{{ l.ly }};transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;line-height:1.15;white-space:nowrap;pointer-events:none;text-shadow:{{ l.halo }}"><span style="font-size:13px;font-weight:700;color:{{ l.nc }}">{{ l.name }}</span><span style="font-size:17px;font-weight:800;color:{{ l.cc }}">{{ l.count }}</span></div></sc-for>
+</div></div>
+<div style="position:absolute;left:{{ titleLeft }};top:{{ titleTop }};z-index:3;display:flex;flex-direction:column">
+<p style="margin:0 0 6px;font-size:15px;font-weight:700;color:{{ acc }}">대시보드</p>
+<h1 style="margin:0;font-size:32px;font-weight:700;letter-spacing:-0.03em;color:#1e2124">지역별 재난 문자 지도</h1>
+<p style="margin:8px 0 0;font-size:17px;color:#464c53;white-space:nowrap">2026.11.18 15:45 기준 · 오늘 재난문자 <b style="color:#1e2124">34건</b> · 사용자 제보 <b style="color:#1e2124">6건</b></p>
+<div style="display:flex;margin-top:14px;border:1px solid #b1b8be;border-radius:6px;overflow:hidden;align-self:flex-start;font-size:15px;font-weight:700;background:#fff"><span style="white-space:nowrap;padding:8px 18px;background:{{ acc }};color:#fff">시도</span><span style="white-space:nowrap;padding:8px 18px;color:#464c53;border-left:1px solid #b1b8be">시군구</span></div>
+</div>
+<div style="position:absolute;right:24px;bottom:24px;z-index:3;display:flex;flex-direction:column;gap:6px;padding:12px 14px;border:1px solid #cdd1d5;border-radius:8px;background:#ffffff;font-size:13px;color:#464c53"><span style="font-size:15px;font-weight:700;color:#1e2124">오늘 발생 건수</span><div style="display:flex;gap:2px"><sc-for list="{{ legend }}" as="c" hint-placeholder-count="5"><span style="width:36px;height:12px;background:{{ c }};box-shadow:inset 0 0 0 1px rgba(30,33,36,.12)"></span></sc-for></div><div style="display:flex;justify-content:space-between"><span>0건</span><span>12건 이상</span></div></div>
+</div>
+</sc-if>
+
+<sc-if value="{{ isAlerts }}" hint-placeholder-val="{{ false }}">
+<div style="position:absolute;inset:0;overflow:auto;padding:28px 40px;box-sizing:border-box">
+<div style="display:flex;align-items:flex-end;justify-content:space-between;margin-bottom:20px"><div><p style="margin:0 0 4px;font-size:15px;color:#6d7882">홈 › 재난 문자</p><h1 style="margin:0;font-size:32px;font-weight:700;letter-spacing:-0.03em">재난 문자</h1><p style="margin:6px 0 0;font-size:17px;color:#464c53">행정안전부 재난문자와 사용자 제보를 지역·기간·유형별로 찾아볼 수 있습니다.</p></div>
+<div style="display:flex;gap:8px"><a style="height:44px;padding:0 18px;display:flex;align-items:center;border:1px solid #b1b8be;border-radius:6px;background:#fff;font-size:17px;font-weight:700;color:#1e2124;white-space:nowrap">통계 보기</a><a style="height:44px;padding:0 18px;display:flex;align-items:center;border-radius:6px;background:{{ acc }};font-size:17px;font-weight:700;color:#fff;white-space:nowrap">제보하기</a></div></div>
+<div style="display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:20px">
+<div style="display:flex;flex-direction:column;gap:16px;min-width:0">
+<div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;padding:20px;border:1px solid #cdd1d5;border-radius:12px;background:#fff">
+<sc-for list="{{ filters }}" as="f" hint-placeholder-count="4"><label style="display:flex;flex-direction:column;gap:6px;font-size:15px;font-weight:700;color:#464c53">{{ f.label }}<span style="height:44px;box-sizing:border-box;padding:0 12px;display:flex;align-items:center;justify-content:space-between;border:1px solid #8a949e;border-radius:6px;font-size:17px;font-weight:400;color:{{ f.color }};background:#fff">{{ f.value }}<span style="font-size:12px;color:#6d7882">▼</span></span></label></sc-for>
+<label style="grid-column:span 3;display:flex;flex-direction:column;gap:6px;font-size:15px;font-weight:700;color:#464c53">검색어<span style="height:44px;box-sizing:border-box;padding:0 12px;display:flex;align-items:center;border:1px solid #8a949e;border-radius:6px;font-size:17px;font-weight:400;color:#8a949e;background:#fff">문자 내용으로 검색</span></label>
+<div style="display:flex;align-items:flex-end;gap:8px"><a style="flex:1;height:44px;display:flex;align-items:center;justify-content:center;border:1px solid #b1b8be;border-radius:6px;font-size:17px;color:#1e2124">초기화</a><a style="flex:1;height:44px;display:flex;align-items:center;justify-content:center;border-radius:6px;background:{{ acc }};font-size:17px;font-weight:700;color:#fff">검색</a></div>
+</div>
+<div style="border:1px solid #cdd1d5;border-radius:12px;background:#fff;overflow:hidden">
+<div style="display:flex;align-items:center;justify-content:space-between;padding:14px 20px;border-bottom:1px solid #e6e8ea;font-size:15px;color:#464c53"><span>총 <b style="color:#1e2124">34</b>건</span><span>최신순 ▼</span></div>
+<sc-for list="{{ alerts }}" as="a" hint-placeholder-count="6"><div style="padding:16px 20px;border-bottom:1px solid #e6e8ea;display:flex;flex-direction:column;gap:6px"><div style="display:flex;align-items:baseline;justify-content:space-between;gap:12px"><span style="font-size:17px;font-weight:700">{{ a.region }}</span><time style="font-size:15px;color:#6d7882;white-space:nowrap">{{ a.time }}</time></div><p style="margin:0;font-size:16px;line-height:1.6;color:#464c53;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden">{{ a.msg }}</p><div style="display:flex;gap:6px;font-size:14px;font-weight:700"><span style="padding:2px 8px;border-radius:4px;background:#f4f5f6;color:#464c53">{{ a.type }}</span><span style="padding:2px 8px;border-radius:4px;background:{{ a.lvBg }};color:{{ a.lvFg }}">{{ a.level }}</span><sc-if value="{{ a.user }}" hint-placeholder-val="{{ false }}"><span style="padding:2px 8px;border-radius:4px;border:1px solid #cdd1d5;color:#58616a">사용자 제보</span></sc-if></div></div></sc-for>
+<div style="display:flex;align-items:center;justify-content:center;gap:4px;padding:16px;font-size:16px"><span style="padding:6px 10px;color:#8a949e">‹ 이전</span><span style="width:36px;height:36px;display:grid;place-items:center;border-radius:6px;background:{{ acc }};color:#fff;font-weight:700">1</span><span style="width:36px;height:36px;display:grid;place-items:center;color:#464c53">2</span><span style="width:36px;height:36px;display:grid;place-items:center;color:#464c53">3</span><span style="width:36px;height:36px;display:grid;place-items:center;color:#464c53">4</span><span style="padding:6px 10px;color:#464c53">다음 ›</span></div>
+</div>
+</div>
+<div style="display:flex;flex-direction:column;gap:16px">
+<div style="border:1px solid #cdd1d5;border-radius:12px;background:#fff;padding:12px;display:flex;flex-direction:column;align-items:center">
+<div style="position:relative;width:300px;aspect-ratio:760/740"><svg viewBox="0 -10 760 740" style="width:100%;height:100%;overflow:visible"><sc-for list="{{ map }}" as="r" hint-placeholder-count="0"><path d="{{ r.d }}" fill="{{ r.fill }}" stroke="#b1b8be" stroke-width="1.4" stroke-linejoin="round"></path></sc-for></svg></div>
+<p style="margin:4px 0 0;font-size:14px;color:#6d7882">지역을 누르면 목록이 그 지역으로 좁혀집니다</p>
+</div>
+<div style="border:1px solid #cdd1d5;border-radius:12px;background:#fff;padding:20px;display:flex;flex-direction:column;gap:12px;font-size:16px">
+<div style="display:flex;justify-content:space-between"><span style="color:#464c53">총 건수</span><b>34건</b></div>
+<div style="display:flex;justify-content:space-between"><span style="color:#464c53">최다 지역</span><b>경기도 (12건)</b></div>
+<div style="display:flex;justify-content:space-between"><span style="color:#464c53">최다 유형</span><b>한파 (9건)</b></div>
+<div style="height:1px;background:#e6e8ea"></div>
+<p style="margin:0;font-size:16px;font-weight:700">경보 단계 · 전국</p>
+<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center"><div style="padding:10px 0;border-radius:6px;background:#e7f4fe;color:#085a98"><div style="font-size:14px;font-weight:700">안전안내</div><div style="font-size:19px;font-weight:800">23건</div></div><div style="padding:10px 0;border-radius:6px;background:#fff3db;color:#8a5c00"><div style="font-size:14px;font-weight:700">긴급재난</div><div style="font-size:19px;font-weight:800">9건</div></div><div style="padding:10px 0;border-radius:6px;background:#fdefec;color:#bd2c0f"><div style="font-size:14px;font-weight:700">위급재난</div><div style="font-size:19px;font-weight:800">2건</div></div></div>
+</div>
+</div>
+</div>
+</div>
+</sc-if>
+
+<sc-if value="{{ isEvents }}" hint-placeholder-val="{{ false }}">
+<div style="position:absolute;inset:0;overflow:auto;padding:28px 40px;box-sizing:border-box">
+<div style="max-width:1040px;margin:0 auto;display:flex;flex-direction:column;gap:16px">
+<div><p style="margin:0 0 4px;font-size:15px;color:#6d7882">홈 › 사건 목록</p><h1 style="margin:0;font-size:32px;font-weight:700;letter-spacing:-0.03em">사건 목록</h1><p style="margin:6px 0 0;font-size:17px;color:#464c53">같은 재난에 대해 여러 번 발송된 문자를 하나의 사건으로 묶었습니다.</p></div>
+<div style="display:flex;border-bottom:1px solid #cdd1d5;font-size:17px">
+<sc-for list="{{ evTabs }}" as="t" hint-placeholder-count="3"><a onClick="{{ t.go }}" style="padding:12px 20px;cursor:pointer;white-space:nowrap;font-weight:{{ t.fw }};color:{{ t.color }};box-shadow:{{ t.ind }}">{{ t.label }}</a></sc-for>
+</div>
+<div style="display:flex;gap:10px;flex-wrap:wrap;padding:16px 20px;border:1px solid #cdd1d5;border-radius:12px;background:#fff">
+<span style="height:44px;box-sizing:border-box;padding:0 12px;min-width:150px;display:flex;align-items:center;justify-content:space-between;border:1px solid #8a949e;border-radius:6px;font-size:17px;color:#464c53">시도 전체<span style="font-size:12px;color:#6d7882">▼</span></span>
+<span style="height:44px;box-sizing:border-box;padding:0 12px;min-width:150px;display:flex;align-items:center;justify-content:space-between;border:1px solid #8a949e;border-radius:6px;font-size:17px;color:#464c53">재난 유형 전체<span style="font-size:12px;color:#6d7882">▼</span></span>
+<span style="height:44px;box-sizing:border-box;padding:0 12px;flex:1;min-width:220px;display:flex;align-items:center;border:1px solid #8a949e;border-radius:6px;font-size:17px;color:#8a949e">사건 제목으로 검색</span>
+<a style="height:44px;padding:0 22px;display:flex;align-items:center;border-radius:6px;background:{{ acc }};font-size:17px;font-weight:700;color:#fff">검색</a>
+</div>
+<sc-for list="{{ events }}" as="e" hint-placeholder-count="5"><div style="padding:20px 24px;border:1px solid #cdd1d5;border-radius:12px;background:#fff;display:flex;flex-direction:column;gap:10px"><div style="display:flex;align-items:flex-start;justify-content:space-between;gap:12px"><h2 style="margin:0;font-size:19px;font-weight:700;line-height:1.4">{{ e.title }}</h2><span style="flex-shrink:0;padding:3px 10px;border-radius:4px;font-size:14px;font-weight:700;background:{{ e.stBg }};color:{{ e.stFg }}">{{ e.status }}</span></div><div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:15px"><span style="padding:2px 8px;border-radius:4px;background:#f4f5f6;color:#464c53;font-weight:700">{{ e.type }}</span><span style="padding:2px 8px;border-radius:4px;background:#f4f5f6;color:#464c53">{{ e.region }}</span><span style="padding:2px 8px;border-radius:4px;background:#f4f5f6;color:#464c53">관련 문자 {{ e.count }}건</span><span style="color:#6d7882">{{ e.period }}</span></div></div></sc-for>
+</div>
+</div>
+</sc-if>
+
+<sc-if value="{{ isStats }}" hint-placeholder-val="{{ false }}">
+<div style="position:absolute;inset:0;overflow:auto;padding:28px 40px;box-sizing:border-box">
+<div style="display:flex;align-items:flex-end;justify-content:space-between;margin-bottom:20px"><div><p style="margin:0 0 4px;font-size:15px;color:#6d7882">홈 › 통계</p><h1 style="margin:0;font-size:32px;font-weight:700;letter-spacing:-0.03em">통계</h1></div>
+<div style="display:flex;border:1px solid #b1b8be;border-radius:6px;overflow:hidden;font-size:16px;font-weight:700;background:#fff"><span style="padding:10px 16px;color:#464c53">7일</span><span style="padding:10px 16px;background:{{ acc }};color:#fff">30일</span><span style="padding:10px 16px;color:#464c53;border-left:1px solid #b1b8be">1년</span></div></div>
+<div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;margin-bottom:16px">
+<sc-for list="{{ kpis }}" as="k" hint-placeholder-count="4"><div style="padding:20px;border:1px solid #cdd1d5;border-radius:12px;background:#fff"><p style="margin:0;font-size:16px;color:#464c53">{{ k.label }}</p><p style="margin:8px 0 4px;font-size:30px;font-weight:800;letter-spacing:-0.02em">{{ k.value }}</p><p style="margin:0;font-size:14px;color:#6d7882">{{ k.sub }}</p></div></sc-for>
+</div>
+<div style="display:grid;grid-template-columns:minmax(0,1fr) 400px;gap:16px">
+<div style="padding:20px 24px;border:1px solid #cdd1d5;border-radius:12px;background:#fff"><h2 style="margin:0 0 16px;font-size:19px;font-weight:700">일별 발생 건수 · 최근 30일</h2>
+<div style="display:flex;align-items:flex-end;gap:5px;height:260px;border-bottom:1px solid #cdd1d5;padding-bottom:1px"><sc-for list="{{ daily }}" as="d" hint-placeholder-count="30"><span style="flex:1;height:{{ d.h }};border-radius:3px 3px 0 0;background:{{ d.c }}"></span></sc-for></div>
+<div style="display:flex;justify-content:space-between;margin-top:8px;font-size:14px;color:#6d7882"><span>10.20</span><span>11.03</span><span>11.18</span></div></div>
+<div style="display:flex;flex-direction:column;gap:16px">
+<div style="padding:20px 24px;border:1px solid #cdd1d5;border-radius:12px;background:#fff"><h2 style="margin:0 0 14px;font-size:19px;font-weight:700">재난 유형 분포</h2>
+<sc-for list="{{ types }}" as="t" hint-placeholder-count="5"><div style="margin-bottom:12px"><div style="display:flex;justify-content:space-between;font-size:16px;margin-bottom:5px"><span>{{ t.name }}</span><span style="color:#464c53">{{ t.pct }} ({{ t.count }})</span></div><div style="height:8px;border-radius:99px;background:#e6e8ea"><div style="width:{{ t.pct }};height:100%;border-radius:99px;background:{{ acc }}"></div></div></div></sc-for></div>
+<div style="padding:20px 24px;border:1px solid #cdd1d5;border-radius:12px;background:#fff"><h2 style="margin:0 0 14px;font-size:19px;font-weight:700">경보 단계별</h2>
+<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center"><div style="padding:12px 0;border-radius:6px;background:#e7f4fe;color:#085a98"><div style="font-size:14px;font-weight:700">안전안내</div><div style="font-size:21px;font-weight:800">912</div></div><div style="padding:12px 0;border-radius:6px;background:#fff3db;color:#8a5c00"><div style="font-size:14px;font-weight:700">긴급재난</div><div style="font-size:21px;font-weight:800">284</div></div><div style="padding:12px 0;border-radius:6px;background:#fdefec;color:#bd2c0f"><div style="font-size:14px;font-weight:700">위급재난</div><div style="font-size:21px;font-weight:800">52</div></div></div></div>
+</div>
+</div>
+</div>
+</sc-if>
+
+<sc-if value="{{ isCommunity }}" hint-placeholder-val="{{ false }}">
+<div style="position:absolute;inset:0;overflow:auto;padding:28px 40px;box-sizing:border-box">
+<div style="max-width:1040px;margin:0 auto;display:flex;flex-direction:column;gap:16px">
+<div style="display:flex;align-items:flex-end;justify-content:space-between"><div><p style="margin:0 0 4px;font-size:15px;color:#6d7882">홈 › 커뮤니티</p><h1 style="margin:0;font-size:32px;font-weight:700;letter-spacing:-0.03em">커뮤니티</h1></div><a style="height:44px;padding:0 18px;display:flex;align-items:center;border-radius:6px;background:{{ acc }};font-size:17px;font-weight:700;color:#fff;white-space:nowrap">글쓰기</a></div>
+<div style="display:flex;border-bottom:1px solid #cdd1d5;font-size:17px">
+<sc-for list="{{ cmTabs }}" as="t" hint-placeholder-count="2"><a onClick="{{ t.go }}" style="padding:12px 20px;cursor:pointer;white-space:nowrap;font-weight:{{ t.fw }};color:{{ t.color }};box-shadow:{{ t.ind }}">{{ t.label }}</a></sc-for>
+</div>
+<div style="border-top:2px solid #1e2124;background:#fff">
+<div style="display:grid;grid-template-columns:72px minmax(0,1fr) 120px 120px;padding:12px 16px;border-bottom:1px solid #cdd1d5;font-size:15px;font-weight:700;color:#464c53;background:#f4f5f6"><span>번호</span><span>제목</span><span>작성자</span><span>작성일</span></div>
+<sc-for list="{{ posts }}" as="p" hint-placeholder-count="6"><div style="display:grid;grid-template-columns:72px minmax(0,1fr) 120px 120px;align-items:center;padding:14px 16px;border-bottom:1px solid #e6e8ea;font-size:16px"><span style="color:#6d7882">{{ p.no }}</span><span style="display:flex;flex-direction:column;gap:3px;min-width:0"><b style="font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ p.title }}</b><span style="font-size:15px;color:#6d7882;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ p.body }}</span></span><span style="color:#464c53">{{ p.author }}</span><span style="color:#6d7882">{{ p.date }}</span></div></sc-for>
+</div>
+</div>
+</div>
+</sc-if>
+
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:1440,&quot;height&quot;:900},&quot;variant&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;a&quot;,&quot;c&quot;,&quot;d&quot;],&quot;default&quot;:&quot;a&quot;,&quot;tsType&quot;:&quot;'a'|'c'|'d'&quot;}}">
+const COUNTS = { '41': 12, '11': 8, '51': 5, '26': 3, '44': 2, '47': 2, '48': 1, '12': 1, '28': 1 };
+const SHORT = { '11': '서울', '26': '부산', '27': '대구', '28': '인천', '30': '대전', '31': '울산', '36': '세종', '41': '경기', '43': '충북', '44': '충남', '47': '경북', '48': '경남', '50': '제주', '51': '강원', '52': '전북', '12': '전남·광주' };
+const POS = { '41': [292, 98], '11': [256, 160], '28': [196, 178], '47': [450, 290], '48': [370, 440], '12': [250, 485], '44': [235, 290], '30': [298, 312], '36': [276, 272] };
+const V = {
+  a: { bg: 'url(assets/bg/krds-contour.png) center/cover,#f4f5f6', hdBg: '#ffffff', hdLine: '#cdd1d5', hdTitle: '#1e2124', hdSub: '#464c53', navOn: '#0b50d0', navOff: '#464c53', ind: '#256ef4', loginBg: '#256ef4', loginFg: '#ffffff', acc: '#256ef4', card: false, ramp: ['#ffffff', '#d8e5fd', '#86aff9', '#256ef4', '#0b50d0'], wall: '#8a949e' },
+  c: { bg: 'url(assets/bg/krds-radar.svg) 50% 58%/1100px 1100px no-repeat,#eef2f7', hdBg: '#063a74', hdLine: '#063a74', hdTitle: '#ffffff', hdSub: '#d6e0eb', navOn: '#ffffff', navOff: '#d6e0eb', ind: '#ffffff', loginBg: '#ffffff', loginFg: '#063a74', acc: '#063a74', card: false, ramp: ['#ffffff', '#d6e0eb', '#89a8cc', '#346fb2', '#063a74'], wall: '#89a8cc' },
+  d: { bg: '#e6e8ea', hdBg: '#ffffff', hdLine: '#cdd1d5', hdTitle: '#1e2124', hdSub: '#464c53', navOn: '#0b50d0', navOff: '#464c53', ind: '#256ef4', loginBg: '#256ef4', loginFg: '#ffffff', acc: '#256ef4', card: true, ramp: ['#ffffff', '#d8e5fd', '#86aff9', '#256ef4', '#0b50d0'], wall: '#8a949e' },
+};
+const rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
+const lerp = (a, b, t) => { const A = rgb(a), B = rgb(b); return '#' + A.map((v, i) => Math.round(v + (B[i] - v) * t).toString(16).padStart(2, '0')).join(''); };
+const LV = { 안전안내: ['#e7f4fe', '#085a98'], 긴급재난: ['#fff3db', '#8a5c00'], 위급재난: ['#fdefec', '#bd2c0f'] };
+const ALERTS = [
+  ['경기도 화성시', '11.18 15:42', '화재', '긴급재난', 0, '오늘 15:30 화성시 향남읍 공장 화재로 연기가 다량 발생하고 있으니 인근 주민은 창문을 닫는 등 안전에 유의 바랍니다.'],
+  ['강원특별자치도 강릉시', '11.18 14:58', '강풍', '안전안내', 0, '강풍주의보 발효 중. 간판·시설물 낙하에 주의하시고 해안가 접근을 자제해 주시기 바랍니다.'],
+  ['서울특별시 종로구', '11.18 13:20', '교통통제', '안전안내', 0, '오늘 14:00~18:00 세종대로 일대 행사로 교통이 통제되오니 대중교통을 이용해 주시기 바랍니다.'],
+  ['경기도 화성시 향남읍', '11.18 13:05', '화재', '안전안내', 1, '공장 쪽에서 검은 연기가 계속 올라오고 있습니다. 근처 도로 정체가 심해요.'],
+  ['부산광역시 해운대구', '11.18 11:05', '풍랑', '안전안내', 0, '풍랑주의보 발효로 해안가 산책로 출입을 통제합니다. 높은 파도에 주의 바랍니다.'],
+  ['경상북도 포항시', '11.18 10:12', '지진', '위급재난', 0, '포항시 북구 북쪽 9km 지역 규모 4.1 지진 발생. 낙하물로부터 몸을 보호하고 진동이 멈춘 뒤 야외로 대피하세요.'],
+  ['경기도 수원시', '11.18 09:31', '한파', '안전안내', 0, '한파주의보 발효 중. 수도관 동파 예방과 노약자 외출 자제 등 건강관리에 유의 바랍니다.'],
+].map(a => ({ region: a[0], time: a[1], type: a[2], level: a[3], lvBg: LV[a[3]][0], lvFg: LV[a[3]][1], user: !!a[4], msg: a[5] }));
+const EVENTS = [
+  ['화성시 향남읍 공장 화재', 1, '화재', '경기도 화성시', 6, '11.18 15:30 ~ 진행 중'],
+  ['강릉·동해안 강풍주의보', 1, '강풍', '강원특별자치도 강릉시', 4, '11.17 ~ 11.18 · 2일'],
+  ['포항 북구 규모 4.1 지진', 0, '지진', '경상북도 포항시', 3, '11.18 · 당일'],
+  ['수도권 한파주의보', 1, '한파', '경기도 수원시', 9, '11.16 ~ 11.18 · 3일'],
+  ['해운대 풍랑주의보 해안 통제', 0, '풍랑', '부산광역시 해운대구', 2, '11.15 ~ 11.16 · 2일'],
+].map(e => ({ title: e[0], status: e[1] ? '진행 중' : '종료', stBg: e[1] ? '#fdefec' : '#f4f5f6', stFg: e[1] ? '#bd2c0f' : '#58616a', active: !!e[1], type: e[2], region: e[3], count: e[4], period: e[5] }));
+const POSTS = {
+  NOTICE: [
+    ['3', '시군구 단위 지도 보기가 추가되었습니다', '대시보드 지도에서 시도/시군구 전환 버튼으로 바꿔 볼 수 있습니다.', '관리자', '11.15'],
+    ['2', '사용자 제보 작성 규칙 안내', '허위 제보와 개인정보가 담긴 글은 삭제될 수 있습니다.', '관리자', '11.02'],
+    ['1', '재난 안전문자 아카이브를 시작합니다', '과거 재난문자를 누구나 찾아보고 의견을 나눌 수 있습니다.', '관리자', '10.20'],
+  ],
+  FREE: [
+    ['128', '화성 공장 근처인데 연기가 아직 많이 보여요', '향남읍 쪽 창문 꼭 닫으세요. 냄새도 심합니다.', '익명', '11.18'],
+    ['127', '강릉 바람 엄청 셉니다', '경포 쪽 운전 조심하세요. 간판 흔들리는 거 봤어요.', '바닷바람', '11.18'],
+    ['126', '종로 통제 구간 생각보다 넓어요', '광화문에서 시청까지 버스 우회합니다.', '출근러', '11.18'],
+    ['125', '포항 지진 느끼신 분?', '북구 아파트 12층인데 꽤 흔들렸어요.', '익명', '11.18'],
+    ['124', '한파 때 수도 동파 예방 팁 공유', '계량기함에 헌 옷 넣고 물 조금씩 틀어두세요.', '살림9단', '11.17'],
+  ],
+};
+const DAILY = [28, 35, 31, 44, 39, 26, 22, 30, 41, 52, 47, 38, 33, 29, 36, 40, 58, 61, 49, 37, 31, 27, 35, 43, 39, 46, 55, 48, 42, 34];
+const NAV = [['dash', '대시보드'], ['alerts', '재난 문자'], ['events', '사건 목록'], ['stats', '통계'], ['community', '커뮤니티']];
+
+class Component extends DCLogic {
+  state = { page: 'dash', regions: [], evTab: 'active', cmTab: 'NOTICE' };
+  componentDidMount() {
+    fetch('assets/koreaSido.data.ts').then(r => r.text()).then(t => {
+      const m = t.match(/KOREA_SIDO[^=]*=\s*(\[[\s\S]*\]);/);
+      if (m) this.setState({ regions: JSON.parse(m[1]) });
+    });
+  }
+  tabs(list, cur, key, v) {
+    return list.map(([k, label]) => ({ label, go: () => this.setState({ [key]: k }), fw: cur === k ? 700 : 400, color: cur === k ? '#1e2124' : '#6d7882', ind: cur === k ? `inset 0 -3px 0 ${v.acc}` : 'none' }));
+  }
+  renderVals() {
+    const v = V[this.props.variant] || V.a;
+    const p = this.state.page;
+    const ramp = v.ramp;
+    const fill = c => { if (!c) return '#ffffff'; const t = (c - 1) / 11 * 3; const i = Math.min(2, Math.floor(t)); return lerp(ramp[i + 1], ramp[i + 2], t - i); };
+    const map = this.state.regions.map(r => ({ d: r.d, fill: fill(COUNTS[r.code] || 0), wall: v.wall }));
+    const pos = r => POS[r.code] || r.c;
+    const dark = { nc: '#ffffff', cc: '#ffffff', halo: '0 0 3px rgba(10,20,40,.85),0 0 3px rgba(10,20,40,.85),0 1px 2px rgba(10,20,40,.9)' };
+    const light = { nc: '#1e2124', cc: '#1e2124', halo: '0 0 3px #fff,0 0 3px #fff,0 0 3px #fff' };
+    const evAll = EVENTS.filter(e => this.state.evTab === 'all' || (this.state.evTab === 'active' ? e.active : !e.active));
+    const mx = Math.max(...DAILY);
+    return {
+      bg: v.bg, hdBg: v.hdBg, hdLine: v.hdLine, hdTitle: v.hdTitle, hdSub: v.hdSub, loginBg: v.loginBg, loginFg: v.loginFg, acc: v.acc,
+      goDash: () => this.setState({ page: 'dash' }),
+      nav: NAV.map(([k, label]) => ({ label, go: () => this.setState({ page: k }), fw: p === k ? 700 : 400, color: p === k ? v.navOn : v.navOff, ind: p === k ? `inset 0 -3px 0 ${v.ind}` : 'none' })),
+      isDash: p === 'dash', isAlerts: p === 'alerts', isEvents: p === 'events', isStats: p === 'stats', isCommunity: p === 'community',
+      dashInset: v.card ? '24px 32px' : '0', dashRadius: v.card ? '12px' : '0', dashCardBg: v.card ? '#ffffff' : 'transparent', dashCardBorder: v.card ? '1px solid #cdd1d5' : '0',
+      mapTop: v.card ? '120px' : '0', mapH: v.card ? '680px' : '800px', titleLeft: v.card ? '32px' : '40px', titleTop: v.card ? '28px' : '32px',
+      map, legend: ramp,
+      labelsHot: this.state.regions.filter(r => COUNTS[r.code]).map(r => { const q = pos(r); return { lx: (q[0] / 760 * 100) + '%', ly: ((q[1] + 10) / 740 * 100) + '%', name: SHORT[r.code], count: COUNTS[r.code] + '건', ...(COUNTS[r.code] >= 6 ? dark : light) }; }),
+      labelsCold: this.state.regions.filter(r => !COUNTS[r.code]).map(r => { const q = pos(r); return { lx: (q[0] / 760 * 100) + '%', ly: ((q[1] + 6) / 740 * 100) + '%', name: SHORT[r.code] }; }),
+      filters: [['시도', '전체'], ['시군구', '시도를 먼저 선택'], ['시작일', '2026.11.18'], ['종료일', '2026.11.18'], ['재난 유형', '전체'], ['경보 단계', '전체'], ['출처', '전체']].slice(0, 4).map(f => ({ label: f[0], value: f[1], color: f[1] === '시도를 먼저 선택' ? '#8a949e' : '#1e2124' })),
+      alerts: ALERTS,
+      evTabs: this.tabs([['active', '진행 중'], ['past', '종료'], ['all', '전체']], this.state.evTab, 'evTab', v),
+      events: evAll,
+      kpis: [{ label: '총 발생 건수', value: '1,248건', sub: '최근 30일' }, { label: '일 평균', value: '41.6건', sub: '전월 대비 +3.2건' }, { label: '최다 유형', value: '한파', sub: '312건 · 25%' }, { label: '최다 지역', value: '경기도', sub: '286건 · 23%' }],
+      daily: DAILY.map((n, i) => ({ h: Math.round(n / mx * 100) + '%', c: i === DAILY.length - 1 ? v.acc : (v.acc === '#063a74' ? '#89a8cc' : '#86aff9') })),
+      types: [['한파', 312], ['강풍', 241], ['호우', 198], ['화재', 156], ['교통통제', 121]].map(([n, c]) => ({ name: n, count: c + '건', pct: Math.round(c / 1028 * 100) + '%' })),
+      cmTabs: this.tabs([['NOTICE', '공지사항'], ['FREE', '자유게시판']], this.state.cmTab, 'cmTab', v),
+      posts: POSTS[this.state.cmTab].map(x => ({ no: x[0], title: x[1], body: x[2], author: x[3], date: x[4] })),
+    };
+  }
+}
+</script>
+</body>
+</html>

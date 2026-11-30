@@ -19,17 +19,15 @@ import com.disaster.alert.alertapi.domain.news.model.NewsRefreshPolicy;
 import com.disaster.alert.alertapi.domain.news.model.NewsRegionName;
 import com.disaster.alert.alertapi.domain.news.model.NewsSearchQuery;
 import com.disaster.alert.alertapi.domain.news.model.NewsSearchRegions;
+import com.disaster.alert.alertapi.domain.news.model.NewsSearchLink;
 import com.disaster.alert.alertapi.domain.news.model.NewsSearchStatus;
-import com.disaster.alert.alertapi.domain.news.model.NewsSearchThrottle;
 import com.disaster.alert.alertapi.domain.news.model.NewsTitleFilter;
 import com.disaster.alert.alertapi.domain.news.model.NewsTypeKeywords;
 import com.disaster.alert.alertapi.domain.news.repository.EventNewsArticleRepository;
 import com.disaster.alert.alertapi.domain.news.repository.EventNewsSearchRepository;
 import com.disaster.alert.alertapi.domain.news.source.NewsSource;
-import com.disaster.alert.alertapi.domain.news.source.NewsSourceException;
 import com.disaster.alert.alertapi.global.translation.TranslationRequestCoalescer;
 import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.support.TransactionTemplate;
 
@@ -37,24 +35,20 @@ import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.util.List;
 import java.util.Optional;
-import java.util.concurrent.atomic.AtomicInteger;
 import java.util.stream.IntStream;
 
 /**
- * 사건 관련 기사 조회(specs/010-news-event-link). 저장된 목록을 보고, 다시 찾아야 하면(R3) 이 요청 안에서
- * 출처를 불러 거르고 저장한 뒤 돌려준다(R1).
+ * 사건 관련 기사 조회(specs/010-news-event-link). 저장된 목록을 보고, 다시 찾아야 하면 모아 둔 기사에서 걸러
+ * 저장한 뒤 돌려준다.
  *
- * <p>같은 사건의 동시 요청은 하나로 묶고, 출처 호출은 전역 간격 제한의 차례를 받아야 한다(R2). 출처·LLM 호출은
- * 트랜잭션 밖에서 하고 저장만 짧은 트랜잭션으로 한다 — 외부 호출 동안 DB 연결을 잡지 않기 위해서다.
+ * <p>같은 사건의 동시 요청은 하나로 묶는다 — 기타 유형의 유료 핵심어 추출을 한 번만 하려고. LLM 호출은
+ * 트랜잭션 밖에서 하고 저장만 짧은 트랜잭션으로 한다.
  */
 @Service
 @RequiredArgsConstructor
-@Slf4j
 public class EventNewsService {
 
     private static final ZoneId KST = ZoneId.of("Asia/Seoul");
-    /** 연속 실패가 이 횟수를 넘으면 사람이 조치할 상황으로 보고 error 를 한 번 남긴다(R10). */
-    private static final int ERROR_AFTER_FAILURES = 20;
 
     private final DisasterAlertQueryService alertQueryService;
     private final EventQueryService eventQueryService;
@@ -65,10 +59,7 @@ public class EventNewsService {
     private final NewsProperties properties;
     private final TransactionTemplate transactionTemplate;
     private final NewsRefreshPolicy refreshPolicy;
-    private final NewsSearchThrottle throttle;
     private final TranslationRequestCoalescer<Long, EventNewsResponse> coalescer = new TranslationRequestCoalescer<>();
-    /** 단일 인스턴스 가정이라 메모리 카운터로 충분하다(R2). 출처 호출이 성공하면 0 으로 돌린다. */
-    private final AtomicInteger consecutiveFailures = new AtomicInteger();
 
     /** sn 알림이 지금 속한 사건의 관련 기사. 없는 sn 은 DISASTER_ALERT_NOT_FOUND. */
     public EventNewsResponse getNews(Long sn) {
@@ -105,32 +96,12 @@ public class EventNewsService {
         NewsSearchStatus lastStatus = saved == null ? null : saved.getStatus();
         LocalDateTime lastSearchedAt = saved == null ? null : saved.getSearchedAt();
         if (!refreshPolicy.shouldSearch(lastStatus, lastSearchedAt, subject.active(), now)) {
-            return toResponse(saved);
+            return toResponse(saved, subject);
         }
-        if (!awaitTurn()) {
-            return savedListOrUnavailable(representativeSn, saved);
-        }
-        return toResponse(search(representativeSn, subject, saved, now));
+        return toResponse(search(representativeSn, subject, saved, now), subject);
     }
 
-    /** 출처 호출 차례를 받는다. 대기는 reserve() 가 maxWaitMs 이하로 보장한다. */
-    private boolean awaitTurn() {
-        long waitMs = throttle.reserve();
-        if (waitMs < 0) {
-            return false;
-        }
-        if (waitMs > 0) {
-            try {
-                Thread.sleep(waitMs);
-            } catch (InterruptedException e) {
-                Thread.currentThread().interrupt();
-                return false;
-            }
-        }
-        return true;
-    }
-
-    /** 검색어를 정하고 출처를 불러 거른 뒤 기록한다. 돌려주는 값은 저장된 검색 기록이다. */
+    /** 검색어를 정하고 모아 둔 기사에서 거른 뒤 기록한다. */
     private EventNewsSearch search(Long representativeSn, EventNewsSubject subject, EventNewsSearch saved,
                                    LocalDateTime now) {
         List<NewsRegionName> regions = NewsSearchRegions
@@ -139,52 +110,36 @@ public class EventNewsService {
                 .toList();
         // 기타·UNKNOWN·etc 처럼 유형 이름이 검색어가 될 수 없으면 본문에서 핵심어를 뽑는다(FR-004a)
         boolean freeForm = !DisasterEvent.isInformativeType(subject.primaryDisasterType());
-        List<String> keywords;
-        if (!freeForm) {
-            keywords = NewsTypeKeywords.of(subject.primaryDisasterType());
-        } else if (saved != null && !saved.keywordList().isEmpty()) {
-            // 기타 유형 핵심어는 사건당 한 번만 뽑고 재사용한다(FR-004a)
-            keywords = saved.keywordList();
-        } else {
-            Optional<List<String>> extracted = keywordExtractor.extract(subject.messages(),
-                    regions.stream().flatMap(r -> r.aliases().stream()).distinct().toList());
-            if (extracted.isEmpty()) {
-                return record(representativeSn, saved, NewsSearchStatus.FAILED, null, List.of(), now);
-            }
-            keywords = extracted.get();
-            if (keywords.isEmpty()) {
-                return record(representativeSn, saved, NewsSearchStatus.NONE, null, List.of(), now);
-            }
+        Optional<List<String>> chosen = freeForm
+                ? freeFormKeywords(subject, saved, regions)
+                : Optional.of(NewsTypeKeywords.of(subject.primaryDisasterType()));
+        if (chosen.isEmpty()) {
+            return record(representativeSn, saved, NewsSearchStatus.FAILED, null, List.of(), now);
         }
+        List<String> keywords = chosen.get();
         List<String> keywordsToRemember = freeForm ? keywords : null;
-        List<NewsItem> found;
-        try {
-            List<String> regionQueries = regions.stream().map(NewsRegionName::query).distinct().toList();
-            found = newsSource.search(new NewsSearchQuery(regionQueries, keywords,
-                    subject.firstAlertAt(), subject.lastAlertAt()));
-            consecutiveFailures.set(0);
-        } catch (NewsSourceException e) {
-            handleSourceFailure(e);
-            return record(representativeSn, saved, NewsSearchStatus.FAILED, keywordsToRemember, List.of(), now);
+        if (keywords.isEmpty()) {
+            return record(representativeSn, saved, NewsSearchStatus.NONE, keywordsToRemember, List.of(), now);
         }
-        // 검색어는 번진 지역까지 넓히지만, 제목에는 대표 지역(첫 원소)이 있어야 남긴다(2026-11-29 사용자 결정)
-        NewsPeriod period = new NewsPeriod(subject.firstAlertAt(), subject.lastAlertAt(), properties.graceDays());
+        List<String> regionQueries = regions.stream().map(NewsRegionName::query).distinct().toList();
+        List<NewsItem> found = newsSource.search(new NewsSearchQuery(regionQueries, keywords,
+                subject.firstAlertAt(), subject.lastAlertAt()));
+        // 제목에는 대표 지역(첫 원소)이 있어야 남긴다(2026-11-29 사용자 결정)
+        NewsPeriod period = NewsPeriod.of(subject.primaryDisasterType(), subject.firstAlertAt(),
+                subject.lastAlertAt(), properties.graceDays());
         List<NewsItem> kept = NewsTitleFilter.filter(found, regions.get(0), keywords, period, properties.maxArticles());
         NewsSearchStatus outcome = kept.isEmpty() ? NewsSearchStatus.NONE : NewsSearchStatus.FOUND;
         return record(representativeSn, saved, outcome, keywordsToRemember, kept, now);
     }
 
-    private void handleSourceFailure(NewsSourceException e) {
-        if (e.refused()) {
-            throttle.recordRefusal();
-            log.warn("기사 출처가 거부함 — {}분 동안 새 검색 중지: {}", properties.refusalPauseMinutes(), e.toString());
+    /** 기타 유형 핵심어는 사건당 한 번만 뽑고, 없었다는 결과까지 재사용한다(FR-004a). 추출 실패면 빈 값. */
+    private Optional<List<String>> freeFormKeywords(EventNewsSubject subject, EventNewsSearch saved,
+                                                    List<NewsRegionName> regions) {
+        if (saved != null && saved.keywordsExtracted()) {
+            return Optional.of(saved.keywordList());
         }
-        int failures = consecutiveFailures.incrementAndGet();
-        if (failures == ERROR_AFTER_FAILURES + 1) {
-            log.error("기사 출처가 {}회 연속 실패 — 출처 교체 또는 NEWS_ENABLED=false 검토: {}", failures, e.toString());
-        } else {
-            log.warn("기사 출처 실패(연속 {}회): {}", failures, e.toString());
-        }
+        return keywordExtractor.extract(subject.messages(),
+                regions.stream().flatMap(r -> r.aliases().stream()).distinct().toList());
     }
 
     /**
@@ -219,7 +174,7 @@ public class EventNewsService {
         });
     }
 
-    private EventNewsResponse toResponse(EventNewsSearch record) {
+    private EventNewsResponse toResponse(EventNewsSearch record, EventNewsSubject subject) {
         Status status = switch (record.getStatus()) {
             case FOUND -> Status.FOUND;
             case NONE -> Status.NONE;
@@ -230,15 +185,14 @@ public class EventNewsService {
                         .map(EventNewsResponse.Article::from).toList()
                 : List.of();
         return new EventNewsResponse(record.getRepresentativeSn(), status, newsSource.id(), record.getSearchedAt(),
-                articles);
+                articles, searchUrl(subject));
     }
 
-    /** 지금 찾을 수 없을 때 — 저장된 목록이 있으면 그대로, 없으면 UNAVAILABLE(FR-007). */
-    private EventNewsResponse savedListOrUnavailable(Long representativeSn, EventNewsSearch saved) {
-        if (saved != null && saved.getStatus() == NewsSearchStatus.FOUND) {
-            return toResponse(saved);
-        }
-        LocalDateTime searchedAt = saved == null ? null : saved.getSearchedAt();
-        return new EventNewsResponse(representativeSn, Status.UNAVAILABLE, newsSource.id(), searchedAt, List.of());
+    /** 기사가 없을 때 화면이 여는 검색 — 대표 지역과, 뜻이 있는 유형이면 유형 이름. */
+    private static String searchUrl(EventNewsSubject subject) {
+        String region = NewsRegionName.of(subject.primaryRegionName()).query();
+        String type = DisasterEvent.isInformativeType(subject.primaryDisasterType())
+                ? " " + subject.primaryDisasterType() : "";
+        return NewsSearchLink.of(region + type);
     }
 }

@@ -26,12 +26,12 @@ public class NewsRefreshPolicy {
         if (lastStatus == null) {
             return true;
         }
-        // 2) 실패한 기록은 진행 여부와 무관하게 주기가 지나야 다시 시도한다 — 안 그러면 요청마다 출처를 부른다
+        // 2) 실패하거나 0건이었던 기록은 주기가 지나면 다시 찾는다 — 기사를 나중에 받아 올 수 있고, 검색은 DB 조회라 값이 싸다
         boolean intervalPassed = !now.isBefore(lastSearchedAt.plusHours(refreshHours));
-        if (lastStatus == NewsSearchStatus.FAILED) {
+        if (lastStatus != NewsSearchStatus.FOUND) {
             return intervalPassed;
         }
-        // 3) 성공(FOUND/NONE)한 기록은 진행 중 사건만 주기마다 갱신하고, 종료된 사건은 다시 찾지 않는다
+        // 3) 기사를 찾은 기록은 진행 중 사건만 주기마다 갱신한다
         return active && intervalPassed;
     }
 }

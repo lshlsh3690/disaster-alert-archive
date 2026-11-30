@@ -13,13 +13,15 @@ import java.util.List;
  * @param source           출처 식별자(화면 출처 표기용). HIDDEN 이면 null
  * @param searchedAt       마지막 검색 시도 시각(KST). 검색한 적 없으면 null
  * @param articles         표시 순서대로. FOUND 가 아니면 빈 목록. 순위·점수는 넣지 않는다(FR-006)
+ * @param searchUrl        기사가 없을 때 화면이 여는 뉴스 검색 주소. HIDDEN 이면 null
  */
 public record EventNewsResponse(
         Long representativeSn,
         Status status,
         String source,
         LocalDateTime searchedAt,
-        List<Article> articles
+        List<Article> articles,
+        String searchUrl
 ) {
 
     public enum Status {
@@ -41,6 +43,6 @@ public record EventNewsResponse(
     }
 
     public static EventNewsResponse hidden(Long representativeSn) {
-        return new EventNewsResponse(representativeSn, Status.HIDDEN, null, null, List.of());
+        return new EventNewsResponse(representativeSn, Status.HIDDEN, null, null, List.of(), null);
     }
 }

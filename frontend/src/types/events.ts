@@ -34,6 +34,8 @@ export const ZEventDetail = ZEvent.extend({
   timeline: z.array(ZEventAlertItem),
   // 기록관 영구 링크(/archive/events/{representativeSn})용. 백엔드 배포 순서와 무관하게 깨지지 않게 optional
   representativeSn: z.number().nullable().optional(),
+  // 실종자 사건. 관련 기사 영역을 두지 않는다
+  missingPerson: z.boolean().optional(),
 });
 export type EventDetail = z.infer<typeof ZEventDetail>;
 

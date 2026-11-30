@@ -1,0 +1,393 @@
+[
+  {
+    "name": "found 1920 side-by-side",
+    "ok": true,
+    "detail": {
+      "card": {
+        "x": 414,
+        "y": 97,
+        "w": 720,
+        "h": 154,
+        "right": 1134,
+        "bottom": 251
+      },
+      "aside": {
+        "x": 1166,
+        "y": 97,
+        "w": 340,
+        "h": 581,
+        "right": 1506,
+        "bottom": 678
+      }
+    }
+  },
+  {
+    "name": "found 1920 body 720 / aside 340",
+    "ok": true,
+    "detail": {
+      "card": 720,
+      "aside": 340
+    }
+  },
+  {
+    "name": "found 1920 pair centered",
+    "ok": true,
+    "detail": {
+      "left": 414,
+      "right": 414
+    }
+  },
+  {
+    "name": "found 1920 body did not move",
+    "ok": true,
+    "detail": {
+      "xs": [
+        {
+          "t": 182,
+          "x": 414
+        }
+      ]
+    }
+  },
+  {
+    "name": "found 1440 side-by-side",
+    "ok": true,
+    "detail": {
+      "card": {
+        "x": 174,
+        "y": 97,
+        "w": 720,
+        "h": 154,
+        "right": 894,
+        "bottom": 251
+      },
+      "aside": {
+        "x": 926,
+        "y": 97,
+        "w": 340,
+        "h": 581,
+        "right": 1266,
+        "bottom": 678
+      }
+    }
+  },
+  {
+    "name": "found 1440 body 720 / aside 340",
+    "ok": true,
+    "detail": {
+      "card": 720,
+      "aside": 340
+    }
+  },
+  {
+    "name": "found 1440 pair centered",
+    "ok": true,
+    "detail": {
+      "left": 174,
+      "right": 174
+    }
+  },
+  {
+    "name": "found 1440 body did not move",
+    "ok": true,
+    "detail": {
+      "xs": [
+        {
+          "t": 153,
+          "x": 174
+        }
+      ]
+    }
+  },
+  {
+    "name": "found 1157 side-by-side",
+    "ok": true,
+    "detail": {
+      "card": {
+        "x": 33,
+        "y": 97,
+        "w": 720,
+        "h": 154,
+        "right": 753,
+        "bottom": 251
+      },
+      "aside": {
+        "x": 785,
+        "y": 97,
+        "w": 340,
+        "h": 581,
+        "right": 1125,
+        "bottom": 678
+      }
+    }
+  },
+  {
+    "name": "found 1157 body 720 / aside 340",
+    "ok": true,
+    "detail": {
+      "card": 720,
+      "aside": 340
+    }
+  },
+  {
+    "name": "found 1157 pair centered",
+    "ok": true,
+    "detail": {
+      "left": 33,
+      "right": 32
+    }
+  },
+  {
+    "name": "found 1157 body did not move",
+    "ok": true,
+    "detail": {
+      "xs": [
+        {
+          "t": 204,
+          "x": 33
+        }
+      ]
+    }
+  },
+  {
+    "name": "found 1156 stacked below timeline",
+    "ok": true,
+    "detail": {
+      "card": {
+        "x": 218,
+        "y": 97,
+        "w": 720,
+        "h": 154,
+        "right": 938,
+        "bottom": 251
+      },
+      "timeline": {
+        "x": 218,
+        "y": 271,
+        "w": 720,
+        "h": 6896,
+        "right": 938,
+        "bottom": 7166
+      },
+      "aside": {
+        "x": 218,
+        "y": 7186,
+        "w": 720,
+        "h": 453,
+        "right": 938,
+        "bottom": 7639
+      }
+    }
+  },
+  {
+    "name": "found 1156 body centered",
+    "ok": true,
+    "detail": {
+      "left": 218,
+      "right": 218
+    }
+  },
+  {
+    "name": "found iphone-12 stacked",
+    "ok": true,
+    "detail": {
+      "card": {
+        "x": 16,
+        "y": 97,
+        "w": 358,
+        "h": 178,
+        "right": 374,
+        "bottom": 275
+      },
+      "aside": {
+        "x": 16,
+        "y": 9508,
+        "w": 358,
+        "h": 555,
+        "right": 374,
+        "bottom": 10063
+      }
+    }
+  },
+  {
+    "name": "found tablet-768 stacked",
+    "ok": true,
+    "detail": {
+      "card": {
+        "x": 24,
+        "y": 97,
+        "w": 720,
+        "h": 154,
+        "right": 744,
+        "bottom": 251
+      },
+      "aside": {
+        "x": 24,
+        "y": 7186,
+        "w": 720,
+        "h": 453,
+        "right": 744,
+        "bottom": 7639
+      }
+    }
+  },
+  {
+    "name": "found 1440 sticky after scroll",
+    "ok": true,
+    "detail": {
+      "scrollY": 2500,
+      "top": 24
+    }
+  },
+  {
+    "name": "tall aside scrolls inside to last item",
+    "ok": true,
+    "detail": {
+      "before": {
+        "client": 470,
+        "scroll": 579,
+        "top": 24,
+        "vh": 520
+      },
+      "after": {
+        "scrollTop": 109,
+        "max": 109,
+        "lastItemVisible": true,
+        "footerVisible": true
+      }
+    }
+  },
+  {
+    "name": "found 1440 loading reserves column, body fixed",
+    "ok": true,
+    "detail": {
+      "loadingAside": "관련 기사\n\n관련 기사를 찾고 있습니다.",
+      "xs": [
+        {
+          "t": 151,
+          "x": 174
+        }
+      ]
+    }
+  },
+  {
+    "name": "hidden 1920 no aside, body centered 720",
+    "ok": true,
+    "detail": {
+      "card": {
+        "x": 600,
+        "y": 97,
+        "w": 720,
+        "h": 154,
+        "right": 1320,
+        "bottom": 251
+      },
+      "xs": [
+        {
+          "t": 176,
+          "x": 414
+        },
+        {
+          "t": 260,
+          "x": 600
+        }
+      ]
+    }
+  },
+  {
+    "name": "hidden 1440 no aside, body centered 720",
+    "ok": true,
+    "detail": {
+      "card": {
+        "x": 360,
+        "y": 97,
+        "w": 720,
+        "h": 154,
+        "right": 1080,
+        "bottom": 251
+      },
+      "xs": [
+        {
+          "t": 188,
+          "x": 174
+        },
+        {
+          "t": 264,
+          "x": 360
+        }
+      ]
+    }
+  },
+  {
+    "name": "hidden 1156 no aside, body centered 720",
+    "ok": true,
+    "detail": {
+      "card": {
+        "x": 218,
+        "y": 97,
+        "w": 720,
+        "h": 154,
+        "right": 938,
+        "bottom": 251
+      },
+      "xs": [
+        {
+          "t": 176,
+          "x": 218
+        }
+      ]
+    }
+  },
+  {
+    "name": "hidden iphone-12 no aside",
+    "ok": true,
+    "detail": {
+      "card": {
+        "x": 16,
+        "y": 97,
+        "w": 358,
+        "h": 178,
+        "right": 374,
+        "bottom": 275
+      }
+    }
+  },
+  {
+    "name": "hidden 1440 shift when HIDDEN arrives (expected, reported)",
+    "ok": true,
+    "detail": {
+      "xs": [
+        {
+          "t": 148,
+          "x": 174
+        },
+        {
+          "t": 2725,
+          "x": 360
+        }
+      ]
+    }
+  },
+  {
+    "name": "archive 1440 side-by-side",
+    "ok": true,
+    "detail": {
+      "card": {
+        "x": 174,
+        "y": 97,
+        "w": 720,
+        "h": 154,
+        "right": 894,
+        "bottom": 251
+      },
+      "aside": {
+        "x": 926,
+        "y": 97,
+        "w": 340,
+        "h": 581,
+        "right": 1266,
+        "bottom": 678
+      }
+    }
+  }
+]

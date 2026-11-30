@@ -17,7 +17,9 @@ public final class NewsTypeKeywords {
 
     private static final Map<String, List<String>> SYNONYMS = Map.of(
             "폭염", List.of("폭염", "열사병", "온열"),
-            "화재", List.of("화재", "발화"),
+            // 연합뉴스 제목은 "주택서 불" 처럼 쓴다. 한 글자 핵심어는 홀로 쓰였을 때만 맞는다(NewsTitleFilter)
+            "화재", List.of("화재", "발화", "불"),
+            "산불", List.of("산불", "불"),
             "호우", List.of("호우", "폭우", "침수"),
             "풍랑", List.of("풍랑", "너울"),
             "홍수", List.of("홍수", "범람"));

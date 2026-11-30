@@ -11,6 +11,15 @@ import java.time.LocalDateTime;
  */
 public record NewsPeriod(LocalDateTime firstAlertAt, LocalDateTime lastAlertAt, int graceDays) {
 
+    // 화재는 당일·다음 날에 보도가 끝난다. 길게 잡으면 같은 지역의 다른 화재가 붙는다(research R11)
+    private static final int FIRE_GRACE_DAYS = 1;
+
+    public static NewsPeriod of(String disasterType, LocalDateTime firstAlertAt, LocalDateTime lastAlertAt,
+                                int graceDays) {
+        int days = "화재".equals(disasterType) ? Math.min(FIRE_GRACE_DAYS, graceDays) : graceDays;
+        return new NewsPeriod(firstAlertAt, lastAlertAt, days);
+    }
+
     public boolean includes(LocalDateTime publishedAt) {
         LocalDateTime start = firstAlertAt.toLocalDate().atStartOfDay();
         // 끝은 시각이 아니라 날짜 단위 — 그다음 날 00:00 직전까지 포함한다

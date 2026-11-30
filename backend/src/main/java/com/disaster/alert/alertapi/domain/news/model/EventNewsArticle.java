@@ -19,6 +19,11 @@ import java.time.LocalDateTime;
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class EventNewsArticle {
 
+    // V148 의 열 길이. 넘는 기사는 저장 전에 거른다(NewsTitleFilter)
+    static final int URL_LENGTH = 1000;
+    static final int TITLE_LENGTH = 500;
+    static final int PRESS_LENGTH = 100;
+
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
@@ -26,13 +31,13 @@ public class EventNewsArticle {
     @Column(name = "representative_sn", nullable = false)
     private Long representativeSn;
 
-    @Column(name = "url", nullable = false, length = 1000)
+    @Column(name = "url", nullable = false, length = URL_LENGTH)
     private String url;
 
-    @Column(name = "title", nullable = false, length = 500)
+    @Column(name = "title", nullable = false, length = TITLE_LENGTH)
     private String title;
 
-    @Column(name = "press", length = 100)
+    @Column(name = "press", length = PRESS_LENGTH)
     private String press;
 
     @Column(name = "published_at", nullable = false)

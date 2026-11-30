@@ -1,0 +1,149 @@
+{
+  "uid": "claude-code-usage",
+  "title": "Claude Code 사용량 (로컬)",
+  "description": "Claude Code 가 OpenTelemetry 로 보낸 토큰·비용 지표(Prometheus OTLP 수신). 켜는 법과 읽는 법은 infra/llm-usage/README.md 'Claude Code 사용량'.",
+  "schemaVersion": 39,
+  "time": {
+    "from": "now-24h",
+    "to": "now"
+  },
+  "refresh": "1m",
+  "timezone": "browser",
+  "tags": ["claude-code"],
+  "panels": [
+    {
+      "id": 1,
+      "type": "stat",
+      "title": "토큰 합계",
+      "description": "입력·출력·캐시 쓰기·캐시 읽기를 모두 더한 값. 종류별 비중은 아래 그래프.",
+      "gridPos": { "h": 4, "w": 6, "x": 0, "y": 0 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(increase(claude_code_token_usage_tokens_total[$__range]))",
+          "instant": true
+        }
+      ],
+      "fieldConfig": { "defaults": { "unit": "short", "decimals": 0 }, "overrides": [] },
+      "options": { "reduceOptions": { "calcs": ["lastNotNull"] }, "colorMode": "none", "graphMode": "none", "textMode": "value" }
+    },
+    {
+      "id": 2,
+      "type": "stat",
+      "title": "캐시 적중률",
+      "description": "캐시 읽기 ÷ (입력 + 캐시 읽기 + 캐시 쓰기). 낮으면 같은 문맥을 매번 새로 쓰고 있다는 뜻(캐시 만료 뒤 첫 요청, 새 세션, 문맥 변경).",
+      "gridPos": { "h": 4, "w": 6, "x": 6, "y": 0 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(increase(claude_code_token_usage_tokens_total{type=\"cacheRead\"}[$__range])) / sum(increase(claude_code_token_usage_tokens_total{type=~\"input|cacheRead|cacheCreation\"}[$__range]))",
+          "instant": true
+        }
+      ],
+      "fieldConfig": { "defaults": { "unit": "percentunit", "decimals": 1, "min": 0, "max": 1 }, "overrides": [] },
+      "options": { "reduceOptions": { "calcs": ["lastNotNull"] }, "colorMode": "none", "graphMode": "none", "textMode": "value" }
+    },
+    {
+      "id": 3,
+      "type": "stat",
+      "title": "API 정가 환산 비용",
+      "description": "Claude Code 가 API 정가로 계산한 추정치. Pro 구독은 정액이라 실제 청구액이 아니다 — 사용 한도를 얼마나 쓰는지 가늠하는 상대값으로 본다.",
+      "gridPos": { "h": 4, "w": 6, "x": 12, "y": 0 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(increase(claude_code_cost_usage_USD_total[$__range]))",
+          "instant": true
+        }
+      ],
+      "fieldConfig": { "defaults": { "unit": "currencyUSD", "decimals": 2 }, "overrides": [] },
+      "options": { "reduceOptions": { "calcs": ["lastNotNull"] }, "colorMode": "none", "graphMode": "none", "textMode": "value" }
+    },
+    {
+      "id": 4,
+      "type": "stat",
+      "title": "세션 수",
+      "description": "시작된 Claude Code 세션 수(재개 포함). 메인 대화 하나와 claude -p 호출이 각각 세션이다.",
+      "gridPos": { "h": 4, "w": 6, "x": 18, "y": 0 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(increase(claude_code_session_count_total[$__range]))",
+          "instant": true
+        }
+      ],
+      "fieldConfig": { "defaults": { "unit": "short", "decimals": 0 }, "overrides": [] },
+      "options": { "reduceOptions": { "calcs": ["lastNotNull"] }, "colorMode": "none", "graphMode": "none", "textMode": "value" }
+    },
+    {
+      "id": 5,
+      "type": "timeseries",
+      "title": "시간당 토큰 (종류별)",
+      "description": "한 시간 단위로 묶었다. 지표가 30초마다 들어오고, 짧은 창으로 자르면 표본이 하나뿐인 창이 빠져 합이 모자라기 때문이다.",
+      "gridPos": { "h": 9, "w": 24, "x": 0, "y": 4 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "interval": "1h",
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by (type) (increase(claude_code_token_usage_tokens_total[$__interval]))",
+          "legendFormat": "{{type}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "custom": { "drawStyle": "bars", "fillOpacity": 80, "lineWidth": 0, "stacking": { "mode": "normal" }, "barAlignment": 0 }
+        },
+        "overrides": []
+      },
+      "options": { "legend": { "displayMode": "list", "placement": "bottom", "showLegend": true }, "tooltip": { "mode": "multi", "sort": "desc" } }
+    },
+    {
+      "id": 6,
+      "type": "table",
+      "title": "호출 출처 × 모델",
+      "description": "query_source: main(메인 대화)·subagent(agent)·auxiliary(요약·제목 등 보조 호출). agent_name 은 서브에이전트일 때만 채워진다.",
+      "gridPos": { "h": 9, "w": 12, "x": 0, "y": 13 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by (query_source, agent_name, model) (increase(claude_code_token_usage_tokens_total[$__range]))",
+          "instant": true,
+          "format": "table"
+        }
+      ],
+      "fieldConfig": { "defaults": { "unit": "short", "decimals": 0 }, "overrides": [] },
+      "transformations": [
+        { "id": "organize", "options": { "excludeByName": { "Time": true }, "renameByName": { "Value": "토큰" } } },
+        { "id": "sortBy", "options": { "sort": [{ "field": "토큰", "desc": true }] } }
+      ]
+    },
+    {
+      "id": 7,
+      "type": "table",
+      "title": "스킬별 토큰",
+      "description": "skill_name 은 Skill 도구로 부른 스킬만 채워진다. 이 저장소처럼 SKILL.md 를 직접 읽어 수행하면 빈칸(메인 대화)에 합쳐진다.",
+      "gridPos": { "h": 9, "w": 12, "x": 12, "y": 13 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by (skill_name) (increase(claude_code_token_usage_tokens_total[$__range]))",
+          "instant": true,
+          "format": "table"
+        }
+      ],
+      "fieldConfig": { "defaults": { "unit": "short", "decimals": 0 }, "overrides": [] },
+      "transformations": [
+        { "id": "organize", "options": { "excludeByName": { "Time": true }, "renameByName": { "Value": "토큰" } } },
+        { "id": "sortBy", "options": { "sort": [{ "field": "토큰", "desc": true }] } }
+      ]
+    }
+  ]
+}

@@ -48,6 +48,8 @@ class EventNewsServiceIntegrationTest {
     @Autowired
     private EventNewsService eventNewsService;
     @Autowired
+    private com.disaster.alert.alertapi.domain.event.service.EventQueryService eventQueryService;
+    @Autowired
     private DisasterEventRepository eventRepository;
     @Autowired
     private DisasterAlertRepository alertRepository;
@@ -189,5 +191,17 @@ class EventNewsServiceIntegrationTest {
     /** 사건 기간 안(첫 알림 당일 오후)에 발행된 기사. */
     private static NewsItem item(String title, String url) {
         return new NewsItem(title, "테스트일보", url, FIRST_ALERT_AT.plusHours(2));
+    }
+
+    @Test
+    @DisplayName("실종자 사건의 상세 응답은 missingPerson 이라 화면이 기사 영역을 처음부터 두지 않는다")
+    void 실종자_사건_상세는_표시를_알린다() {
+        DisasterEvent person = saveEvent("기타");
+        saveAlert(SN, "청도군에서 실종된 홍길동씨(남,78세)를 찾습니다. 170cm", person);
+        DisasterEvent rain = saveEvent("호우");
+        saveAlert(SN + 5, "청도군 호우경보, 하천 접근 금지", rain);
+
+        assertThat(eventQueryService.detail(person.getId(), "ko").missingPerson()).isTrue();
+        assertThat(eventQueryService.detail(rain.getId(), "ko").missingPerson()).isFalse();
     }
 }

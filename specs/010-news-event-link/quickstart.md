@@ -4,9 +4,16 @@
 
 ## 준비
 
+세 명령 모두 저장소 루트에서 시작한다. 백엔드와 프론트는 계속 떠 있으므로 각각 다른 터미널에서 실행한다.
+
 ```bash
-docker compose -f docker-compose.dev.yml up postgres redis
-cd backend && ./gradlew bootRun
+# 터미널 1: DB·Redis (백그라운드)
+docker compose -f docker-compose.dev.yml up -d postgres redis
+
+# 터미널 2: 백엔드 (.env.dev 를 셸에 올린 뒤)
+cd backend && set -a && source ../.env.dev && set +a && ./gradlew bootRun
+
+# 터미널 3: 프론트
 cd frontend && npm run dev
 ```
 

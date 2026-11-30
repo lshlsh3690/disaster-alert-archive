@@ -83,6 +83,13 @@ services:
       - llm-usage
     image: prom/prometheus:latest
     container_name: prometheus
+    # 기본 인자 두 개에 더해 OTLP 수신을 켠다 — Claude Code 가 자기 토큰·비용 지표를 /api/v1/otlp/v1/metrics 로 밀어 넣는다
+    # (infra/llm-usage/README.md "Claude Code 사용량"). Claude Code 는 기본이 delta 라 Prometheus 가 누적값으로 바꿔 저장하게 한다
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.path=/prometheus
+      - --web.enable-otlp-receiver
+      - --enable-feature=otlp-deltatocumulative
     ports:
       - "127.0.0.1:9090:9090"
     volumes:

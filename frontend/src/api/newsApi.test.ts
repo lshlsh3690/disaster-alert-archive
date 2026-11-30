@@ -28,7 +28,7 @@ describe("fetchEventNews", () => {
       { title: "부산 북구 정전 복구", press: null, publishedAt: "2026-08-10T08:05:00", url: "https://news.google.com/rss/articles/b" },
     ];
     mockGet.mockResolvedValue(
-      apiResponse({ representativeSn: 270090, status: "FOUND", source: "GOOGLE_NEWS", searchedAt: "2026-11-19T14:02:11", articles }),
+      apiResponse({ representativeSn: 270090, status: "FOUND", source: "YONHAP", searchedAt: "2026-11-19T14:02:11", articles }),
     );
 
     const result = await fetchEventNews(270090);
@@ -38,7 +38,7 @@ describe("fetchEventNews", () => {
       expect.objectContaining({ headers: expect.objectContaining({ "X-Auth-Required": "false" }) }),
     );
     expect(result.status).toBe("FOUND");
-    expect(result.source).toBe("GOOGLE_NEWS");
+    expect(result.source).toBe("YONHAP");
     expect(result.articles).toEqual(articles);
   });
 

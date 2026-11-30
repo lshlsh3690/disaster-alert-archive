@@ -1,0 +1,269 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ConcurrentHashMap 과 synchronized 도식</title>
+<style>
+  :root {
+    --bg: #f7f6f2; --panel: #ffffff; --ink: #1d2327; --sub: #5b656d; --line: #d9d6cc;
+    --chm: #0b6e8a; --sync: #b4531f; --work: #cfd8dc;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #14181b; --panel: #1b2125; --ink: #e8eaec; --sub: #a3adb5; --line: #323a40;
+      --chm: #4cc3e0; --sync: #f0915c; --work: #3b464d;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.65 "Pretendard", "Malgun Gothic", system-ui, sans-serif; word-break: keep-all; }
+  main { max-width: 860px; margin: 0 auto; padding: 32px 16px 64px; }
+  h1 { font-size: 24px; line-height: 1.35; margin: 0 0 8px; }
+  h2 { font-size: 18px; margin: 40px 0 4px; }
+  p { margin: 6px 0; }
+  .lead { color: var(--sub); }
+  .answer { border-left: 4px solid var(--chm); background: var(--panel); padding: 12px 16px; margin: 16px 0; }
+  figure { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; margin: 12px 0; padding: 12px; overflow-x: auto; }
+  figure svg { display: block; width: 100%; min-width: 620px; height: auto; }
+  figcaption { color: var(--sub); font-size: 13px; margin-top: 8px; }
+  svg text { fill: var(--ink); font-family: "Pretendard", "Malgun Gothic", system-ui, sans-serif; }
+  svg text.sub { fill: var(--sub); }
+  table { border-collapse: collapse; width: 100%; font-size: 13px; background: var(--panel); }
+  th, td { border: 1px solid var(--line); padding: 5px 8px; text-align: right; }
+  th:first-child, td:first-child { text-align: left; }
+  .scroll { overflow-x: auto; }
+  footer { margin-top: 40px; color: var(--sub); font-size: 12px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>ConcurrentHashMap 과 synchronized<br>무엇이 다르고, 호출이 늘면 시간이 어떻게 되나</h1>
+  <p class="lead">같은 요청을 하나로 합치는 장치(요청 병합)를 두 방식으로 만들어 잰 결과를 그림으로 옮겼다.</p>
+  <div class="answer">
+    <p><strong>작업이 200ms 걸리면 두 방식의 시간은 같다.</strong></p>
+    <p>차이는 아주 짧은 "등록·지우기" 구간에만 있다. 그 구간만 떼어 재면, 호출이 1개일 때는 synchronized 가 조금 빠르고 16개 이상 몰리면 훨씬 오래 걸린다.</p>
+  </div>
+
+  <h2>1. 방법의 차이: 문이 하나냐, 칸마다 나뉘냐</h2>
+  <p>서로 다른 번역 요청 3개가 동시에 들어온 상황이다. 왼쪽에서 오른쪽으로 시간이 흐른다.</p>
+  <figure>
+    <svg id="how" viewBox="0 0 760 400" role="img" aria-label="synchronized 는 등록을 한 줄로 서서 하고, ConcurrentHashMap 은 칸이 다르면 동시에 등록한다"></svg>
+    <figcaption>순서를 보여 주는 그림이다. 칸의 폭은 실제 시간 비율이 아니다.</figcaption>
+  </figure>
+
+  <h2>2. 실제 크기: 줄서기는 작업에 비해 아주 짧다</h2>
+  <figure>
+    <svg id="scale" viewBox="0 0 760 170" role="img" aria-label="번역 작업 200밀리초에 비해 등록과 지우기는 1마이크로초 미만이다"></svg>
+    <figcaption>등록·지우기 시간은 동시 호출 1개일 때의 처리량을 환산한 값이다(synchronized 약 146ns, ConcurrentHashMap 약 171ns). 1ns 는 10억분의 1초다.</figcaption>
+  </figure>
+
+  <h2>3. 동시 호출 수가 늘 때 총 시간 (작업 200ms, 서로 다른 키)</h2>
+  <p>모든 호출이 끝날 때까지 걸린 시간이다. 두 선이 겹쳐 있으면 차이가 없다는 뜻이다.</p>
+  <figure>
+    <svg id="direct" viewBox="0 0 760 270" role="img" aria-label="호출마다 스레드가 있으면 호출 수와 관계없이 약 207밀리초로 두 방식이 같다"></svg>
+    <figcaption>호출마다 스레드가 하나씩 있는 경우(웹 요청에 가까움). 호출이 64개로 늘어도 약 207ms 다.</figcaption>
+  </figure>
+  <figure>
+    <svg id="pool" viewBox="0 0 760 270" role="img" aria-label="스레드 5개짜리 실행기에서는 호출 수에 따라 시간이 늘지만 두 방식이 같다"></svg>
+    <figcaption>번역 실행기 설정(스레드 5개)인 경우. 시간이 늘어나는 것은 스레드가 모자라 차례를 기다리기 때문이고, 두 방식 모두 똑같이 늘어난다. 위 그림과 세로축 눈금이 다르다.</figcaption>
+  </figure>
+
+  <h2>4. 장치만 떼어 쟀을 때: 100만 번 처리하는 데 걸린 시간</h2>
+  <p>작업을 비워 두고 등록·지우기만 쟀다. <strong>막대가 짧을수록 빠르다.</strong></p>
+  <figure>
+    <svg id="distinct" viewBox="0 0 760 290" role="img" aria-label="서로 다른 키에서는 동시 호출 1개일 때 synchronized 가 빠르고, 16개와 64개에서는 ConcurrentHashMap 이 빠르다"></svg>
+    <figcaption>서로 다른 키(모두가 실제 작업을 함). 동시 호출 4개는 측정값의 범위가 겹쳐 우열을 판단하지 않는다.</figcaption>
+  </figure>
+  <figure>
+    <svg id="same" viewBox="0 0 760 290" role="img" aria-label="같은 키에서는 동시 호출 4개부터 ConcurrentHashMap 이 훨씬 빠르다"></svg>
+    <figcaption>같은 키(대부분 남의 결과를 받아 감). 차이가 큰 것은 주로 결과를 받아 가는 호출을 더 많이 돌려보내기 때문이다. 작업을 그만큼 더 실행했다는 뜻이 아니다.</figcaption>
+  </figure>
+
+  <h2>숫자 표</h2>
+  <div class="scroll">
+    <table id="numbers">
+      <thead><tr><th>조건 (단위 ms)</th><th>동시 1</th><th>동시 4</th><th>동시 16</th><th>동시 64</th></tr></thead>
+      <tbody></tbody>
+    </table>
+  </div>
+  <p class="lead">4번 그림의 시간은 측정한 처리량(5회 중앙값)을 "100만 ÷ 처리량"으로 환산한 값이다. 호출 한 번의 대기 시간을 직접 잰 값이 아니다.</p>
+
+  <footer>측정: i7-13700H, Java 17, 2026-11-29(처리량) · 2026-11-30(200ms 작업). PC 한 대의 값이다. 마지막 갱신 2026-11-30.</footer>
+</main>
+
+<script>
+(function () {
+  var NS = "http://www.w3.org/2000/svg";
+  var CALLS = [1, 4, 16, 64];
+  var data = {
+    direct: { sync: [206.3, 206.8, 207.0, 207.0], chm: [206.8, 207.4, 207.2, 206.5] },
+    pool: { sync: [205.9, 207.2, 827.1, 2689.6], chm: [206.2, 207.0, 828.0, 2685.7] },
+    distinct: { sync: [145, 398, 481, 578], chm: [171, 224, 220, 91] },
+    same: { sync: [146, 192, 178, 189], chm: [171, 45, 15, 7.2] }
+  };
+
+  function el(parent, name, attrs, text) {
+    var node = document.createElementNS(NS, name);
+    Object.keys(attrs || {}).forEach(function (key) { node.setAttribute(key, attrs[key]); });
+    if (text !== undefined) node.textContent = text;
+    parent.appendChild(node);
+    return node;
+  }
+  function label(svg, x, y, text, extra) {
+    var attrs = { x: x, y: y, "font-size": 13 };
+    Object.keys(extra || {}).forEach(function (key) { attrs[key] = extra[key]; });
+    return el(svg, "text", attrs, text);
+  }
+  // synchronized 는 빗금, ConcurrentHashMap 은 단색 — 색을 못 구분해도 읽히게 한다
+  function hatch(svg, id) {
+    var pattern = el(el(svg, "defs", {}), "pattern", { id: id, width: 6, height: 6, patternUnits: "userSpaceOnUse", patternTransform: "rotate(45)" });
+    el(pattern, "rect", { width: 6, height: 6, style: "fill: var(--sync)" });
+    el(pattern, "rect", { width: 2, height: 6, style: "fill: var(--panel)" });
+  }
+
+  function drawHow() {
+    var svg = document.getElementById("how");
+    hatch(svg, "h-how");
+    function block(x, y, w, fill, text) {
+      el(svg, "rect", { x: x, y: y, width: w, height: 28, rx: 4, style: "fill:" + fill });
+      if (text) {
+        el(svg, "rect", { x: x + 24, y: y + 5, width: w - 48, height: 18, rx: 3, style: "fill: var(--panel)" });
+        label(svg, x + w / 2, y + 18, text, { "text-anchor": "middle", "font-size": 12 });
+      }
+    }
+    function work(x, y) {
+      el(svg, "rect", { x: x, y: y, width: 250, height: 28, rx: 4, style: "fill: var(--work)" });
+      label(svg, x + 125, y + 19, "작업 (잠그지 않음)", { "text-anchor": "middle", "font-size": 12 });
+    }
+
+    label(svg, 12, 24, "synchronized: 보관함 전체에 문이 하나", { "font-size": 15, "font-weight": 700 });
+    [0, 1, 2].forEach(function (i) {
+      var y = 44 + i * 40;
+      var start = 90 + i * 100;
+      label(svg, 12, y + 19, "요청 " + (i + 1));
+      if (i > 0) {
+        el(svg, "line", { x1: 90, y1: y + 14, x2: start, y2: y + 14, style: "stroke: var(--sync); stroke-width: 2; stroke-dasharray: 4 4" });
+        el(svg, "rect", { x: 90 + (start - 90) / 2 - 32, y: y + 5, width: 64, height: 18, style: "fill: var(--panel)" });
+        label(svg, 90 + (start - 90) / 2, y + 19, "문 앞 대기", { "text-anchor": "middle", "font-size": 12 });
+      }
+      block(start, y, 96, "url(#h-how)", "등록");
+      work(start + 100, y);
+    });
+    label(svg, 640, 61, "◀ 먼저 끝남", { "class": "sub" });
+    label(svg, 654, 158, "줄 선 만큼", { "class": "sub" });
+    label(svg, 654, 180, "늦게 끝남", { "class": "sub" });
+
+    el(svg, "line", { x1: 12, y1: 188, x2: 748, y2: 188, style: "stroke: var(--line)" });
+    label(svg, 12, 216, "ConcurrentHashMap: 칸이 나뉘어 있어 칸이 다르면 동시에", { "font-size": 15, "font-weight": 700 });
+    [0, 1, 2].forEach(function (i) {
+      var y = 236 + i * 40;
+      label(svg, 12, y + 19, "요청 " + (i + 1));
+      block(90, y, 96, "var(--chm)", "등록");
+      work(190, y);
+    });
+    el(svg, "line", { x1: 440, y1: 362, x2: 440, y2: 374, style: "stroke: var(--chm); stroke-width: 2" });
+    label(svg, 440, 391, "세 요청이 같은 때에 끝남", { "text-anchor": "middle", "class": "sub" });
+  }
+
+  function drawScale() {
+    var svg = document.getElementById("scale");
+    label(svg, 12, 28, "번역 작업 1번: 200ms = 200,000,000ns", { "font-weight": 700 });
+    el(svg, "rect", { x: 12, y: 40, width: 736, height: 26, rx: 4, style: "fill: var(--work)" });
+    label(svg, 12, 98, "등록·지우기 1번: 약 150~170ns (작업의 100만분의 1 정도)", { "font-weight": 700 });
+    el(svg, "rect", { x: 12, y: 110, width: 1, height: 26, style: "fill: var(--ink)" });
+    label(svg, 28, 128, "◀ 이 가는 선도 실제 비율보다 1,000배 넘게 굵게 그린 것이다", { "class": "sub" });
+  }
+
+  function drawLines(id, series, max, step) {
+    var svg = document.getElementById(id);
+    var left = 70, right = 720, top = 40, bottom = 214;
+    function x(i) { return left + 60 + i * ((right - left - 120) / 3); }
+    function y(v) { return bottom - (v / max) * (bottom - top); }
+    for (var v = 0; v <= max; v += step) {
+      el(svg, "line", { x1: left, y1: y(v), x2: right, y2: y(v), style: "stroke: var(--line)" });
+      label(svg, left - 8, y(v) + 4, v.toLocaleString(), { "text-anchor": "end", "class": "sub", "font-size": 12 });
+    }
+    label(svg, 12, 20, "총 시간 (ms)", { "class": "sub" });
+    CALLS.forEach(function (n, i) { label(svg, x(i), bottom + 20, "동시 " + n + "개", { "text-anchor": "middle" }); });
+
+    function path(values, style) {
+      el(svg, "polyline", { points: values.map(function (v, i) { return x(i) + "," + y(v); }).join(" "), style: "fill: none;" + style });
+    }
+    path(series.chm, "stroke: var(--chm); stroke-width: 7");
+    path(series.sync, "stroke: var(--sync); stroke-width: 2.5; stroke-dasharray: 8 5");
+    CALLS.forEach(function (n, i) {
+      el(svg, "circle", { cx: x(i), cy: y(series.chm[i]), r: 8, style: "fill: var(--chm)" });
+      el(svg, "rect", { x: x(i) - 4, y: y(series.sync[i]) - 4, width: 8, height: 8, style: "fill: var(--sync)" });
+      var text = Math.round(series.sync[i]).toLocaleString() + " / " + Math.round(series.chm[i]).toLocaleString();
+      // 다음 점이 크게 높으면 올라가는 선이 숫자를 가로지르므로 왼쪽 위에 둔다
+      var steepNext = i + 1 < CALLS.length && series.chm[i + 1] > series.chm[i] * 2;
+      var top_y = y(Math.max(series.sync[i], series.chm[i])) - 14;
+      label(svg, steepNext ? x(i) - 8 : x(i), top_y, text, { "text-anchor": steepNext ? "end" : "middle", "font-size": 12 });
+    });
+
+    el(svg, "line", { x1: 170, y1: 254, x2: 206, y2: 254, style: "stroke: var(--sync); stroke-width: 2.5; stroke-dasharray: 8 5" });
+    label(svg, 214, 258, "synchronized (앞 숫자)");
+    el(svg, "line", { x1: 420, y1: 254, x2: 456, y2: 254, style: "stroke: var(--chm); stroke-width: 7" });
+    label(svg, 464, 258, "ConcurrentHashMap (뒤 숫자)");
+  }
+
+  function drawBars(id, series, title, notes) {
+    var svg = document.getElementById(id);
+    var left = 56, bottom = 232, top = 66, max = 600;
+    hatch(svg, "h-" + id);
+    function y(v) { return bottom - (v / max) * (bottom - top); }
+    label(svg, 12, 20, title + " · 100만 번 처리 시간 (ms)", { "font-weight": 700 });
+    for (var v = 0; v <= max; v += 200) {
+      el(svg, "line", { x1: left, y1: y(v), x2: 748, y2: y(v), style: "stroke: var(--line)" });
+      label(svg, left - 8, y(v) + 4, String(v), { "text-anchor": "end", "class": "sub", "font-size": 12 });
+    }
+    CALLS.forEach(function (n, i) {
+      var center = left + 86 + i * 173;
+      [["sync", -50, "url(#h-" + id + ")"], ["chm", 4, "var(--chm)"]].forEach(function (bar) {
+        var value = series[bar[0]][i];
+        var height = Math.max(2, bottom - y(value));
+        el(svg, "rect", { x: center + bar[1], y: bottom - height, width: 46, height: height, style: "fill:" + bar[2] });
+        label(svg, center + bar[1] + 23, bottom - height - 6, String(value), { "text-anchor": "middle", "font-size": 12 });
+      });
+      label(svg, center, bottom + 18, "동시 " + n + "개", { "text-anchor": "middle" });
+      label(svg, center, bottom + 38, notes[i], { "text-anchor": "middle", "class": "sub", "font-size": 12 });
+    });
+    el(svg, "rect", { x: 430, y: 9, width: 14, height: 14, style: "fill: url(#h-" + id + ")" });
+    label(svg, 450, 21, "synchronized");
+    el(svg, "rect", { x: 560, y: 9, width: 14, height: 14, style: "fill: var(--chm)" });
+    label(svg, 580, 21, "ConcurrentHashMap");
+  }
+
+  function fillTable() {
+    var body = document.querySelector("#numbers tbody");
+    [
+      ["200ms 작업, 호출마다 스레드 · synchronized", data.direct.sync],
+      ["200ms 작업, 호출마다 스레드 · ConcurrentHashMap", data.direct.chm],
+      ["200ms 작업, 스레드 5개 · synchronized", data.pool.sync],
+      ["200ms 작업, 스레드 5개 · ConcurrentHashMap", data.pool.chm],
+      ["100만 번, 다른 키 · synchronized", data.distinct.sync],
+      ["100만 번, 다른 키 · ConcurrentHashMap", data.distinct.chm],
+      ["100만 번, 같은 키 · synchronized", data.same.sync],
+      ["100만 번, 같은 키 · ConcurrentHashMap", data.same.chm]
+    ].forEach(function (row) {
+      var tr = document.createElement("tr");
+      [row[0]].concat(row[1]).forEach(function (cell) {
+        var td = document.createElement("td");
+        td.textContent = typeof cell === "number" ? cell.toLocaleString() : cell;
+        tr.appendChild(td);
+      });
+      body.appendChild(tr);
+    });
+  }
+
+  drawHow();
+  drawScale();
+  drawLines("direct", data.direct, 300, 100);
+  drawLines("pool", data.pool, 3000, 1000);
+  drawBars("distinct", data.distinct, "서로 다른 키", ["synchronized 가 빠름", "판단 불가", "CHM 이 빠름", "CHM 이 빠름"]);
+  drawBars("same", data.same, "같은 키", ["synchronized 가 빠름", "CHM 이 빠름", "CHM 이 빠름", "CHM 이 빠름"]);
+  fillTable();
+})();
+</script>
+</body>
+</html>

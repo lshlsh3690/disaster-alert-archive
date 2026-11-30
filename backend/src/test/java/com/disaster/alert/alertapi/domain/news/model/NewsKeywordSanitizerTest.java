@@ -40,4 +40,12 @@ class NewsKeywordSanitizerTest {
         // 검증: LLM 이 앞쪽에 더 중요한 단어를 적으므로 앞에서 2개
         assertThat(result).containsExactly("낙석", "정령치로");
     }
+
+    @Test
+    @DisplayName("전화번호·차량번호와 저장 한도를 넘는 긴 말은 핵심어에서 뺀다")
+    void dropsContactsPlatesAndOverlongWords() {
+        assertThat(NewsKeywordSanitizer.sanitize(
+                java.util.List.of("010-1234-5678", "12가3456", "1588-1234", "가".repeat(41), "낙석"), java.util.List.of()))
+                .containsExactly("낙석");
+    }
 }

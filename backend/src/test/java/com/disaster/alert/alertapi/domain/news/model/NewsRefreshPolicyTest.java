@@ -39,4 +39,13 @@ class NewsRefreshPolicyTest {
         // 실행 + 검증: 시간이 한참 지나도 종료 사건은 저장된 목록을 그대로 쓴다
         assertThat(policy.shouldSearch(NewsSearchStatus.FOUND, searchedAt, false, NOW)).isFalse();
     }
+
+    @Test
+    @DisplayName("0건이었던 기록은 종료된 사건이라도 주기가 지나면 다시 찾는다 — 기사를 나중에 받을 수 있다")
+    void searchesAgainAfterEmptyResult() {
+        NewsRefreshPolicy policy = new NewsRefreshPolicy(6);
+
+        assertThat(policy.shouldSearch(NewsSearchStatus.NONE, NOW.minusHours(7), false, NOW)).isTrue();
+        assertThat(policy.shouldSearch(NewsSearchStatus.NONE, NOW.minusHours(5), false, NOW)).isFalse();
+    }
 }

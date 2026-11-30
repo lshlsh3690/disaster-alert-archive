@@ -199,4 +199,27 @@ class NewsTitleFilterTest {
         // 현재 구현은 7/23 06:00 에서 끊어 이 기사를 버리므로 실패한다
         assertThat(result).containsExactly(sameDay);
     }
+
+    @Test
+    @DisplayName("저장 한도를 넘는 링크의 기사는 빼고, 그 뒤 기사로 건수를 채운다")
+    void skipsItemsThatCannotBeStored() {
+        LocalDateTime at = LocalDateTime.of(2026, 1, 1, 10, 0);
+        NewsItem tooLong = new NewsItem("청도 호우", "x", "https://news.example/" + "a".repeat(1000), at);
+        NewsItem fits = new NewsItem("청도 호우 피해", "x", "https://news.example/ok", at);
+
+        assertThat(NewsTitleFilter.filter(java.util.List.of(tooLong, fits), NewsRegionName.of("경상북도 청도군"),
+                java.util.List.of("호우"), new NewsPeriod(at, at, 3), 1)).containsExactly(fits);
+    }
+
+    @Test
+    @DisplayName("한 글자 핵심어 '불'은 홀로 쓰였을 때만 맞고 '산불'·'불법'에는 맞지 않는다")
+    void singleSyllableKeywordMustStandAlone() {
+        LocalDateTime at = LocalDateTime.of(2026, 1, 1, 10, 0);
+        NewsItem fire = new NewsItem("청도 주택서 불…1명 부상", "x", "u1", at);
+        NewsItem forest = new NewsItem("청도 산불감시원 채용", "x", "u2", at);
+        NewsItem illegal = new NewsItem("청도 불법 주정차 단속", "x", "u3", at);
+
+        assertThat(NewsTitleFilter.filter(java.util.List.of(fire, forest, illegal), NewsRegionName.of("경상북도 청도군"),
+                java.util.List.of("불"), new NewsPeriod(at, at, 3), 5)).containsExactly(fire);
+    }
 }

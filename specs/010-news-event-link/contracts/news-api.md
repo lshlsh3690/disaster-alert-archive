@@ -16,7 +16,7 @@
   "data": {
     "representativeSn": 270090,
     "status": "FOUND",
-    "source": "GOOGLE_NEWS",
+    "source": "YONHAP",
     "searchedAt": "2026-11-19T14:02:11",
     "articles": [
       {
@@ -39,6 +39,8 @@
 | `articles` | 최대 5건, 표시 순서대로. `FOUND` 가 아니면 빈 배열 |
 
 `articles[]` 에는 관련도 점수·순위 번호를 넣지 않는다(FR-006). 시각은 기존 API 와 같이 오프셋 없는 KST `LocalDateTime` 문자열이다.
+
+`searchUrl`(HIDDEN 이면 null): "지역 + 유형" 뉴스 검색 주소. 기사가 없을 때 화면이 버튼으로 연다. `articles[].url` 은 원문이 아니라 제목 검색 주소다(출처가 링크를 주지 않는다, research R11).
 
 ### `status`
 
@@ -64,4 +66,4 @@
 - `frontend/src/api/newsApi.ts` — `fetchEventNews(sn)`.
 - `frontend/src/lib/queries/useEventNews.ts` — 쿼리 키 `["eventNews", sn]`, `retry: false`, `staleTime` 5분. `sn` 이 null 이면 호출하지 않는다.
 - 화면: `EventNewsSection`. 넓은 화면(1157px 이상)은 본문 오른쪽 340px 칸에 두고 스크롤해도 따라오며, 좁은 화면은 타임라인 섹션 아래에 둔다(research R8, 2026-11-29 사용자 결정). `HIDDEN` 이면 `EventDetailClient` 가 칸을 두지 않는다. 제목은 `target="_blank" rel="noopener noreferrer"` 로 새 탭(FR-012). 언론사·발행 시각(분 단위, FR-002)을 함께 보인다.
-- i18n(`constants/i18n.ts`, ko/en/ja/zh): `news.title`, `news.disclaimer`, `news.sourceGoogle`, `news.empty`, `news.unavailable`, `news.loading`. 기사 제목은 번역하지 않는다(명세 범위 밖).
+- i18n(`constants/i18n.ts`, ko/en/ja/zh): `news.title`, `news.disclaimer`, `news.sourceYonhap`, `news.opensSearch`, `news.searchButton`, `news.empty`, `news.unavailable`, `news.loading`. 기사 제목은 번역하지 않는다(명세 범위 밖).

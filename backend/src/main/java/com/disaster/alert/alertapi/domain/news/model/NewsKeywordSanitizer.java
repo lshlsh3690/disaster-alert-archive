@@ -6,6 +6,7 @@ import com.disaster.alert.alertapi.domain.event.model.MissingPersonIdentity;
 
 import java.util.List;
 import java.util.Set;
+import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
 /**
@@ -24,11 +25,20 @@ public final class NewsKeywordSanitizer {
     /** 검색어가 많으면 OR 조건이 넓어져 엉뚱한 기사가 걸린다. */
     private static final int MAX_KEYWORDS = 2;
 
+    // 두 개와 구분자가 keywords VARCHAR(100) 에 들어가는 길이
+    private static final int MAX_KEYWORD_LENGTH = 40;
+
+    // 전화번호·대표번호·차량번호는 외부 검색어에 나가면 안 된다(FR-011). 모델이 지시를 어겨도 여기서 거른다
+    private static final Pattern CONTACT_OR_PLATE = Pattern.compile(
+            "\\d{2,4}[-.\\s)]*\\d{3,4}[-.\\s]*\\d{4}|\\d{3,4}-\\d{4}|\\d{2,3}\\s?[가-힣]\\s?\\d{4}");
+
     /** 걸러 남은 핵심어를 입력 순서대로 최대 2개 돌려준다. 남는 게 없으면 빈 목록(= 핵심어 없음). */
     public static List<String> sanitize(List<String> raw, List<String> regionAliases) {
         return raw.stream()
-                .map(String::trim)
+                .map(word -> word.replaceAll("\\s+", " ").trim())
                 .filter(word -> !word.isEmpty())
+                .filter(word -> word.length() <= MAX_KEYWORD_LENGTH)
+                .filter(word -> !CONTACT_OR_PLATE.matcher(word).find())
                 .filter(word -> MissingPersonIdentity.name(word) == null)
                 .filter(word -> !regionAliases.contains(word))
                 .filter(word -> !GENERIC_WORDS.contains(word))

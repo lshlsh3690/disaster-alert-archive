@@ -10,7 +10,7 @@
 |---|---|---|---|
 | `representative_sn` | `bigint` | PK | 사건 대표 알림 sn. 사건 ID 가 아니다(백필 때 바뀜, FR-005) |
 | `status` | `varchar(16)` | NOT NULL | `FOUND` / `NONE` / `FAILED` (아래 상태 전이) |
-| `keywords` | `varchar(100)` | NULL | 기타 유형이면 LLM 이 뽑아 정리한 핵심어(쉼표 구분, 최대 2개). 그 외 유형은 NULL(유형 동의어는 코드 표) |
+| `keywords` | `varchar(100)` | NULL | 기타 유형이면 LLM 이 뽑아 정리한 핵심어(줄바꿈 구분, 최대 2개, 하나당 40자 이내). 뽑았지만 없으면 빈 문자열(다시 뽑지 않음). 아직 안 뽑았거나 그 외 유형이면 NULL(유형 동의어는 코드 표) |
 | `searched_at` | `timestamp` | NOT NULL | 마지막 시도 시각(한국 시간). 다시 찾을지 판정(R3)에 쓴다 |
 
 ### `event_news_article` — 사건에 붙은 기사
@@ -28,6 +28,11 @@
 - `UNIQUE (representative_sn, url)` — 한 사건 안 중복 금지. 이 인덱스가 사건별 조회도 겸한다.
 - 외래 키는 두지 않는다. 대표 sn 은 알림 맥락의 값이고(헌법 VII), 재클러스터링으로 대표가 바뀐 옛 행은 남아도 조회되지 않을 뿐이다.
 - 본문·요약 컬럼은 없다(FR-003).
+
+## 모아 둔 기사 (Flyway `V149__create_news_feed_article.sql`, 2026-11-30)
+
+`news_feed_article` — `yna_no bigint PK`(출처 번호), `title varchar(500)`, `published_at timestamp`. 본문·링크는 없다.
+`event_news_article.url` 에는 원문 대신 제목 검색 주소가 들어간다(research R11).
 
 ## 엔티티 (`domain/news/model`)
 

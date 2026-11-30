@@ -40,7 +40,7 @@ export default function EventDetailClient({ eventId }: { eventId?: number } = {}
   const lang = useLanguageStore((s) => s.language);
   const { t } = useTranslation();
   const { data, isLoading } = useEvent(id, lang);
-  const { data: news } = useEventNews(data?.representativeSn);
+  const { data: news } = useEventNews(data?.missingPerson ? undefined : data?.representativeSn);
   // 반복형 유형의 날짜별 타임라인은 처음부터 모두 펼쳐 둔다 — 접은 날짜만 기억한다
   const [collapsedDates, setCollapsedDates] = useState<Set<string>>(new Set());
   const allExpanded = collapsedDates.size === 0;
@@ -106,9 +106,9 @@ export default function EventDetailClient({ eventId }: { eventId?: number } = {}
 
   const title = data.translatedTitle ?? data.eventTitle;
   const period = formatEventPeriod(data.firstAlertAt, data.lastAlertAt, { sameDay: t("events.sameDay"), daysSpan: t("events.daysSpan") });
-  // HIDDEN(실종자 사건 등)이면 칸을 두지 않는다. 응답 전에는 칸을 잡아 두어, 기사가 와도 본문이 옆으로 밀리지 않게 한다
+  // 실종자 사건은 처음부터, 그 밖에 HIDDEN 이면 응답 뒤에 칸을 두지 않는다. 응답 전에는 칸을 잡아 두어 본문이 밀리지 않게 한다
   const sn = data.representativeSn;
-  const showNews = sn != null && news?.status !== "HIDDEN";
+  const showNews = sn != null && !data.missingPerson && news?.status !== "HIDDEN";
 
   return (
     <main className="bg-[var(--canvas)] min-h-[calc(100vh-48px)]">

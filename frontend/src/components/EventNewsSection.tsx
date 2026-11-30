@@ -8,7 +8,7 @@ import type { EventNewsArticle } from "@/types/news";
 
 /** 응답의 source 값 → 출처 표기 문구 키. 표에 없는 출처는 표기를 생략한다. */
 const SOURCE_LABEL_KEYS: Record<string, string> = {
-  GOOGLE_NEWS: "news.sourceGoogle",
+  YONHAP: "news.sourceYonhap",
 };
 
 /** "2026-08-09T21:40:00"(오프셋 없는 KST) → "26/08/09 21:40". 타임라인과 같은 모양이고, 브라우저 시간대로 바꾸지 않는다. */
@@ -28,15 +28,33 @@ export default function EventNewsSection({ sn, className = "" }: { sn: number; c
   const sourceKey = data?.source ? SOURCE_LABEL_KEYS[data.source] : undefined;
   const sourceLine = sourceKey && <p className="text-xs text-[var(--text-muted)]">{t(sourceKey)}</p>;
 
+  const searchButton = data?.searchUrl && (
+    <a
+      href={data.searchUrl}
+      target="_blank"
+      rel="noopener noreferrer"
+      className="block rounded-[var(--radius-panel-card)] border border-[var(--line)] px-3 py-2 text-center text-sm font-medium text-[var(--text-body)] hover:border-[var(--blue)] hover:text-[var(--blue)]"
+    >
+      {t("news.searchButton")}
+      <span className="sr-only"> ({t("news.opensNewTab")})</span>
+    </a>
+  );
+
   let body;
   if (isLoading) {
     body = <p className="text-sm text-[var(--text-muted)]">{t("news.loading")}</p>;
   } else if (isError || !data || data.status === "UNAVAILABLE") {
-    body = <p className="text-sm text-[var(--text-muted)]">{t("news.unavailable")}</p>;
+    body = (
+      <>
+        <p className="text-sm text-[var(--text-muted)]">{t("news.unavailable")}</p>
+        {searchButton}
+      </>
+    );
   } else if (data.status === "NONE") {
     body = (
       <>
         <p className="text-sm text-[var(--text-muted)]">{t("news.empty")}</p>
+        {searchButton}
         {sourceLine}
       </>
     );
@@ -50,6 +68,7 @@ export default function EventNewsSection({ sn, className = "" }: { sn: number; c
         </ul>
         <div className="space-y-0.5 border-t border-[var(--line-soft)] pt-3">
           <p className="text-xs text-[var(--text-muted)]">{t("news.disclaimer")}</p>
+          <p className="text-xs text-[var(--text-muted)]">{t("news.opensSearch")}</p>
           {sourceLine}
         </div>
       </>

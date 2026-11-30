@@ -19,5 +19,7 @@ export const ZEventNews = z.object({
   source: z.string().nullable(),
   searchedAt: z.string().nullable(),
   articles: z.array(ZEventNewsArticle),
+  // 기사가 없을 때 여는 뉴스 검색 주소. 백엔드 배포 순서와 무관하게 깨지지 않게 optional
+  searchUrl: z.string().nullable().optional(),
 });
 export type EventNews = z.infer<typeof ZEventNews>;

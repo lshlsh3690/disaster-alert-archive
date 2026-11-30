@@ -1,0 +1,7 @@
+# Coastal morning background
+
+Generated with the built-in image_gen tool on 2026-11-18. Used in the compact masthead of the Neighbor prototype. Fictional atmospheric scenery, not a factual photograph or an official map. Original PNG retained; CSS controls cropping and the light overlay.
+
+## Final prompt
+
+Use case: photorealistic-natural. Asset type: wide atmospheric background banner for a Korean disaster-message archive dashboard, not a UI screenshot. Primary request: a refined cinematic aerial photograph of a quiet Korean coastal landscape at dawn, with long layered mountain ridges and an intricate natural coastline on the right, calm pale sea and mist occupying the left half. Editorial architectural photography, credible real geology, restrained natural detail, soft diffuse morning light, no dramatic spectacle. Palette: pale slate blue, mist gray, muted pine green, deep desaturated navy at the far right; predominantly bright and low contrast. Composition: panoramic wide 3:1 image, horizonless high oblique aerial view, gentle terrain mainly on the right two thirds, very calm light nearly-white left third for dark Korean heading text added later in HTML; keep details broad enough to remain legible in a shallow 140px-tall crop. No text, no labels, no maps, no borders, no UI, no logos, no icons, no people, no buildings, no emergency symbols, no storm, no fire, no disaster, no glossy 3D, no abstract blobs, no illustration, no oversaturation, no watermark. This is an atmospheric scene, not a claim to depict any particular place.

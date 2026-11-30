@@ -27,11 +27,19 @@ public final class NewsTitleFilter {
                 // 핵심어는 지명이 아니라 "집중호우"·"대형산불"처럼 다른 한글 단어에 그대로 붙어 쓰이는 게
                 // 흔하다 — 경계 검사를 걸면 그런 정상 표기까지 탈락한다(code-reviewer 재검토로 발견된 회귀),
                 // 그래서 핵심어는 순수 부분 문자열로만 본다.
-                .filter(item -> containsAnySubstring(item.title(), keywords))
+                .filter(item -> keywords.stream().anyMatch(keyword -> containsKeyword(item.title(), keyword)))
                 .filter(item -> period.includes(item.publishedAt()))
+                .filter(NewsTitleFilter::fitsColumns)
                 .filter(item -> seenUrls.add(item.url()))
                 .limit(max)
                 .collect(Collectors.toList());
+    }
+
+    /** 열 길이를 넘는 기사 하나가 저장 전체를 실패시키지 않게 뺀다. 링크는 자르면 깨지므로 자르지 않는다. */
+    private static boolean fitsColumns(NewsItem item) {
+        return item.url().length() <= EventNewsArticle.URL_LENGTH
+                && item.title().length() <= EventNewsArticle.TITLE_LENGTH
+                && (item.press() == null || item.press().length() <= EventNewsArticle.PRESS_LENGTH);
     }
 
     private static boolean matchesRegion(String title, NewsRegionName region) {
@@ -45,6 +53,21 @@ public final class NewsTitleFilter {
 
     private static boolean containsAnySubstring(String title, List<String> words) {
         return words.stream().anyMatch(title::contains);
+    }
+
+    /** "불" 같은 한 글자는 "산불"·"불법"에 붙어 있으면 다른 말이라 앞뒤가 한글이 아닐 때만 인정한다. */
+    private static boolean containsKeyword(String title, String keyword) {
+        if (keyword.length() > 1) {
+            return title.contains(keyword);
+        }
+        for (int i = title.indexOf(keyword); i >= 0; i = title.indexOf(keyword, i + 1)) {
+            boolean startsWord = i == 0 || !isHangul(title.charAt(i - 1));
+            boolean endsWord = i + 1 == title.length() || !isHangul(title.charAt(i + 1));
+            if (startsWord && endsWord) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private static boolean containsRegionName(String title, List<String> words) {

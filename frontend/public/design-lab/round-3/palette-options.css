@@ -1,0 +1,16 @@
+body[data-view=neighborhood][data-palette]{--bg:var(--proposal-bg);--panel:var(--proposal-panel);--ink:var(--proposal-ink);--secondary:var(--proposal-secondary);--muted:var(--proposal-muted);--line:var(--proposal-line);--accent:var(--proposal-accent);--soft:var(--proposal-soft)}
+body[data-palette] .neighbor-today{background:var(--soft)}
+body[data-palette] .neighbor-today>div{border-color:var(--line)}
+body[data-palette] .neighbor-feed-controls>.type-filters button[aria-pressed=true],body[data-palette] .neighbor-side>button[aria-current]{background:var(--soft);color:var(--proposal-strong)}
+body[data-palette] .agency-avatar{background:var(--soft);border-color:var(--line);color:var(--proposal-strong)}
+body[data-palette] .neighbor-map-canvas{background:var(--proposal-canvas)}
+body[data-palette] .neighbor-map-region{fill:var(--proposal-land);stroke:var(--proposal-canvas)}
+body[data-palette] .neighbor-map-region.has-messages{fill:var(--proposal-map)}
+body[data-palette] .neighbor-map-region:hover,body[data-palette] .neighbor-map-region:focus-visible,body[data-palette] .neighbor-map-region.is-selected{fill:var(--proposal-selected);stroke:var(--proposal-strong)}
+body[data-palette] .neighbor-map-label rect{fill:var(--panel);stroke:var(--line)}
+body[data-palette] .neighbor-map-label text{fill:var(--proposal-strong)}
+body[data-palette] .neighbor-map-label.is-selected rect{fill:var(--proposal-strong);stroke:var(--proposal-strong)}
+body[data-palette] .neighbor-map-label.is-selected text{fill:var(--panel)}
+body[data-palette] .neighbor-map-date,body[data-palette] .neighbor-map-key{color:var(--muted)}
+body[data-palette] .neighbor-map-key i{background:var(--proposal-map)}
+body[data-palette] .neighborhood-archive .archive-filter-panel{background:var(--soft)}
