@@ -201,7 +201,7 @@ tasks.register('coalescerContractTest', Test) {
 
 tasks.register('coalescerThroughput', JavaExec) {
     group = 'verification'
-    description = 'JMH 처리량을 fork 1 x 5패스(구현 순서 교대)로 재고 A 대 C, B 대 C 표를 만든다. -Pquick 은 동작 확인용.'
+    description = 'JMH 처리량을 fork 1 x 5패스(구현 순서 교대)로 재고 ConcurrentHashMap 대비 표를 만든다. -Pquick 은 동작 확인용.'
     mustRunAfter 'coalescerContractTest'
     dependsOn 'jmhJar'
     classpath = files(tasks.named('jmhJar').flatMap { it.archiveFile })

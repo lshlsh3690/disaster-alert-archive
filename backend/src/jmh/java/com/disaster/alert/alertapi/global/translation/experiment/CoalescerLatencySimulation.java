@@ -23,7 +23,7 @@ import java.util.concurrent.atomic.AtomicInteger;
  *
  * <p>한 라운드는 호출 N개를 한꺼번에 내보내는 것이다. 지연은 라운드 출발부터 그 호출이 끝날 때까지
  * (풀 대기 포함), 총 소요는 라운드마다 마지막 호출이 끝난 시간이다. 시간에 따른 PC 상태 변화가
- * 한 구현에 몰리지 않도록 라운드마다 A·B·C 의 순서를 돌려 가며 섞어 잰다.
+ * 한 구현에 몰리지 않도록 라운드마다 구현 순서를 돌려 가며 섞어 잰다.
  */
 public final class CoalescerLatencySimulation {
 
@@ -61,7 +61,7 @@ public final class CoalescerLatencySimulation {
         StringBuilder out = new StringBuilder();
         out.append("work=").append(WORK_MILLIS).append("ms, 라운드=").append(rounds).append("\n\n");
         out.append("총 소요는 라운드별 값의 중앙값(최소~최대), p95 는 모든 라운드의 호출 지연에서 구한다.\n\n");
-        out.append("| 실행 풀 | 호출 수 | 키 | 구현 | 총 소요 ms 중앙값 | 최소 | 최대 | p95 ms | 실행 횟수 | 합류 횟수 | 총 소요 C 대비 | p95 C 대비 |\n");
+        out.append("| 실행 풀 | 호출 수 | 키 | 구현 | 총 소요 ms 중앙값 | 최소 | 최대 | p95 ms | 실행 횟수 | 합류 횟수 | 총 소요 ConcurrentHashMap 대비 | p95 ConcurrentHashMap 대비 |\n");
         out.append("|---|---|---|---|---|---|---|---|---|---|---|---|\n");
         for (PoolMode mode : PoolMode.values()) {
             for (int callers : CALLERS) {
@@ -135,14 +135,14 @@ public final class CoalescerLatencySimulation {
 
     private static void append(StringBuilder out, PoolMode mode, int callers, KeyMode keys,
                                Map<Impl, Samples> samples) {
-        Samples base = samples.get(Impl.C);
+        Samples base = samples.get(Impl.CONCURRENT_HASH_MAP);
         samples.forEach((impl, s) -> out.append(String.format(
                 "| %s | %d | %s | %s | %.1f | %.1f | %.1f | %.1f | %d | %d | %s | %s |%n",
                 mode, callers, keys, impl, median(s.rounds) / 1e6,
                 Collections.min(s.rounds) / 1e6, Collections.max(s.rounds) / 1e6, p95(s) / 1e6,
                 s.executed, s.latencies.size() - s.executed,
-                impl == Impl.C ? "-" : String.format("%.3f", (double) median(s.rounds) / median(base.rounds)),
-                impl == Impl.C ? "-" : String.format("%.3f", (double) p95(s) / p95(base)))));
+                impl == Impl.CONCURRENT_HASH_MAP ? "-" : String.format("%.3f", (double) median(s.rounds) / median(base.rounds)),
+                impl == Impl.CONCURRENT_HASH_MAP ? "-" : String.format("%.3f", (double) p95(s) / p95(base)))));
     }
 
     private static long median(List<Long> values) {

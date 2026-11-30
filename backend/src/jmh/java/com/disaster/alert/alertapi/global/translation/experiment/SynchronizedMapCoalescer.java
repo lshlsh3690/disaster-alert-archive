@@ -6,8 +6,8 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionException;
 
 /**
- * 구현 B. 맵과 원자성 확보 수단만 현재 코드(C)와 다르고 나머지는 일부러 똑같이 두었다
- * (그래야 B 대 C 의 차이를 잠금 방식 하나로 돌릴 수 있다). 조회·등록·제거만 잠그고
+ * SYNCHRONIZED. 맵과 원자성 확보 수단만 ConcurrentHashMap 구현과 다르고 나머지는 일부러 똑같이 두었다
+ * (그래야 두 구현의 차이를 잠금 방식 하나로 돌릴 수 있다). 조회·등록·제거만 잠그고
  * work 실행과 합류 대기는 잠금 밖에서 한다.
  */
 final class SynchronizedMapCoalescer<K, V> {

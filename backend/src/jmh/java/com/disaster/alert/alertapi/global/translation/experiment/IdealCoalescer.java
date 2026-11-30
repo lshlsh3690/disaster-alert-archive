@@ -6,7 +6,7 @@ import java.util.concurrent.CompletionException;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * 구현 A. 현재 코드(C)와 다른 점은 네 가지다.
+ * 개선안(IMPROVED). ConcurrentHashMap 구현과 다른 점은 네 가지다.
  *
  * <ol>
  *   <li>합류자는 잠금 없는 {@code get} 으로 먼저 확인한다. future 를 만들지 않고, 키가 bin 의

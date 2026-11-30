@@ -24,7 +24,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class CoalescerEdgeCaseProbeTest {
 
     @ParameterizedTest(name = "{0}: 합류자가 같은 객체를 받는가={1}")
-    @CsvSource({"A, true", "B, false", "C, false"})
+    @CsvSource({"IMPROVED, true", "SYNCHRONIZED, false", "CONCURRENT_HASH_MAP, false"})
     void work가_CompletionException을_던질_때(Impl impl, boolean sameInstance) throws Exception {
         Coalescer<String, String> coalescer = impl.create();
         CountDownLatch workStarted = new CountDownLatch(1);
@@ -48,7 +48,7 @@ class CoalescerEdgeCaseProbeTest {
     }
 
     @ParameterizedTest(name = "{0}: 합류자가 같은 객체를 받는가={1}")
-    @CsvSource({"A, true", "B, false", "C, false"})
+    @CsvSource({"IMPROVED, true", "SYNCHRONIZED, false", "CONCURRENT_HASH_MAP, false"})
     void work가_Exception도_Error도_아닌_Throwable을_던질_때(Impl impl, boolean sameInstance) throws Exception {
         Coalescer<String, String> coalescer = impl.create();
         CountDownLatch workStarted = new CountDownLatch(1);
@@ -102,9 +102,9 @@ class CoalescerEdgeCaseProbeTest {
         }
     }
 
-    // B 는 hashCode 를 잠금 안에서 부르므로 이 방법으로는 같은 틈을 벌릴 수 없어 대상에서 뺐다.
+    // SYNCHRONIZED 는 hashCode 를 잠금 안에서 부르므로 이 방법으로는 같은 틈을 벌릴 수 없어 대상에서 뺐다.
     @ParameterizedTest(name = "{0}: 실패를 본 합류자의 즉시 재호출 결과={1}")
-    @CsvSource({"A, 새로 실행", "C, 지난 실패"})
+    @CsvSource({"IMPROVED, 새로 실행", "CONCURRENT_HASH_MAP, 지난 실패"})
     void 실패를_본_합류자가_바로_다시_부를_때(Impl impl, String expected) throws Exception {
         Coalescer<PausingKey, String> coalescer = impl.create();
         PausingKey key = new PausingKey();
@@ -132,10 +132,10 @@ class CoalescerEdgeCaseProbeTest {
         release.countDown();
         assertTrue(key.removing.await(5, TimeUnit.SECONDS));
         try {
-            // C 는 이미 완료한 상태라 실행자가 멈춰 있는 동안 합류자가 재호출까지 마친다.
+            // CONCURRENT_HASH_MAP 은 이미 완료한 상태라 실행자가 멈춰 있는 동안 합류자가 재호출까지 마친다.
             joiner.task().get(2, TimeUnit.SECONDS);
         } catch (TimeoutException stillWaiting) {
-            // A 는 제거 전에는 완료하지 않으므로 합류자가 아직 기다리는 것이 정상이다.
+            // IMPROVED 는 제거 전에는 완료하지 않으므로 합류자가 아직 기다리는 것이 정상이다.
         }
         key.resume.countDown();
 
@@ -144,7 +144,7 @@ class CoalescerEdgeCaseProbeTest {
     }
 
     @ParameterizedTest(name = "{0}: 재진입을 예외로 끊는가={1}")
-    @CsvSource({"A, true", "B, false", "C, false"})
+    @CsvSource({"IMPROVED, true", "SYNCHRONIZED, false", "CONCURRENT_HASH_MAP, false"})
     void work_안에서_같은_키를_다시_부를_때(Impl impl, boolean failsFast) throws Exception {
         Coalescer<String, String> coalescer = impl.create();
         Callers.Running<String> call = Callers.start(

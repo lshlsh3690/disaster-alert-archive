@@ -35,7 +35,7 @@ public class CoalescerThroughputBenchmark {
 
     @State(Scope.Benchmark)
     public static class Shared {
-        @Param({"A", "B", "C"})
+        @Param({"IMPROVED", "SYNCHRONIZED", "CONCURRENT_HASH_MAP"})
         public Impl impl;
 
         @Param({"SAME", "DISTINCT"})

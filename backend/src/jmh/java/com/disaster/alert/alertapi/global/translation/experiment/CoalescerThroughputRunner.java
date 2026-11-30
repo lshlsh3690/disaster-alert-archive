@@ -19,9 +19,9 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * JMH 를 fork 1 로 여러 번(패스) 돌리고, 패스마다 구현 순서를 바꿔 A·B·C 를 번갈아 잰다.
+ * JMH 를 fork 1 로 여러 번(패스) 돌리고, 패스마다 구현 순서를 바꿔 세 구현을 번갈아 잰다.
  * 조건마다 JVM 을 패스 수만큼 새로 띄우므로 fork N 과 JVM 수는 같고, 시간에 따른 PC 상태 변화가
- * 한 구현에 몰리지 않는다. 판정은 같은 (스레드 수, 키 방식) 안의 A 대 C, B 대 C 만 낸다 —
+ * 한 구현에 몰리지 않는다. 판정은 같은 (스레드 수, 키 방식) 안의 각 구현 대 ConcurrentHashMap 만 낸다 —
  * 패스별 점수의 범위(최소~최대)가 겹치지 않을 때만 우위/열세다.
  *
  * <p>인수: 패스 수, 결과 폴더, ["quick" — 동작 확인용 짧은 설정, 수치 무효]
@@ -29,7 +29,9 @@ import java.util.Map;
 public final class CoalescerThroughputRunner {
 
     private static final String[][] ORDERS = {
-            {"A", "B", "C"}, {"B", "C", "A"}, {"C", "A", "B"}, {"C", "B", "A"}, {"A", "C", "B"}, {"B", "A", "C"}};
+            
+            {"IMPROVED", "SYNCHRONIZED", "CONCURRENT_HASH_MAP"}, {"SYNCHRONIZED", "CONCURRENT_HASH_MAP", "IMPROVED"}, {"CONCURRENT_HASH_MAP", "IMPROVED", "SYNCHRONIZED"},
+            {"CONCURRENT_HASH_MAP", "SYNCHRONIZED", "IMPROVED"}, {"IMPROVED", "CONCURRENT_HASH_MAP", "SYNCHRONIZED"}, {"SYNCHRONIZED", "IMPROVED", "CONCURRENT_HASH_MAP"}};
 
     private static final class Samples {
         final List<Double> scores = new ArrayList<>();
@@ -91,14 +93,14 @@ public final class CoalescerThroughputRunner {
             out.append("**동작 확인용 실행 결과다. 수치를 인용하지 말 것.**\n\n");
         }
         out.append("패스 ").append(passes).append("회, 단위 ops/us(전 스레드 합산).\n\n");
-        out.append("| 스레드 | 키 | 구현 | 중앙값 | 최소 | 최대 | 합류 비율 | C 대비(중앙값) | 판정 |\n");
+        out.append("| 스레드 | 키 | 구현 | 중앙값 | 최소 | 최대 | 합류 비율 | ConcurrentHashMap 대비(중앙값) | 판정 |\n");
         out.append("|---|---|---|---|---|---|---|---|---|\n");
         conditions.keySet().stream()
                 .sorted((a, b) -> Integer.compare(threadsOf(a), threadsOf(b)) != 0
                         ? Integer.compare(threadsOf(a), threadsOf(b)) : a.compareTo(b))
                 .forEach(condition -> {
                     Map<Impl, Samples> byImpl = conditions.get(condition);
-                    byImpl.forEach((impl, s) -> out.append(row(condition, impl, s, byImpl.get(Impl.C), quick)));
+                    byImpl.forEach((impl, s) -> out.append(row(condition, impl, s, byImpl.get(Impl.CONCURRENT_HASH_MAP), quick)));
                 });
         return out.toString();
     }
@@ -110,7 +112,7 @@ public final class CoalescerThroughputRunner {
     private static String row(String condition, Impl impl, Samples s, Samples base, boolean quick) {
         String ratio = "-";
         String verdict = "-";
-        if (impl != Impl.C) {
+        if (impl != Impl.CONCURRENT_HASH_MAP) {
             ratio = String.format("%.3f", median(s.scores) / median(base.scores));
             verdict = quick ? "판정 안 함" : verdict(impl, s.scores, base.scores);
         }
