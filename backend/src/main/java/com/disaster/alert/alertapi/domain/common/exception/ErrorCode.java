@@ -1,8 +1,10 @@
 package com.disaster.alert.alertapi.domain.common.exception;
 
+import lombok.RequiredArgsConstructor;
 import lombok.Getter;
 
 @Getter
+@RequiredArgsConstructor
 public enum ErrorCode {
     INVALID_REQUEST(400, "C001", "잘못된 요청입니다."),
     VALIDATION_FAILED(400, "C002", "요청 값 검증에 실패했습니다."),
@@ -55,9 +57,4 @@ public enum ErrorCode {
     private final String code;
     private final String message;
 
-    ErrorCode(int httpStatus, String code, String message) {
-        this.httpStatus = httpStatus;
-        this.code = code;
-        this.message = message;
-    }
 }

@@ -1,5 +1,7 @@
 package com.disaster.alert.alertapi.domain.disasteralert.tool;
 
+import lombok.AccessLevel;
+import lombok.NoArgsConstructor;
 import com.disaster.alert.alertapi.domain.disasteralert.model.AlertKind;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -17,10 +19,8 @@ import java.util.Map;
  *
  * <p>형식은 {@code [{"id":..,"label":"사건|특보|안내|비사건|UNSURE|모르겠음"}]}. 특보·안내는 비사건으로 합치고 모르겠음은 뺀다.
  */
+@NoArgsConstructor(access = AccessLevel.PRIVATE)
 public final class AlertKindLabelFiles {
-
-    private AlertKindLabelFiles() {
-    }
 
     /**
      * @param files         평가 대상 라벨 파일들. 뒤 파일이 같은 id 를 덮어쓴다

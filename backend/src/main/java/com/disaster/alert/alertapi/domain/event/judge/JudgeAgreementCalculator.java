@@ -1,5 +1,7 @@
 package com.disaster.alert.alertapi.domain.event.judge;
 
+import lombok.AccessLevel;
+import lombok.NoArgsConstructor;
 import com.disaster.alert.alertapi.domain.event.evaluation.LabelJson;
 
 import java.util.HashMap;
@@ -25,10 +27,8 @@ import java.util.Map;
  *       채점 순간의 값이 복사돼 남는다.</li>
  * </ul>
  */
+@NoArgsConstructor(access = AccessLevel.PRIVATE)
 public final class JudgeAgreementCalculator {
-
-    private JudgeAgreementCalculator() {
-    }
 
     /** 측정의 쌍 하나에 판사가 낸 판정. 알림 순서는 상관없다. */
     public record PairVerdict(long alertA, long alertB, RecordedVerdict verdict) {

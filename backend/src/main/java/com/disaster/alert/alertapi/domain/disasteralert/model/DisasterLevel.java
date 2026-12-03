@@ -1,7 +1,10 @@
 package com.disaster.alert.alertapi.domain.disasteralert.model;
 
+import lombok.RequiredArgsConstructor;
+
 import java.util.Arrays;
 
+@RequiredArgsConstructor
 public enum DisasterLevel
 {
     LEVEL_1("안전안내"),
@@ -11,10 +14,6 @@ public enum DisasterLevel
     ;
 
     private final String description;
-
-    DisasterLevel(String description) {
-        this.description = description;
-    }
 
     public String getDescription() {
         return description;

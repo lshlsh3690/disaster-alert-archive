@@ -1,5 +1,8 @@
 package com.disaster.alert.alertapi.domain.event.judge;
 
+import lombok.AccessLevel;
+import lombok.NoArgsConstructor;
+
 import java.util.List;
 import java.util.Optional;
 
@@ -23,15 +26,13 @@ import java.util.Optional;
  * <p>단가(USD / 100만 토큰)는 OpenAI 공개 가격표 기준이며, 모델을 바꾸고 단가를 안 고쳐 리포트 비용이 16배로 찍힌
  * 적이 있어 모델과 한 항목에 묶었다.
  */
+@NoArgsConstructor(access = AccessLevel.PRIVATE)
 public final class JudgeVersionCatalog {
 
     // 최신 버전이 먼저다 — 관리자 화면의 판사 버전 이력 표가 이 순서 그대로 나간다
     private static final List<Entry> ENTRIES = List.of(
             new Entry("v2", "gpt-4o-mini", 0.15, 0.60),
             new Entry("v1", "gpt-4o", 2.50, 10.00));
-
-    private JudgeVersionCatalog() {
-    }
 
     /** 버전 하나. 단가는 USD / 100만 토큰이다. */
     public record Entry(String version, String model, double inputUsdPerMillion, double outputUsdPerMillion) {

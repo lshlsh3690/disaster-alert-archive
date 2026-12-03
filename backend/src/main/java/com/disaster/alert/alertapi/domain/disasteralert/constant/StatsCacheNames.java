@@ -1,5 +1,8 @@
 package com.disaster.alert.alertapi.domain.disasteralert.constant;
 
+import lombok.AccessLevel;
+import lombok.NoArgsConstructor;
+
 /**
  * /stats 페이지 집계 API들이 사용하는 Redis 캐시 이름.
  *
@@ -7,10 +10,8 @@ package com.disaster.alert.alertapi.domain.disasteralert.constant;
  * 날씨 데이터 갱신 시({@code WeatherCollectScheduler}, {@code WeatherDailySummaryScheduler})
  * WEATHER_* 캐시만 evict한다.
  */
+@NoArgsConstructor(access = AccessLevel.PRIVATE)
 public final class StatsCacheNames {
-
-    private StatsCacheNames() {
-    }
 
     public static final String SUMMARY = "stats-summary";
     public static final String SIDO = "stats-sido";

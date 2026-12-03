@@ -1,5 +1,8 @@
 package com.disaster.alert.alertapi.domain.event.model;
 
+import lombok.AccessLevel;
+import lombok.NoArgsConstructor;
+
 import java.util.Map;
 import java.util.Set;
 
@@ -18,6 +21,7 @@ import java.util.Set;
  * </ul>
  * 미분류/기타/null 은 {@link #DEFAULT_HOURS}(72h).
  */
+@NoArgsConstructor(access = AccessLevel.PRIVATE)
 public final class DisasterCooldown {
 
     public static final int LONG_HOURS = 168;   //일주일
@@ -39,9 +43,6 @@ public final class DisasterCooldown {
     );
 
     private static final Map<String, Integer> TYPE_TO_HOURS = build();
-
-    private DisasterCooldown() {
-    }
 
     /**
      * 재난 유형 문자열 → cooldown 시간. 미등록/null 은 기본 72h.

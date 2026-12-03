@@ -1,5 +1,7 @@
 package com.disaster.alert.alertapi.domain.event.dashboard;
 
+import lombok.AccessLevel;
+import lombok.NoArgsConstructor;
 import com.disaster.alert.alertapi.domain.event.judge.JudgeVersionCatalog;
 
 import java.time.LocalDate;
@@ -18,11 +20,9 @@ import java.util.OptionalDouble;
  * <p>점수·맞게 묶은 비율은 여기서 다시 정의하지 않는다 — 그 계산은 {@code evaluation/PairCountResult} 한 곳이고,
  * 같은 식을 두 군데 두면 대시보드와 일일 채점 점수가 어긋난다.
  */
+@NoArgsConstructor(access = AccessLevel.PRIVATE)
 public final class ClusteringDashboardMetrics {
 
-
-    private ClusteringDashboardMetrics() {
-    }
 
     /** 비율. 분자·분모를 그대로 들고, 분모가 0 이면 percent 는 null(= 계산할 수 없음). */
     public record Ratio(int numerator, int denominator, Double percent) {
