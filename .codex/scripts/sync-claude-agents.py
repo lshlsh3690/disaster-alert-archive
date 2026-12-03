@@ -80,38 +80,6 @@ def agent_content(source):
             "`Get-Content` 같은 읽기 명령을 사용할 수 있지만, "
             "파일 수정·프로젝트 스크립트·빌드·테스트·네트워크 호출은 하지 않는다.",
         )
-    if name == "tdd-developer":
-        body = body.replace(
-            "판단 방법: 스테이징한 뒤 `git stash -k -u` 로 나머지를 치우고 "
-            "`./gradlew compileTestJava` 가 통과하는지 보거나, 최소한 "
-            "`git diff --cached` 로 테스트가 호출하는 심볼이 이미 HEAD에 존재하는지 확인한다.",
-            "판단 방법: `git diff --cached`와 HEAD를 대조해 테스트가 참조하는 "
-            "심볼이 HEAD 또는 함께 스테이징한 뼈대에 있는지 확인한다. "
-            "다른 작업의 변경을 stash하거나 치우지 않는다.",
-        )
-        body = body.replace(
-            "**네 구현은 반드시 `code-reviewer` 검토를 거친다.**",
-            "**로직·보안·마이그레이션 변경이 대략 100줄 이상이면 "
-            "메인 에이전트가 `code-reviewer` 검토를 수행한다. "
-            "작은 수정·문서·설정 변경은 메인 에이전트가 직접 확인한다.**",
-        )
-        body = body.replace(
-            "- 네 구현은 반드시 `code-reviewer` 검토를 거친다.",
-            "- 로직·보안·마이그레이션 변경이 대략 100줄 이상이면 `code-reviewer` 검토를 거친다.",
-        )
-        body = re.sub(
-            r"- 이 저장소는 3개 핵심 도메인.*?(?=\n- 헌법)",
-            "- 테스트 현황과 우선순위는 실제 `backend/src/test/` 및 해당 기능의 "
-            "`plan.md`를 확인한다. 과거 스냅샷의 테스트 수나 삭제된 도메인 예시를 "
-            "현재 사실로 간주하지 않는다.",
-            body,
-            flags=re.DOTALL,
-        )
-        body = body.replace(
-            "예: `FireAlertClassifier`, `DisasterCooldown`, `MissingPersonIdentity`, "
-            "`AnimalIdentity` 같은 `domain/event/service`·`domain/risk` 하위의 정적 유틸/판정 클래스",
-            "예: `domain/event/model`의 `DisasterCooldown`, `MissingPersonIdentity`, `AnimalIdentity`",
-        )
     if name == "ui-fixer":
         body = body.replace(
             'MSYS_NO_PATHCONV=1 node scripts/ui-screenshot.mjs <path>',

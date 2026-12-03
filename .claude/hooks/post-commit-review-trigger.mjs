@@ -87,8 +87,7 @@ const changedFiles = diffOutput
   .filter(Boolean);
 
 const frontendFiles = changedFiles.filter((f) => f.startsWith("frontend/src/"));
-// backend/src/test는 제외 — tdd-developer의 Red-Green 검증 흐름이 이미 따로
-// 있고, code-reviewer는 실제 운영 코드의 컨벤션 준수 여부를 보는 용도다.
+// backend/src/test는 제외 — code-reviewer는 실제 운영 코드의 컨벤션 준수 여부를 보는 용도다.
 const reviewableFiles = changedFiles.filter(
   (f) => f.startsWith("backend/src/main/") || f.startsWith("frontend/src/")
 );

@@ -43,7 +43,7 @@ bash .agents/scripts/run-speckit.sh check-prerequisites --json --paths-only
 
 ## 도구별 에이전트
 
-`code-reviewer`, `docs-drift`, `tdd-developer`, `ui-checker`,
+`code-reviewer`, `docs-drift`, `ui-checker`,
 `ui-fixer`의 Claude 정의는 `.claude/agents/*.md`, Codex 정의는 `.codex/agents/*.toml`에 둔다.
 Codex는 부모 세션의 모델·권한·MCP를 상속한다. 읽기 전용 역할의 제약은 지침이며,
 Claude의 도구 허용 목록과 같은 기술적 권한 격리를 보장하지는 않는다.
@@ -55,11 +55,11 @@ python .codex/scripts/sync-claude-agents.py
 python .codex/scripts/sync-claude-agents.py --check
 ```
 
-이 스크립트는 에이전트 6개만 생성하고 공유 스킬을 읽거나 수정하지 않는다.
+이 스크립트는 `.claude/agents` 의 에이전트만 생성하고 공유 스킬을 읽거나 수정하지 않는다.
 공유 스킬을 덮어쓰던 `sync-claude-assets.py`는 제거했다.
 
 Claude의 로컬 권한 목록과 Stop/PostToolUse 훅은 Codex에 자동 적용하지 않는다.
-RED 사용자 확인과 GREEN 후 조건부 리뷰 절차는 각 도구의 지침에 유지한다.
+구현 후 조건부 리뷰 절차는 각 도구의 지침에 유지한다.
 
 형식과 탐색 경로는 [Codex 스킬](https://learn.chatgpt.com/docs/build-skills),
 [Codex 서브에이전트](https://learn.chatgpt.com/docs/agent-configuration/subagents),

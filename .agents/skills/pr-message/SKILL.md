@@ -1,6 +1,6 @@
 ---
 name: pr-message
-description: 현재 브랜치의 커밋들을 분석해 PR 제목, 본문(Summary/Test plan), 붙일 라벨 초안을 작성한다. 사용자가 "PR 메시지 작성해줘", "PR 초안 만들어줘"라고 요청할
+description: 현재 브랜치의 커밋들을 분석해 PR 제목, 본문(Why/What changed/Verification 등), 붙일 라벨 초안을 작성한다. 사용자가 "PR 메시지 작성해줘", "PR 초안 만들어줘"라고 요청할
   때 사용한다.
 ---
 
@@ -13,7 +13,13 @@ description: 현재 브랜치의 커밋들을 분석해 PR 제목, 본문(Summar
 ## 무엇을 하는가
 1. `git log origin/develop..<current>`와 `git diff origin/develop...<current> --stat`로 변경 커밋과 파일 목록을 확인한다.
 2. 변경의 목적과 범위를 파악해 `type(scope): 한글 설명` 형식(Conventional Commits, commit-message 스킬과 동일 규칙)으로 짧은 제목을 작성한다.
-3. 본문은 Summary(불릿 목록)와 Test plan(체크리스트)로 구성한다.
+3. 본문은 40줄 이내로, 아래 `##` 제목을 이 순서대로 쓴다(pstack 의 PR 절차와 같은 형식). 내용이 없는 항목은 뺀다. 제목은 영어 그대로 두고 내용은 한글로 쓴다.
+   - `## Why` — 왜 바꾸는지
+   - `## What changed` — 무엇이 바뀌었는지
+   - `## Scope` — 포함한 것과 일부러 뺀 것
+   - `## Tradeoffs` — 리뷰어가 물어볼 만한, 채택하지 않은 대안만
+   - `## Blast Radius` — 영향 범위(배포·비용·호출하는 곳)
+   - `## Verification` — 실제로 실행한 확인과 그 결과. 확인하지 않은 것도 밝힌다
 4. 붙일 라벨을 정한다. 먼저 `gh label list`로 저장소에 실제로 있는 라벨을 확인하고, 그 안에서만 고른다(없는 라벨을 새로 만들지 않는다).
    - 제목의 type 기준: `feat` → `enhancement`, `fix` → `bug`, `docs` → `documentation`.
    - `구현노트`는 PR이 구현 과정이나 기술적 의사결정을 기록하는 문서(런북, 결정 기록 등)를 담고 있을 때, 위 라벨과 **함께** 붙인다(라벨 설명: "feature·fix 등 다른 라벨과 함께 사용").
