@@ -197,4 +197,5 @@ PATCH는 표현 수정이나 오탈자 교정에 해당한다. 코드 리뷰(및
 **버전**: MINOR — 원칙 I~VII 는 그대로이고(원칙 III 의 검증 요구 유지), 개발 워크플로우의 커밋 승인 예외를 없앴다.
 
 **영향**: `CLAUDE.md`, `AGENTS.md`, `.codex/README.md`·동기화 스크립트를 고치고 `.claude/agents/tdd-developer.md`,
-`.codex/agents/tdd-developer.toml` 을 삭제한다. 기존 명세의 tasks 에 적힌 `tdd-developer` 언급은 당시 기록으로 둔다.
+`.codex/agents/tdd-developer.toml` 을 삭제한다. 기존 명세의 tasks 에 적힌 `tdd-developer` 언급은 당시 기록이다.
+남은 작업을 이어갈 때는 그 호출 지시를 따르지 않고 pstack 방식으로 진행한다.
