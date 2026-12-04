@@ -7,6 +7,7 @@ import com.disaster.alert.alertapi.domain.disasteralert.repository.DisasterAlert
 import com.disaster.alert.alertapi.domain.event.model.AnimalIdentity;
 import com.disaster.alert.alertapi.domain.event.model.DisasterCooldown;
 import com.disaster.alert.alertapi.domain.event.model.DisasterEvent;
+import com.disaster.alert.alertapi.domain.event.model.FireLocation;
 import com.disaster.alert.alertapi.domain.event.model.MergeMethod;
 import com.disaster.alert.alertapi.domain.event.model.MissingPersonIdentity;
 import com.disaster.alert.alertapi.domain.event.model.NationalScheduledEvent;
@@ -20,6 +21,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Duration;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -350,7 +352,7 @@ public class EventClusteringService {
         for (Object[] row : candidates) {
             Long eventId = ((Number) row[0]).longValue();
             double dist = ((Number) row[1]).doubleValue();
-            if (dist <= mergeMaxDistance) {
+            if (dist <= mergeMaxDistance && !isOtherFireLocation(alert, eventId)) {
                 mergeIntoExisting(eventId, alert, 1.0 - dist, MergeMethod.EMBEDDING);
                 return;
             }
@@ -405,7 +407,7 @@ public class EventClusteringService {
             }
             // 가드 실패 후보는 건너뛰고 다음(더 먼) 후보를 본다.
             DisasterEvent ev = disasterEventRepository.findById(eventId).orElse(null);
-            if (allowsAccidentMerge(ev) && withinAdjacentEventAge(alert, ev)) {
+            if (allowsAccidentMerge(ev) && withinAdjacentEventAge(alert, ev) && !isOtherFireLocation(alert, eventId)) {
                 mergeIntoExisting(eventId, alert, 1.0 - dist, MergeMethod.EMBEDDING);
                 return true;
             }
@@ -457,7 +459,7 @@ public class EventClusteringService {
         Map<Long, String> repMessages = representativeMessages(borderlineIds);
         List<EventLLMDecisionService.Candidate> cands = new ArrayList<>(borderlineIds.size());
         for (Long id : borderlineIds) {
-            if (!allowsAccidentMerge(disasterEventRepository.findById(id).orElse(null))) {
+            if (!allowsAccidentMerge(disasterEventRepository.findById(id).orElse(null)) || isOtherFireLocation(alert, id)) {
                 continue;
             }
             cands.add(new EventLLMDecisionService.Candidate(id, repMessages.getOrDefault(id, "")));
@@ -497,6 +499,21 @@ public class EventClusteringService {
      */
     private boolean allowsAccidentMerge(DisasterEvent ev) {
         return ev != null && isAccidentType(ev.getPrimaryDisasterType());
+    }
+
+    /**
+     * 새 화재 알림이 후보 이벤트와 다른 장소면 true. true 면 그 후보에는 붙이지 않는다.
+     * <p>예: 새 문자 "상마리 169", 3시간 전 이벤트 "옹정리 325" → true
+     */
+    private boolean isOtherFireLocation(DisasterAlert alert, Long eventId) {
+        DisasterEvent event = disasterEventRepository.findById(eventId).orElse(null);              // 후보 이벤트를 읽는다
+        if (event == null) {
+            return false;
+        }
+        Duration sinceLastAlert = Duration.between(event.getLastAlertAt(), alert.getCreatedAt());  // 마지막 문자에서 지난 시간
+        return FireLocation.applies(alert.getDisasterType(), alert.getMessage(), sinceLastAlert)   // 장소를 따질 알림인지 먼저 본다
+                && FireLocation.conflicts(alert.getDisasterType(), alert.getMessage(),             // 따질 때만 장소를 비교한다
+                disasterEventRepository.findMessagesByEventId(eventId), sinceLastAlert);           // 이벤트에 든 문자 본문을 읽는다
     }
 
     /** 사고성 유형 화이트리스트 매칭 (LLM 폴백 적용 대상). */
