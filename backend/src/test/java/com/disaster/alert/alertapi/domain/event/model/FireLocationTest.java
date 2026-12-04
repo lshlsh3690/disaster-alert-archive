@@ -131,4 +131,14 @@ class FireLocationTest {
         assertThat(FireLocation.spots("가좌동 13일 대응1단계 발령")).isEmpty();
         assertThat(FireLocation.spots("가좌동 13일 대피 안내")).isEmpty();
     }
+
+    @Test
+    @DisplayName("번지 뒤에 띄어 쓴 낱말은 단위 글자로 시작해도 번지를 버리지 않는다")
+    void keepsNumberFollowedBySeparateWord() {
+        for (String word : List.of("대형 공장", "대피", "건물", "가구공장", "시장", "여관", "동물병원")) {
+            assertThat(FireLocation.spots("상마리 169 " + word + " 화재"))
+                    .as(word).containsExactly(new FireLocation.Spot("상마리", 169));
+        }
+        assertThat(FireLocation.spots("출동 20대 화재 진압")).isEmpty();
+    }
 }

@@ -90,6 +90,12 @@ class EventClusteringServiceFireLocationTest {
         return event;
     }
 
+    private void assertMergedIntoExisting() {
+        ArgumentCaptor<DisasterAlert> saved = ArgumentCaptor.forClass(DisasterAlert.class);
+        verify(disasterAlertRepository).saveAndFlush(saved.capture());
+        assertThat(saved.getValue().getEvent().getId()).isEqualTo(EVENT_ID);
+    }
+
     private static List<Object[]> candidate(double distance) {
         List<Object[]> rows = new ArrayList<>();
         rows.add(new Object[]{EVENT_ID, distance});
@@ -146,6 +152,7 @@ class EventClusteringServiceFireLocationTest {
         service.clusterNewAlert(1L);
 
         verify(disasterEventRepository, never()).save(any(DisasterEvent.class));
+        assertMergedIntoExisting();
     }
 
     @Test
@@ -175,5 +182,6 @@ class EventClusteringServiceFireLocationTest {
         service.clusterNewAlert(1L);
 
         verify(disasterEventRepository, never()).save(any(DisasterEvent.class));
+        assertMergedIntoExisting();
     }
 }
