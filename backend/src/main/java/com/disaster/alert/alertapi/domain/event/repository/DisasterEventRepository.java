@@ -570,6 +570,13 @@ public interface DisasterEventRepository extends JpaRepository<DisasterEvent, Lo
             """, nativeQuery = true)
     int countDistinctSidoByEventId(@Param("eventId") Long eventId);
 
+    /**
+     * 이벤트에 든 알림 본문을 모두 읽는다.
+     * <p>예: 알림 2건이 든 이벤트 → 본문 2개
+     */
+    @Query(value = "SELECT a.message FROM disaster_alert a WHERE a.event_id = :eventId", nativeQuery = true)
+    List<String> findMessagesByEventId(@Param("eventId") Long eventId);
+
     /** 후보 이벤트들의 대표(1번, 첫) 알림 본문 — LLM 프롬프트용. 반환 {event_id, message}. */
     @Query(value = """
             SELECT a.event_id, a.message
