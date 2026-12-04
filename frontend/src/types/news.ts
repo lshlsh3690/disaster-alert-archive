@@ -1,0 +1,23 @@
+import { z } from "zod";
+
+/** 사건 관련 기사 응답(GET /api/v1/news/events/{sn}, specs/010-news-event-link/contracts/news-api.md). */
+export const ZEventNewsStatus = z.enum(["FOUND", "NONE", "UNAVAILABLE", "HIDDEN"]);
+export type EventNewsStatus = z.infer<typeof ZEventNewsStatus>;
+
+/** 기사 1건. 관련도 점수·순위는 서버가 보내지 않는다(FR-006). publishedAt 은 오프셋 없는 KST 시각. */
+export const ZEventNewsArticle = z.object({
+  title: z.string(),
+  press: z.string().nullable(),
+  publishedAt: z.string(),
+  url: z.string(),
+});
+export type EventNewsArticle = z.infer<typeof ZEventNewsArticle>;
+
+export const ZEventNews = z.object({
+  representativeSn: z.number().nullable(),
+  status: ZEventNewsStatus,
+  source: z.string().nullable(),
+  searchedAt: z.string().nullable(),
+  articles: z.array(ZEventNewsArticle),
+});
+export type EventNews = z.infer<typeof ZEventNews>;
