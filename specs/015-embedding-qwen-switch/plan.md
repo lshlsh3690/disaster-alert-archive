@@ -74,7 +74,7 @@ P5 와 따로 두는 이유는 P5 를 revert 해도 이 설정이 남아야 하�
 
 - [ ] 의존: 없음
 - [ ] 파일: `DisasterFetchScheduler`, `application.yml`, `.env.example`, `CLAUDE.md`
-- [ ] 변경: `disaster-alert.fetch.enabled: ${DISASTER_ALERT_FETCH_ENABLED:true}`. `application.yml` 의 이 자리표시자가 없으면 `.env` 의 이름이 설정에 연결되지 않아 끈 것이 무시되고 수집이 계속된다. false 면 수집 주기마다 아무것도 하지 않고 `warn` 로그를 남긴다
+- [ ] 변경: `disaster-alert.fetch.enabled: ${DISASTER_ALERT_FETCH_ENABLED:true}`. 이 줄은 기본값 true 를 주려고 둔다. `.env` 에 값을 비워 두면 기본값이 쓰이지 않고 기동이 실패한다. 꺼져 있어도 관리자 수동 수집 API 는 "트리거 완료"로 응답하므로 `warn` 로그로 확인한다. false 면 수집 주기마다 아무것도 하지 않고 `warn` 로그를 남긴다
 - [ ] 보이는 결과: 기본값에서는 동작이 같다
 - [ ] unit: false 면 공공데이터 API 를 부르지 않고, 설정이 없으면 수집한다
 - [ ] live: 스케줄러는 `prod` 프로필에서만 돌아(`SchedulingConfig`) 로컬 기동으로는 두 값이 구분되지 않는다. 환경변수 이름이 설정에 연결되는지는 테스트로 보고, 운영 배포 뒤 수집이 계속되는지 확인한다. 끈 상태의 운영 확인은 P5 전환 순서에서 한다
