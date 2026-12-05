@@ -8,6 +8,7 @@ import com.disaster.alert.alertapi.domain.notification.service.AlertNotification
 import com.disaster.alert.alertapi.global.translation.TranslationService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
@@ -25,10 +26,17 @@ public class DisasterFetchScheduler {
     private final AlertKindService alertKindService;
     private final EventClusteringService eventClusteringService;
 
+    @Value("${disaster-alert.fetch.enabled}")
+    private boolean fetchEnabled;
+
     // 매 1분마다 실행 (2026-10-10 10분 → 1분). 한 사이클이 1분을 넘기면 cron 특성상 겹쳐 돌지 않고
     // 그 사이 지나간 실행 시점은 건너뛴다 — 스케줄러 스레드가 1개라 다른 @Scheduled 도 그동안 밀린다.
     @Scheduled(cron = "0 * * * * *")
     public void fetchAndSaveDisasterAlerts() {
+        if (!fetchEnabled) {
+            log.warn("재난문자 수집 꺼짐 — DISASTER_ALERT_FETCH_ENABLED=false 라 공공데이터 API 를 부르지 않습니다.");
+            return;
+        }
         log.info("재난문자 수집 시작");
 
         String raw = openApiClient.fetchData();
