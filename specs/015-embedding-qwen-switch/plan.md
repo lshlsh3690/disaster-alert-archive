@@ -61,7 +61,7 @@ P1·P2·P3·P3b 는 `develop` 에서 각각 분기한다. P2·P3·P3b·P4 는 �
 ## P3. 새 컬럼과 인덱스
 
 - [ ] 의존: 없음
-- [ ] 파일: `backend/src/main/resources/db/migration/V148__add_alert_embedding_qwen3.sql`(번호는 병합 시점에 확인)
+- [ ] 파일: `backend/src/main/resources/db/migration/V149__add_alert_embedding_qwen3.sql`(V148 은 열린 PR #363 이 쓴다. `flyway.out-of-order: true` 라 어느 쪽이 먼저 병합돼도 둘 다 적용된다)
 - [ ] 변경: `embedding_qwen3 vector(1024)` 컬럼과 HNSW 코사인 인덱스
 - [ ] 보이는 결과: 컬럼이 비어 있고 기존 동작은 같다
 - [ ] unit: 빈 DB 와 V147 까지 적용한 DB 에서 Flyway 통과, JPA validate 통과
