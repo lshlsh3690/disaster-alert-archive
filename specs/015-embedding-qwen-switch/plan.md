@@ -16,9 +16,9 @@
 | 4 | P3b | 수집을 켜고 끄는 설정 | 없음 | 필요 |
 | 5 | P4 | 지시문 파일과 채우기 스크립트, 운영 채우기 실행 | P2, P3 | 필요(운영 DB 쓰기) |
 | 6 | P5 | 백엔드 전환 | P1, P3b, P4 의 채우기 완료 | 필요 |
-| 7 | P6 | 옛 컬럼 삭제 | P5 뒤 2주 이상 문제 없음 | 필요 |
+| 7 | P6 | 옛 컬럼과 수집 끄기 설정 삭제 | P5 뒤 2주 이상 문제 없음 | 필요 |
 
-P1·P2·P3·P3b 는 `develop` 에서 각각 분기한다. P2·P3·P3b 는 병합하면 배포되므로 00:30~01:30 을 피한다.
+P1·P2·P3·P3b 는 `develop` 에서 각각 분기한다. P2·P3·P3b·P4 는 병합하면 배포되므로 00:30~01:30 을 피한다.
 
 ## 설계
 
@@ -70,20 +70,21 @@ P1·P2·P3·P3b 는 `develop` 에서 각각 분기한다. P2·P3·P3b 는 병합
 
 ## P3b. 수집을 켜고 끄는 설정
 
-P5 와 따로 두는 이유는 P5 를 revert 해도 이 설정이 남아야 하기 때문이다.
+P5 와 따로 두는 이유는 P5 를 revert 해도 이 설정이 남아야 하기 때문이다. 전환에만 쓰는 임시 설정이라 **P6 에서 지운다**(2026-12-06 사용자 지시).
 
 - [ ] 의존: 없음
 - [ ] 파일: `DisasterFetchScheduler`, `application.yml`, `.env.example`, `CLAUDE.md`
-- [ ] 변경: `disaster-alert.fetch.enabled`(기본 true). false 면 수집 주기마다 아무것도 하지 않고 `warn` 로그를 남긴다
+- [ ] 변경: `disaster-alert.fetch.enabled: ${DISASTER_ALERT_FETCH_ENABLED:true}`. 이 줄은 기본값 true 를 주려고 둔다. `.env` 에 값을 비워 두면 기본값이 쓰이지 않고 기동이 실패한다. 꺼져 있어도 관리자 수동 수집 API 는 "트리거 완료"로 응답하므로 `warn` 로그로 확인한다. false 면 수집 주기마다 아무것도 하지 않고 `warn` 로그를 남긴다
 - [ ] 보이는 결과: 기본값에서는 동작이 같다
 - [ ] unit: false 면 공공데이터 API 를 부르지 않고, 설정이 없으면 수집한다
-- [ ] live: 로컬에서 false·true 로 각각 기동해 로그 확인. 운영 배포 뒤 수집이 계속됨
+- [ ] live: 스케줄러는 `prod` 프로필에서만 돌아(`SchedulingConfig`) 로컬 기동으로는 두 값이 구분되지 않는다. 환경변수 이름이 설정에 연결되는지는 테스트로 보고, 운영 배포 뒤 수집이 계속되는지 확인한다. 끈 상태의 운영 확인은 P5 전환 순서에서 한다
 - [ ] perf: 해당 없음
 
 ## P4. 채우기 스크립트와 실행
 
 - [ ] 의존: P2, P3
 - [ ] 파일: `infra/embedding/backfill.py`(신규), `backend/src/main/resources/embedding/instruction.txt`(신규), `infra/embedding/README.md`
+- [ ] 실행 위치: 운영 Postgres 는 호스트에 포트가 없으므로(`docker-compose.prod.yml`) 스크립트는 운영 compose 네트워크 안의 컨테이너에서 실행한다
 - [ ] 변경: `embedding_qwen3 IS NULL` 인 알림을 8건씩 llama.cpp 로 보내 저장한다. 중단해도 다시 실행하면 이어서 한다. 다른 컬럼은 쓰지 않는다
 - [ ] 보이는 결과: 본문이 있는 알림 전부에 새 벡터가 있다
 - [ ] unit: 가짜 서버로 이어하기, 응답 순서(index) 맞춤, 차원이 1024 가 아니면 중단
@@ -94,7 +95,7 @@ P5 와 따로 두는 이유는 P5 를 revert 해도 이 설정이 남아야 하�
 ## P5. 백엔드 전환
 
 - [ ] 의존: P1, P3b, P4 의 채우기 완료
-- [ ] 파일: `application.yml`, `EventClusteringService`(호출 223·567·587행을 지시문을 붙이는 메서드 하나로), `DisasterEventRepository`(6곳), `AlertEmbeddingRepository`, `AssignmentReader`, `ClusteringDailyCheckService`, `EventClusteringBackfillTool`, 관련 테스트의 1536 고정값, `CLAUDE.md`, `.env.example`, `CLUSTERING_CRITERIA.md`
+- [ ] 파일: `application.yml`(`clustering.merge-max-distance` 키는 지금 없어 추가한다), `EventClusteringService`(호출 223·567·587행을 지시문을 붙이는 메서드 하나로), `DisasterEventRepository`(거리 식 6곳과 `embedding IS NOT NULL` 조건 4곳. 조건을 옛 컬럼에 두면 전환 뒤 알림이 후보에서 빠진다), `AlertEmbeddingRepository`, `AssignmentReader`, `ClusteringDailyCheckService`, `EventClusteringBackfillTool`, 관련 테스트의 1536 고정값, `CLAUDE.md`, `.env.example`, `CLUSTERING_CRITERIA.md`
 - [ ] 변경: 새 컬럼·새 주소·새 거리 기준을 **한 PR 에서 함께** 바꾼다. 백필 묶음 500 → 8(500건은 10~13분, 그동안 `@Transactional` 이 열린다). Spring AI 요청 시간 제한을 확인해 명시한다
 - [ ] 보이는 결과: 새 알림이 llama.cpp 벡터와 새 기준으로 묶인다
 - [ ] unit: 지시문이 붙어 나가는지, 임베딩 서버 실패 때 수집이 계속되는지, 기존 클러스터링 테스트 통과
@@ -104,7 +105,7 @@ P5 와 따로 두는 이유는 P5 를 revert 해도 이 설정이 남아야 하�
 
 **전환 순서** (새 백엔드는 새 컬럼이 다 채워지기 전에 알림을 처리하지 않는다)
 1. 채우기 스크립트를 실행해 밀린 것을 줄인다.
-2. 수집을 끄고(P3b) P5 를 병합해 배포한다.
+2. 수집을 끈다(P3b). **운영 로그에 "수집 꺼짐" `warn` 이 찍히는 것을 확인한 뒤** P5 를 병합해 배포한다.
 3. 채우기 스크립트를 다시 실행하고 NULL 0건(본문 없는 것 제외)을 확인한다.
 4. 수집을 켠다. 멈춘 동안의 알림은 다음 수집 때 들어온다. 수집은 오늘 날짜만 가져오므로 **멈춘 채 자정을 넘기지 않는다.**
 
@@ -116,11 +117,12 @@ P5 와 따로 두는 이유는 P5 를 revert 해도 이 설정이 남아야 하�
 
 전환 중에 만들어진 이벤트 배정은 되돌리기로 바뀌지 않는다.
 
-## P6. 옛 컬럼 삭제
+## P6. 옛 컬럼과 수집 끄기 설정 삭제
 
 - [ ] 의존: P5 배포 뒤 2주 이상 문제 없음
 - [ ] 파일: 새 마이그레이션, `backfill.py` 설명
 - [ ] 변경: `embedding` 컬럼과 그 인덱스를 지운다
+- [ ] 변경: P3b 의 수집 끄기 설정을 지운다(`DisasterFetchScheduler`, `application.yml`, `.env.example`, `CLAUDE.md`, `DisasterFetchSchedulerSwitchTest`, 운영 `.env` 의 `DISASTER_ALERT_FETCH_ENABLED`). P5 를 되돌릴 일이 없어진 뒤라 필요 없다
 - [ ] 보이는 결과: 되돌리기는 백업에서만 가능해진다
 - [ ] unit: Flyway 통과, 옛 컬럼을 참조하는 코드 0건
 - [ ] live: 배포 뒤 새 알림 클러스터링 정상

@@ -64,6 +64,10 @@ cookie:
 disaster-alert:
   api:
     service-key: ${DISASTER_ALERT_SERVICE_KEY}
+  # false 면 수집 주기와 관리자 수동 수집(/api/v1/admin/trigger-fetch) 모두 공공데이터 API 를 부르지 않는다.
+  # 임베딩 교체처럼 새 알림을 처리하면 안 되는 운영 작업 동안 끈다.
+  fetch:
+    enabled: ${DISASTER_ALERT_FETCH_ENABLED:true}
 
 # 기상청 초단기실황 API (공공데이터포털 게이트웨이)
 # - 매시 정각 관측값을 매시 40분에 발표 → 스케줄러가 매시 45분에 호출
