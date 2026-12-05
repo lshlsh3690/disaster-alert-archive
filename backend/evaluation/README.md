@@ -142,13 +142,30 @@ docker exec -i postgres psql -U postgres -d "$EVAL_DB_NAME" -c \
 
 ## 다른 임베딩 모델로 재클러스터링
 
-임베딩 모델을 바꾸면 클러스터링이 어떻게 달라지는지 평가 사본에서 잰다. 2026-11-27 012 에서 이 순서로 다섯 모델을 비교했다(결과 [decision.md](../../specs/012-embedding-model-selection/decision.md), 절차 근거 [012 quickstart](../../specs/012-embedding-model-selection/quickstart.md)). 모델 호출은 모두 로컬 LiteLLM 프록시를 거쳐 실행마다 가상 키 하나로 비용을 나눈다. 비용·호출 수는 Grafana(`http://localhost:3001`, 대시보드 "LLM 사용량", 가상 키 필터)에서 본다.
+임베딩 모델을 바꾸면 클러스터링이 어떻게 달라지는지 평가 사본에서 잰다. 다섯 모델 비교 결과는 [012 decision.md](../../specs/012-embedding-model-selection/decision.md) 에 있다. 모델 호출은 모두 로컬 LiteLLM 프록시를 거쳐 실행마다 가상 키 하나로 비용을 나눈다. 비용·호출 수는 Grafana(`http://localhost:3001`, 대시보드 "LLM 사용량", 가상 키 필터)에서 본다.
 
 **준비**
 
 - 프록시·Prometheus·Grafana: `docker compose --env-file .env.dev -f docker-compose.dev.yml --profile llm-usage up -d litellm prometheus grafana`(레포 루트, [infra/llm-usage/README.md](../../infra/llm-usage/README.md)). 실행 중에는 이 compose 를 다시 올리지 않는다 — 프록시가 재생성되면 진행 중인 요청이 끊긴다.
 - 가상 키: 실행마다 하나, 그 실행의 임베딩 모델과 `gpt-4o-mini`(LLM 판정)만 허용하고 예산 상한을 건다(012 는 `sk-012-run-<별칭>`, infra README 의 가상 키 절).
-- 공개 모델이면 TEI 컨테이너를 띄운다. 명령·포트·지시문(`--default-prompt`, 줄바꿈이 든 문자열)은 [012 contracts 1절](../../specs/012-embedding-model-selection/contracts/experiment-cli.md) 그대로 쓴다.
+- 공개 모델이면 TEI 컨테이너를 띄운다. 지시문(`--default-prompt`)은 줄바꿈이 든 문자열 그대로 준다. 운영 맥북에서는 Docker 밖 TEI 를 띄우지 않는다([012 결정 기록](../../specs/012-embedding-model-selection/decision.md) "맥북 측정").
+
+```bash
+# RTX 40 시리즈 GPU 이미지. GPU 를 못 쓰면 이미지를 text-embeddings-inference:cpu-1.9 로 바꾸고 --gpus all 도 뺀다
+docker run --rm --gpus all -p 8081:80 -v tei-cache:/data \
+  ghcr.io/huggingface/text-embeddings-inference:89-1.9 \
+  --model-id Qwen/Qwen3-Embedding-0.6B \
+  --max-client-batch-size 500 \
+  --default-prompt "Instruct: Given a Korean emergency alert message, retrieve alerts that report the same incident
+Query: "
+```
+
+| 별칭 | `--model-id` | 포트 | `--default-prompt` | 차원 |
+|---|---|---|---|---|
+| `qwen3_06b` | `Qwen/Qwen3-Embedding-0.6B` | 8081 | 위 지시문 | 1024 |
+| `e5_large_instruct` | `intfloat/multilingual-e5-large-instruct` | 8082 | 위 지시문 | 1024 |
+| `bge_m3_ko` | `dragonkue/BGE-m3-ko` | 8083 | 없음 | 1024 |
+
 - 아래 변수(예: qwen):
 
 ```bash
@@ -182,7 +199,7 @@ SQL
 
 ```bash
 # (가) 처음 쓰는 모델: 채우기 전에 같은 20건을 직접 호출·프록시로 채워 비교한다(프록시가 요청을 바꾸지 않는지, 거리 0.01 이하).
-#     012 quickstart 2절 3 참고. 그다음 전체 채우기 — 'embed-only 완료' 로그가 나오면 Ctrl+C
+#     그다음 전체 채우기 — 'embed-only 완료' 로그가 나오면 Ctrl+C
 ./gradlew bootRun --args="--spring.profiles.active=backfill --spring.datasource.url=jdbc:postgresql://localhost:5432/$DB --backfill.embed-only=true $EMB $PROXY"
 psql_db "$DB" <<SQL
 UPDATE disaster_alert SET embedding = NULL WHERE disaster_alert_id IN (SELECT disaster_alert_id FROM e012_baseline_null);
