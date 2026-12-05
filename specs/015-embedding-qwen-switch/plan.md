@@ -1,0 +1,100 @@
+# 임베딩을 qwen 으로 교체하는 계획
+
+**작성**: 2026-12-06 | **근거**: [012 decision.md](../012-embedding-model-selection/decision.md)
+
+## 바뀌는 것
+
+임베딩을 `text-embedding-3-small`(1536차원, OpenAI)에서 `Qwen3-Embedding-0.6B`(1024차원, 운영 맥북의 llama.cpp)로 바꾼다. 거리 기준은 바로 병합 0.15 → 0.191, LLM에게 다시 묻는 최대 거리 0.40 → 0.361, 동물 문자 `similarity-floor` 0.6 → 0.801(거리 0.199). 채팅(분류·폴백·판사)과 번역은 OpenAI 그대로다. LLM 호출 측정 도구(LiteLLM·Langfuse)는 이 계획에 없다.
+
+## 순서와 의존
+
+| 순서 | PR | 내용 | 기다리는 것 | 병합 전 사용자 검토 |
+|---|---|---|---|---|
+| 1 | P1 | 헌법의 임베딩 조항 개정 | 없음 | |
+| 2 | P2 | llama.cpp 컨테이너를 운영에 추가 (백엔드는 아직 안 씀) | 없음 | 필요 |
+| 3 | P3 | 1024차원 새 컬럼과 인덱스 | 없음 | 필요 |
+| 4 | P4 | 지시문 파일과 채우기 스크립트, 운영 채우기 실행 | P2, P3 | 필요(운영 DB 쓰기) |
+| 5 | P5 | 백엔드 전환 | P1, P4 의 채우기 완료 | 필요 |
+| 6 | P6 | 옛 컬럼 삭제 | P5 뒤 2주 이상 문제 없음 | 필요 |
+
+P1·P2·P3 은 `develop` 에서 각각 분기한다. P2·P3 은 병합하면 배포되므로 00:30~01:30 을 피한다.
+
+## 설계
+
+- **새 컬럼 `embedding_qwen3 vector(1024)`.** 옛 `embedding` 은 되돌리기용으로 둔다. V104 처럼 같은 컬럼을 비우고 바꾸면 채우는 25시간 동안 클러스터링이 멈춘다.
+- **지시문은 파일 하나** `backend/src/main/resources/embedding/instruction.txt`. 백엔드와 채우기 스크립트가 같은 파일을 읽는다.
+- **임베딩 주소만 분리.** `spring.ai.openai.embedding.base-url`·`api-key: none`, `dimensions` 삭제. `api-key` 를 빼면 OpenAI 키가 llama.cpp 로 간다(2026-12-06 가짜 서버로 확인).
+- **컨테이너**: 이미지 digest 와 모델 파일 SHA-256 은 012 decision.md "고정한 구성", `mem_limit: 3g`, CPU 4개, `restart: unless-stopped`, healthcheck(`/health`)와 autoheal. 모델 파일(1.2GB)은 저장소 밖 호스트 경로를 읽기 전용으로 붙인다.
+
+## 정할 것 (기본안대로 진행하며, 다르면 알려 주세요)
+
+1. 지난 이벤트는 다시 클러스터링하지 않는다.
+2. llama.cpp 가 멈춘 동안의 알림은 지금처럼 미배정으로 남고 00:30 검사가 센다. 자동 재시도는 만들지 않는다.
+3. P5 의 재클러스터링 검증은 LLM 호출 비용이 든다. 실행 전에 추정액을 알리고 승인을 받는다.
+
+---
+
+## P1. 헌법 개정
+
+- [ ] 의존: 없음
+- [ ] 파일: `.specify/memory/constitution.md`
+- [ ] 변경: "Spring AI 경유 OpenAI, 1536차원"을 "채팅은 OpenAI, 임베딩은 Spring AI 의 OpenAI 호환 규격으로 자체 llama.cpp(1024차원)"로 바꾸고 개정 사유·버전을 적는다
+- [ ] 보이는 결과: 헌법이 P5 의 구성과 모순되지 않는다
+- [ ] unit: 해당 없음(문서)
+- [ ] live: 해당 없음(문서)
+- [ ] perf: 해당 없음(문서)
+
+## P2. llama.cpp 컨테이너
+
+- [ ] 의존: 없음
+- [ ] 파일: `docker-compose.prod.yml`, `docker-compose.dev.yml`, `.github/workflows/deploy.yml`, `.env.example`
+- [ ] 변경: 서비스 `llama` 추가. 포트는 `127.0.0.1` 에만 연다. 지금 배포는 `--no-deps backend frontend` 만 올리므로 `up -d --no-deps llama` 를 더한다(강제 재생성 없음)
+- [ ] 보이는 결과: 운영에 `llama` 컨테이너가 healthy 로 뜨고, 백엔드는 여전히 OpenAI 를 쓴다
+- [ ] unit: `docker compose config` 통과
+- [ ] live: 운영 compose 네트워크에서 1건·8건·동시 8개를 보내 1024차원이 오고, 라벨 알림의 벡터가 012 의 기준 벡터와 코사인 거리 0.001 이하
+- [ ] live: **Spring AI 1.0.0 을 이 서버에 붙여** `embed(String)`·`embed(List)` 가 1024차원을 돌려준다(지금까지는 가짜 서버로만 확인)
+- [ ] live: `docker kill` 뒤 자동으로 다시 healthy
+- [ ] perf: 지표는 운영 API 응답 시간 p95 와 컨테이너 메모리. 병합 전 기준을 먼저 잰다. p95 가 기준의 1.5배를 넘거나 메모리가 2.5GiB 를 넘으면 실패
+
+## P3. 새 컬럼과 인덱스
+
+- [ ] 의존: 없음
+- [ ] 파일: `backend/src/main/resources/db/migration/V148__add_alert_embedding_qwen3.sql`(번호는 병합 시점에 확인)
+- [ ] 변경: `embedding_qwen3 vector(1024)` 컬럼과 HNSW 코사인 인덱스
+- [ ] 보이는 결과: 컬럼이 비어 있고 기존 동작은 같다
+- [ ] unit: 빈 DB 와 V147 까지 적용한 DB 에서 Flyway 통과, JPA validate 통과
+- [ ] live: 운영 배포 뒤 컬럼·인덱스 존재, 새 알림이 평소처럼 클러스터링됨
+- [ ] perf: 지표는 마이그레이션 시간. 운영 복사본에서 먼저 재고 10초를 넘으면 실패
+
+## P4. 채우기 스크립트와 실행
+
+- [ ] 의존: P2, P3
+- [ ] 파일: `infra/embedding/backfill.py`(신규), `backend/src/main/resources/embedding/instruction.txt`(신규), `infra/embedding/README.md`
+- [ ] 변경: `embedding_qwen3 IS NULL` 인 알림을 8건씩 llama.cpp 로 보내 저장한다. 중단해도 다시 실행하면 이어서 한다. 다른 컬럼은 쓰지 않는다
+- [ ] 보이는 결과: 본문이 있는 알림 전부에 새 벡터가 있다
+- [ ] unit: 가짜 서버로 이어하기, 응답 순서(index) 맞춤, 차원이 1024 가 아니면 중단
+- [ ] live: 운영 복사본 200건 → 012 의 llama 벡터와 거리 0.001 이하. 그 뒤 운영 실행(백업 확인, 사용자 승인)
+- [ ] live: 끝난 뒤 NULL 0건(본문 없는 것 제외), 무작위 100건을 다시 임베딩해 저장값과 일치
+- [ ] perf: 지표는 건당 시간과 실행 중 운영 API p95. 측정 기준은 건당 1.5초(약 25시간). 3초를 넘거나 p95 가 기준의 1.5배를 넘으면 중단
+
+## P5. 백엔드 전환
+
+- [ ] 의존: P1, P4 의 채우기 완료
+- [ ] 파일: `application.yml`, `EventClusteringService`(호출 223·567·587행을 지시문을 붙이는 메서드 하나로), `DisasterEventRepository`(6곳), `AlertEmbeddingRepository`, `AssignmentReader`, `ClusteringDailyCheckService`, `EventClusteringBackfillTool`, 관련 테스트의 1536 고정값, `CLAUDE.md`, `.env.example`, `CLUSTERING_CRITERIA.md`
+- [ ] 변경: 새 컬럼·새 주소·새 거리 기준을 **한 PR 에서 함께** 바꾼다. 백필 묶음 500 → 8(500건은 10~13분, 그동안 `@Transactional` 이 열린다). Spring AI 요청 시간 제한을 확인해 명시한다
+- [ ] 보이는 결과: 새 알림이 llama.cpp 벡터와 새 기준으로 묶인다
+- [ ] unit: 지시문이 붙어 나가는지, 임베딩 서버 실패 때 수집이 계속되는지, 기존 클러스터링 테스트 통과
+- [ ] live: 운영 복사본을 이 브랜치로 재클러스터링해 라벨 쌍 272개의 과소+과병합 합이 현재 설정보다 늘지 않는다. 012 는 쌍 거리만 확인했고 같은 이벤트에 드는지는 보지 않았다
+- [ ] live: 배포 직전과 직후에 채우기 스크립트를 다시 실행. 이후 첫 새 알림에 새 벡터와 이벤트가 있고, 01:00 채점과 00:30 검사가 정상
+- [ ] perf: 지표는 알림 1건 클러스터링 시간 p95. 병합 전 `develop` 에서 먼저 잰다. 5초를 넘으면 실패(수집은 1분마다 돌고 임베딩은 동기 호출)
+- [ ] 되돌리기: PR revert 로 옛 컬럼·기준을 쓴다. 전환 뒤 들어온 알림은 옛 컬럼이 비어 있어 OpenAI 로 채운다(유료, 소액)
+
+## P6. 옛 컬럼 삭제
+
+- [ ] 의존: P5 배포 뒤 2주 이상 문제 없음
+- [ ] 파일: 새 마이그레이션, `backfill.py` 설명
+- [ ] 변경: `embedding` 컬럼과 그 인덱스를 지운다
+- [ ] 보이는 결과: 되돌리기는 백업에서만 가능해진다
+- [ ] unit: Flyway 통과, 옛 컬럼을 참조하는 코드 0건
+- [ ] live: 배포 뒤 새 알림 클러스터링 정상
+- [ ] perf: 해당 없음
