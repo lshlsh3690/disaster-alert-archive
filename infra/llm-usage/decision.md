@@ -22,6 +22,8 @@
 5. 30초 안팎으로 끝나는 배치 도구 호출도 빠짐없이 남는다(호출마다 DB 에 1행).
 6. 가볍다 — 개발 PC, 이미 있는 Postgres 컨테이너를 재사용.
 
+조건 4 의 한계(2026-12-05 공식 문서 확인, 실제 차단은 재보지 않음): 기본 설정에서는 남은 예산이 0보다 크면 예상 비용이 그보다 큰 요청도 받아, 마지막 요청이 상한을 조금 넘을 수 있다. 예산을 다 쓴 뒤의 요청은 거부한다. 엄격한 상한이 필요하면 `general_settings.fail_closed_budget_enforcement: true` 를 켜고(미리 거부는 v1.101.0 부터) 호출자가 `max_tokens` 를 지정한다 — 지정하지 않으면 예상 비용을 크게 잡아 정상 호출도 거부될 수 있다. 지금은 켜지 않았다. [budget reservation](https://docs.litellm.ai/docs/proxy/budget_reservation) · [fail-closed budgets](https://docs.litellm.ai/docs/proxy/fail_closed_budgets)
+
 후보 비교:
 
 | 후보 | 방식 | 판단 |
