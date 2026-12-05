@@ -20,7 +20,7 @@ model_list:
       model: openai/gpt-4o-mini
       api_key: os.environ/OPENAI_API_KEY
 
-  # TEI 컨테이너는 호스트 포트로 떠 있다(specs/012 contracts 1절). 프록시 컨테이너에서는 host.docker.internal 로 닿는다
+  # TEI 컨테이너는 호스트 포트로 떠 있다(backend/evaluation/README.md "다른 임베딩 모델로 재클러스터링"). 프록시 컨테이너에서는 host.docker.internal 로 닿는다
   - model_name: Qwen/Qwen3-Embedding-0.6B
     litellm_params:
       model: openai/Qwen/Qwen3-Embedding-0.6B

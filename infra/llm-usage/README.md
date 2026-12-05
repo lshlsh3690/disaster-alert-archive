@@ -1,7 +1,7 @@
 # LLM 사용량 기록 (로컬 전용)
 
 모델 비교 실험(예: specs/012 임베딩 모델 선정)의 호출을 **LiteLLM 프록시**로 모아, 모델별 토큰·비용을 **Grafana** 에서 본다.
-운영에는 아직 쓰지 않는다(운영 도입은 별도 작업, 2026-11-27 결정). LiteLLM 을 고른 이유(무료, OpenAI 와 같은 인터페이스로 여러 모델을 묶음)와 다른 게이트웨이 비교는 [specs/012 research R11](../../specs/012-embedding-model-selection/research.md).
+운영에는 아직 쓰지 않는다(운영 도입은 별도 작업, 2026-11-27 결정). LiteLLM 을 고른 이유(무료, OpenAI 와 같은 인터페이스로 여러 모델을 묶음)와 다른 게이트웨이 비교는 [decision.md](decision.md).
 Prometheus·Grafana 는 게이트웨이를 호출 경로에 둘 때 생길 트래픽 문제(지연·실패·몰림)의 트러블슈팅에 대비해 미리 설정해 둔 것이다.
 
 ```
@@ -24,7 +24,7 @@ docker exec postgres sh -c 'psql -U "$POSTGRES_USER" -d postgres -c "create data
 docker compose --env-file .env.dev -f docker-compose.dev.yml --profile llm-usage up -d litellm prometheus grafana
 ```
 
-TEI 후보를 쓸 때는 TEI 컨테이너도 떠 있어야 한다(specs/012 contracts 1절). 평소처럼 `up postgres redis` 만 하면 이 셋은 뜨지 않는다.
+TEI 후보를 쓸 때는 TEI 컨테이너도 떠 있어야 한다([backend/evaluation/README.md](../../backend/evaluation/README.md) "다른 임베딩 모델로 재클러스터링"). 평소처럼 `up postgres redis` 만 하면 이 셋은 뜨지 않는다.
 
 | 화면 | 주소 | 로그인 |
 |---|---|---|
@@ -73,11 +73,11 @@ select t as tag, model_group, count(*) calls, sum(prompt_tokens) tokens, sum(spe
 
 ## 실행별 가상 키
 
-실험 실행마다 관리 키로 가상 키를 발급해 쓴다. 키마다 허용 모델과 예산 상한을 걸어, 상한을 넘는 호출은 프록시가 막는다.
+실험 실행마다 관리 키로 가상 키를 발급해 쓴다. 키마다 허용 모델과 예산 상한을 건다. 상한을 다 쓴 키의 호출은 프록시가 막지만, 지금 설정에서는 마지막 요청 하나가 상한을 조금 넘을 수 있다([decision.md](decision.md)).
 키 값은 로컬 전용이라 정해서 발급한다.
 
 ```bash
 curl -s http://127.0.0.1:4000/key/generate -H "Authorization: Bearer sk-local-llm-usage" -H "Content-Type: application/json"   -d '{"key":"sk-012-run-qwen3_06b","key_alias":"012-run-qwen3_06b","models":["Qwen/Qwen3-Embedding-0.6B","gpt-4o-mini"],"max_budget":0.5}'
 ```
 
-앱은 `--spring.ai.openai.base-url=http://localhost:4000 --spring.ai.openai.api-key=<가상 키>` 로 부른다. 012 의 키 5개는 specs/012 research R10 표.
+앱은 `--spring.ai.openai.base-url=http://localhost:4000 --spring.ai.openai.api-key=<가상 키>` 로 부른다.

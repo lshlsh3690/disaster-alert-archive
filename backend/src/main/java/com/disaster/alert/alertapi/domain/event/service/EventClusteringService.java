@@ -83,6 +83,13 @@ public class EventClusteringService {
     @Value("${clustering.person-window-hours:336}")
     private int personWindowHours;
 
+    /**
+     * 바로 병합하는 코사인 거리 상한. 임베딩 모델 비교 때만 바꾼다.
+     * <p>예: 0.15 → 유사도 0.85 이상이면 병합
+     */
+    @Value("${clustering.merge-max-distance:0.15}")
+    private double configuredMergeMaxDistance = 0.15;
+
     /** LLM 폴백 후보 거리 상한(코사인). (mergeMaxDistance, ceil] 구간 후보만 LLM 에 묻는다. */
     @Value("${clustering.llm-fallback.distance-ceil:0.40}")
     private double llmFallbackDistanceCeil;
@@ -347,7 +354,7 @@ public class EventClusteringService {
         logCandidates(alert.getId(), candidates);
 
         // 6-4) 임계값 판정 — 같은 지역 후보 중 코사인 유사도 >= threshold 면 머지
-        double mergeMaxDistance = 0.15;   // 코사인 거리 0.15 이하(유사도 0.85 이상)면 병합
+        double mergeMaxDistance = configuredMergeMaxDistance;   // 기본 0.15 이하(유사도 0.85 이상)면 병합
         // 판정 기록: 조회 결과 그대로(0건이면 빈 목록)와 적용 기준을 남긴다.
         for (Object[] row : candidates) {
             Long eventId = ((Number) row[0]).longValue();

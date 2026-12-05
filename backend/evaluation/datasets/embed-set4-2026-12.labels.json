@@ -1,0 +1,506 @@
+[
+ {
+  "n": 1,
+  "a": 115157,
+  "b": 115162,
+  "label": "SAME",
+  "labeller": "claude-sonnet-5-5",
+  "review": "사용자 검수 후 그대로 승인(2026-12-05)"
+ },
+ {
+  "n": 2,
+  "a": 15608,
+  "b": 17850,
+  "label": "SAME",
+  "labeller": "claude-sonnet-5-5",
+  "review": "사용자 검수 후 그대로 승인(2026-12-05)"
+ },
+ {
+  "n": 3,
+  "a": 62003,
+  "b": 62502,
+  "label": "SAME",
+  "labeller": "claude-sonnet-5-5",
+  "review": "사용자 검수 후 그대로 승인(2026-12-05)"
+ },
+ {
+  "n": 4,
+  "a": 4877,
+  "b": 4880,
+  "label": "SAME",
+  "labeller": "claude-sonnet-5-5",
+  "review": "사용자 검수 후 그대로 승인(2026-12-05)"
+ },
+ {
+  "n": 5,
+  "a": 64502,
+  "b": 64527,
+  "label": "DIFF",
+  "labeller": "claude-sonnet-5-5",
+  "review": "사용자 검수 후 그대로 승인(2026-12-05)"
+ },
+ {
+  "n": 6,
+  "a": 114414,
+  "b": 114555,
+  "label": "SAME",
+  "labeller": "claude-sonnet-5-5",
+  "review": "사용자 검수 후 그대로 승인(2026-12-05)"
+ },
+ {
+  "n": 7,
+  "a": 20100,
+  "b": 20942,
+  "label": "SAME",
+  "labeller": "claude-sonnet-5-5",
+  "review": "사용자 검수 후 그대로 승인(2026-12-05)"
+ },
+ {
+  "n": 8,
+  "a": 50610,
+  "b": 50949,
+  "label": "DIFF",
+  "labeller": "claude-sonnet-5-5",
+  "review": "사용자 검수 후 그대로 승인(2026-12-05)"
+ },
+ {
+  "n": 9,
+  "a": 43679,
+  "b": 43681,
+  "label": "SAME",
+  "labeller": "claude-sonnet-5-5",
+  "review": "사용자 검수 후 그대로 승인(2026-12-05)"
+ },
+ {
+  "n": 10,
+  "a": 51390,
+  "b": 51516,
+  "label": "SAME",
+  "labeller": "claude-sonnet-5-5",
+  "review": "사용자 검수 후 그대로 승인(2026-12-05)"
+ },
+ {
+  "n": 11,
+  "a": 45298,
+  "b": 45560,
+  "label": "DIFF",
+  "labeller": "claude-sonnet-5-5",
+  "review": "사용자 검수 후 그대로 승인(2026-12-05)"
+ },
+ {
+  "n": 12,
+  "a": 30237,
+  "b": 37580,
+  "label": "DIFF",
+  "labeller": "claude-sonnet-5-5",
+  "review": "사용자 검수 후 그대로 승인(2026-12-05)"
+ },
+ {
+  "n": 13,
+  "a": 14812,
+  "b": 18962,
+  "label": "UNSURE",
+  "labeller": "claude-sonnet-5-5",
+  "review": "사용자 검수 후 그대로 승인(2026-12-05)"
+ },
+ {
+  "n": 14,
+  "a": 31905,
+  "b": 32043,
+  "label": "SAME",
+  "labeller": "claude-sonnet-5-5",
+  "review": "사용자 검수 후 그대로 승인(2026-12-05)"
+ },
+ {
+  "n": 15,
+  "a": 7161,
+  "b": 7162,
+  "label": "SAME",
+  "labeller": "claude-sonnet-5-5",
+  "review": "사용자 검수 후 그대로 승인(2026-12-05)"
+ },
+ {
+  "n": 16,
+  "a": 79520,
+  "b": 101798,
+  "label": "SAME",
+  "labeller": "claude-sonnet-5-5",
+  "review": "사용자 검수 후 그대로 승인(2026-12-05)"
+ },
+ {
+  "n": 17,
+  "a": 74123,
+  "b": 74126,
+  "label": "SAME",
+  "labeller": "claude-sonnet-5-5",
+  "review": "사용자 검수 후 그대로 승인(2026-12-05)"
+ },
+ {
+  "n": 18,
+  "a": 80168,
+  "b": 84147,
+  "label": "DIFF",
+  "labeller": "claude-sonnet-5-5",
+  "review": "사용자 검수 후 그대로 승인(2026-12-05)"
+ },
+ {
+  "n": 19,
+  "a": 12528,
+  "b": 12767,
+  "label": "UNSURE",
+  "labeller": "claude-sonnet-5-5",
+  "review": "사용자 검수 후 그대로 승인(2026-12-05)"
+ },
+ {
+  "n": 20,
+  "a": 50348,
+  "b": 51081,
+  "label": "SAME",
+  "labeller": "claude-sonnet-5-5",
+  "review": "사용자 검수 후 그대로 승인(2026-12-05)"
+ },
+ {
+  "n": 21,
+  "a": 65567,
+  "b": 66002,
+  "label": "SAME",
+  "labeller": "claude-sonnet-5-5",
+  "review": "사용자 검수 후 그대로 승인(2026-12-05)"
+ },
+ {
+  "n": 22,
+  "a": 48584,
+  "b": 49966,
+  "label": "SAME",
+  "labeller": "claude-sonnet-5-5",
+  "review": "사용자 검수 후 그대로 승인(2026-12-05)"
+ },
+ {
+  "n": 23,
+  "a": 112770,
+  "b": 112771,
+  "label": "UNSURE",
+  "labeller": "claude-sonnet-5-5",
+  "review": "사용자 검수 후 그대로 승인(2026-12-05)"
+ },
+ {
+  "n": 24,
+  "a": 102045,
+  "b": 102069,
+  "label": "DIFF",
+  "labeller": "claude-sonnet-5-5",
+  "review": "사용자 검수 후 그대로 승인(2026-12-05)"
+ },
+ {
+  "n": 25,
+  "a": 62005,
+  "b": 63005,
+  "label": "SAME",
+  "labeller": "claude-sonnet-5-5",
+  "review": "사용자 검수 후 그대로 승인(2026-12-05)"
+ },
+ {
+  "n": 26,
+  "a": 28561,
+  "b": 29373,
+  "label": "SAME",
+  "labeller": "claude-sonnet-5-5",
+  "review": "사용자 검수 후 그대로 승인(2026-12-05)"
+ },
+ {
+  "n": 27,
+  "a": 114183,
+  "b": 114192,
+  "label": "DIFF",
+  "labeller": "claude-sonnet-5-5",
+  "review": "사용자 검수 후 그대로 승인(2026-12-05)"
+ },
+ {
+  "n": 28,
+  "a": 21960,
+  "b": 23228,
+  "label": "SAME",
+  "labeller": "claude-sonnet-5-5",
+  "review": "사용자 검수 후 그대로 승인(2026-12-05)"
+ },
+ {
+  "n": 29,
+  "a": 65540,
+  "b": 65548,
+  "label": "SAME",
+  "labeller": "claude-sonnet-5-5",
+  "review": "사용자 검수 후 그대로 승인(2026-12-05)"
+ },
+ {
+  "n": 30,
+  "a": 50478,
+  "b": 51110,
+  "label": "SAME",
+  "labeller": "claude-sonnet-5-5",
+  "review": "사용자 검수 후 그대로 승인(2026-12-05)"
+ },
+ {
+  "n": 31,
+  "a": 6059,
+  "b": 9966,
+  "label": "DIFF",
+  "labeller": "claude-sonnet-5-5",
+  "review": "사용자 검수 후 그대로 승인(2026-12-05)"
+ },
+ {
+  "n": 32,
+  "a": 2259,
+  "b": 9776,
+  "label": "SAME",
+  "labeller": "claude-sonnet-5-5",
+  "review": "사용자 검수 후 그대로 승인(2026-12-05)"
+ },
+ {
+  "n": 33,
+  "a": 37236,
+  "b": 40090,
+  "label": "SAME",
+  "labeller": "claude-sonnet-5-5",
+  "review": "사용자 검수 후 그대로 승인(2026-12-05)"
+ },
+ {
+  "n": 34,
+  "a": 50486,
+  "b": 50690,
+  "label": "SAME",
+  "labeller": "claude-sonnet-5-5",
+  "review": "사용자 검수 후 그대로 승인(2026-12-05)"
+ },
+ {
+  "n": 35,
+  "a": 1565,
+  "b": 3179,
+  "label": "SAME",
+  "labeller": "claude-sonnet-5-5",
+  "review": "사용자 검수 후 그대로 승인(2026-12-05)"
+ },
+ {
+  "n": 36,
+  "a": 5182,
+  "b": 5188,
+  "label": "DIFF",
+  "labeller": "claude-sonnet-5-5",
+  "review": "사용자 검수 후 그대로 승인(2026-12-05)"
+ },
+ {
+  "n": 37,
+  "a": 47596,
+  "b": 50109,
+  "label": "SAME",
+  "labeller": "claude-sonnet-5-5",
+  "review": "사용자 검수 후 그대로 승인(2026-12-05)"
+ },
+ {
+  "n": 38,
+  "a": 29755,
+  "b": 32393,
+  "label": "SAME",
+  "labeller": "claude-sonnet-5-5",
+  "review": "사용자 검수 후 그대로 승인(2026-12-05)"
+ },
+ {
+  "n": 39,
+  "a": 29761,
+  "b": 31206,
+  "label": "SAME",
+  "labeller": "claude-sonnet-5-5",
+  "review": "사용자 검수 후 그대로 승인(2026-12-05)"
+ },
+ {
+  "n": 40,
+  "a": 51603,
+  "b": 51719,
+  "label": "DIFF",
+  "labeller": "claude-sonnet-5-5",
+  "review": "사용자 검수 후 그대로 승인(2026-12-05)"
+ },
+ {
+  "n": 41,
+  "a": 84480,
+  "b": 84752,
+  "label": "UNSURE",
+  "labeller": "claude-sonnet-5-5",
+  "review": "사용자 검수 후 그대로 승인(2026-12-05)"
+ },
+ {
+  "n": 42,
+  "a": 48263,
+  "b": 48819,
+  "label": "SAME",
+  "labeller": "claude-sonnet-5-5",
+  "review": "사용자 검수 후 그대로 승인(2026-12-05)"
+ },
+ {
+  "n": 43,
+  "a": 2368,
+  "b": 15249,
+  "label": "DIFF",
+  "labeller": "claude-sonnet-5-5",
+  "review": "사용자 검수 후 그대로 승인(2026-12-05)"
+ },
+ {
+  "n": 44,
+  "a": 36908,
+  "b": 39313,
+  "label": "SAME",
+  "labeller": "claude-sonnet-5-5",
+  "review": "사용자 검수 후 그대로 승인(2026-12-05)"
+ },
+ {
+  "n": 45,
+  "a": 2325,
+  "b": 6399,
+  "label": "SAME",
+  "labeller": "claude-sonnet-5-5",
+  "review": "사용자 검수 후 그대로 승인(2026-12-05)"
+ },
+ {
+  "n": 46,
+  "a": 57015,
+  "b": 57019,
+  "label": "SAME",
+  "labeller": "claude-sonnet-5-5",
+  "review": "사용자 검수 후 그대로 승인(2026-12-05)"
+ },
+ {
+  "n": 47,
+  "a": 42273,
+  "b": 42669,
+  "label": "SAME",
+  "labeller": "claude-sonnet-5-5",
+  "review": "사용자 검수 후 그대로 승인(2026-12-05)"
+ },
+ {
+  "n": 48,
+  "a": 57038,
+  "b": 57039,
+  "label": "SAME",
+  "labeller": "claude-sonnet-5-5",
+  "review": "사용자 검수 후 그대로 승인(2026-12-05)"
+ },
+ {
+  "n": 49,
+  "a": 101520,
+  "b": 101531,
+  "label": "SAME",
+  "labeller": "claude-sonnet-5-5",
+  "review": "사용자 검수 후 그대로 승인(2026-12-05)"
+ },
+ {
+  "n": 50,
+  "a": 71741,
+  "b": 71752,
+  "label": "DIFF",
+  "labeller": "claude-sonnet-5-5",
+  "review": "사용자 검수 후 그대로 승인(2026-12-05)"
+ },
+ {
+  "n": 51,
+  "a": 29068,
+  "b": 29307,
+  "label": "SAME",
+  "labeller": "claude-sonnet-5-5",
+  "review": "사용자 검수 후 그대로 승인(2026-12-05)"
+ },
+ {
+  "n": 52,
+  "a": 51517,
+  "b": 51597,
+  "label": "SAME",
+  "labeller": "claude-sonnet-5-5",
+  "review": "사용자 검수 후 그대로 승인(2026-12-05)"
+ },
+ {
+  "n": 53,
+  "a": 22956,
+  "b": 23274,
+  "label": "SAME",
+  "labeller": "claude-sonnet-5-5",
+  "review": "사용자 검수 후 그대로 승인(2026-12-05)"
+ },
+ {
+  "n": 54,
+  "a": 48863,
+  "b": 49534,
+  "label": "DIFF",
+  "labeller": "claude-sonnet-5-5",
+  "review": "사용자 검수 후 그대로 승인(2026-12-05)"
+ },
+ {
+  "n": 55,
+  "a": 65508,
+  "b": 66015,
+  "label": "SAME",
+  "labeller": "claude-sonnet-5-5",
+  "review": "사용자 검수 후 그대로 승인(2026-12-05)"
+ },
+ {
+  "n": 56,
+  "a": 51514,
+  "b": 51796,
+  "label": "DIFF",
+  "labeller": "claude-sonnet-5-5",
+  "review": "사용자 검수 후 그대로 승인(2026-12-05)"
+ },
+ {
+  "n": 57,
+  "a": 44640,
+  "b": 44721,
+  "label": "DIFF",
+  "labeller": "claude-sonnet-5-5",
+  "review": "사용자 검수 후 그대로 승인(2026-12-05)"
+ },
+ {
+  "n": 58,
+  "a": 76025,
+  "b": 76032,
+  "label": "SAME",
+  "labeller": "claude-sonnet-5-5",
+  "review": "사용자 검수 후 그대로 승인(2026-12-05)"
+ },
+ {
+  "n": 59,
+  "a": 80188,
+  "b": 80194,
+  "label": "DIFF",
+  "labeller": "claude-sonnet-5-5",
+  "review": "사용자 검수 후 그대로 승인(2026-12-05)"
+ },
+ {
+  "n": 60,
+  "a": 33056,
+  "b": 37030,
+  "label": "DIFF",
+  "labeller": "claude-sonnet-5-5",
+  "review": "사용자 검수 후 그대로 승인(2026-12-05)"
+ },
+ {
+  "n": 61,
+  "a": 4347,
+  "b": 8753,
+  "label": "SAME",
+  "labeller": "claude-sonnet-5-5",
+  "review": "사용자 검수 후 그대로 승인(2026-12-05)"
+ },
+ {
+  "n": 62,
+  "a": 98595,
+  "b": 103102,
+  "label": "DIFF",
+  "labeller": "claude-sonnet-5-5",
+  "review": "사용자 검수 후 그대로 승인(2026-12-05)"
+ },
+ {
+  "n": 63,
+  "a": 63044,
+  "b": 64505,
+  "label": "DIFF",
+  "labeller": "claude-sonnet-5-5",
+  "review": "사용자 검수 후 그대로 승인(2026-12-05)"
+ }
+]
