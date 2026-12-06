@@ -1,14 +1,14 @@
 <!--
 Sync Impact Report (최신 개정. 개정 이력 전체는 파일 맨 아래 절들에 누적)
-- Version change: 1.3.0 → 1.4.0
+- Version change: 1.4.0 → 1.5.0
 - Modified principles: 없음
-- Modified sections: 개발 워크플로우 — TDD 단계 커밋 예외 삭제
+- Modified sections: 기술 스택 제약 — AI/임베딩 구성
 - Added sections: 없음
 - Removed sections: 없음
 - Templates requiring updates: 없음
-- Related guidance updated: CLAUDE.md(팀 컨벤션), AGENTS.md, .codex/README.md, tdd-developer agent 삭제
+- Related guidance updated: 없음(CLAUDE.md 는 코드가 바뀌는 전환 PR 에서 고친다)
 - Historical references: 아래 과거 개정 이력은 당시 기록으로 보존
-- Follow-up TODOs: 없음
+- Follow-up TODOs: specs/015-embedding-qwen-switch/plan.md 의 P5 전환
 -->
 
 # Disaster Alert Archive Constitution
@@ -86,8 +86,10 @@ service 를 거친다(MUST). 맥락을 넘는 참조는 JPA 객체 연관(`@Many
 - 백엔드: Spring Boot 3.x + JPA/QueryDSL + PostgreSQL(pgvector) + Redis + Flyway. 스키마 변경은
   반드시 새 Flyway 마이그레이션 파일로 관리하며 이미 적용된 파일은 수정하지 않는다.
 - 프론트엔드: Next.js(App Router) + TypeScript + TailwindCSS + React Query + Zustand.
-- AI/임베딩: Spring AI 경유 OpenAI 정식 API. 임베딩 차원(1536)과
-  모델을 변경할 때는 기존 임베딩 데이터 마이그레이션 계획을 함께 세운다.
+- AI/임베딩: 채팅은 Spring AI 경유 OpenAI 정식 API. 임베딩은 Spring AI 의 OpenAI 호환 규격으로
+  자체 llama.cpp 서버(Qwen3-Embedding-0.6B, 1024차원)를 부른다. 전환 전까지 코드는 OpenAI
+  임베딩(1536차원)을 쓴다(`specs/015-embedding-qwen-switch/plan.md`). 임베딩 차원과 모델을 변경할
+  때는 기존 임베딩 데이터 마이그레이션 계획을 함께 세운다.
 - 인프라: Docker Compose 기반 로컬/운영 환경. 로컬 개발은 Postgres/Redis만 컨테이너로
   띄우고 백엔드/프론트엔드는 직접 실행하는 것을 기본으로 한다.
 
@@ -110,7 +112,7 @@ PATCH는 표현 수정이나 오탈자 교정에 해당한다. 코드 리뷰(및
 원칙들과의 정합성을 확인해야 하며, 원칙을 벗어난 복잡성은 반드시 근거를 문서화해야 한다.
 런타임 개발 가이드는 `CLAUDE.md`를 따른다.
 
-**Version**: 1.4.0 | **Ratified**: 2026-07-03 | **Last Amended**: 2026-11-29
+**Version**: 1.5.0 | **Ratified**: 2026-07-03 | **Last Amended**: 2026-12-06
 
 ---
 
@@ -199,3 +201,12 @@ PATCH는 표현 수정이나 오탈자 교정에 해당한다. 코드 리뷰(및
 **영향**: `CLAUDE.md`, `AGENTS.md`, `.codex/README.md`·동기화 스크립트를 고치고 `.claude/agents/tdd-developer.md`,
 `.codex/agents/tdd-developer.toml` 을 삭제한다. 기존 명세의 tasks 에 적힌 `tdd-developer` 언급은 당시 기록이다.
 남은 작업을 이어갈 때는 그 호출 지시를 따르지 않고 pstack 방식으로 진행한다.
+
+## Sync Impact Report — 1.4.0 → 1.5.0 (2026-12-06)
+
+**사유**: 임베딩 모델을 OpenAI 에서 자체 llama.cpp 서버의 Qwen3-Embedding-0.6B 로 바꾸기로 했다
+(`specs/012-embedding-model-selection/decision.md`).
+
+**버전**: MINOR — 원칙 I~VII 는 그대로이고, 기술 스택 제약의 임베딩 구성을 다시 정했다.
+
+**영향**: `specs/015-embedding-qwen-switch/plan.md` 의 단계대로 코드·설정을 바꾼다. 그 전환 PR 에서 `CLAUDE.md` 를 함께 고친다.
