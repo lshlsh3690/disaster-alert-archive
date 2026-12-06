@@ -28,7 +28,7 @@
 
 ## 4. 설정값
 
-우리 마이그레이션은 `m = 16, ef_construction = 64` 이고, 기존 `idx_disaster_alert_embedding_hnsw`(V30·V104)와 같다.
+기존 `idx_disaster_alert_embedding_hnsw`(V30·V104)는 `m = 16, ef_construction = 64` 로 만들었다. 새 컬럼 `embedding_qwen3` 에는 인덱스를 만들지 않았다(6장).
 
 | 이름 | 뜻 | 크게 하면 |
 |---|---|---|
@@ -49,7 +49,7 @@
 
 ```sql
 SELECT a.event_id, MIN(a.embedding <=> CAST(:newEmbedding AS vector)) AS min_distance
-FROM disaster_alert a
+FROM disaster_alert a   -- 실제 쿼리에는 제외 유형 조건(disaster_type)이 더 있고 여기서는 줄였다
 JOIN disaster_alert_region r ON r.disaster_alert_id = a.disaster_alert_id
 WHERE a.event_id IN (:eventIds)          -- 시간 범위로 좁힌 후보 이벤트
   AND a.embedding IS NOT NULL
@@ -72,14 +72,14 @@ HNSW 를 못 쓰는 이유가 겹쳐 있다.
 | `idx_disaster_alert_embedding_hnsw` | 0 |
 | `idx_disaster_alert_event` | 51만~92만 |
 
-이 쿼리 모양을 P5 에서 그대로 두면 `embedding_qwen3` 의 HNSW 인덱스도 쓰이지 않는다. 채우고 나면 약 300MB(추정, 기존 1536차원 인덱스 406MB 에서 비례 계산)를 차지하고, P4 에서 벡터를 쓸 때마다 그래프 삽입이 늘어난다.
+이 쿼리 모양을 P5 에서 그대로 두면 `embedding_qwen3` 의 HNSW 인덱스도 쓰이지 않는다. 채우고 나면 약 270MB(추정, 기존 1536차원 인덱스 406MB 를 1024/1536 로 비례 계산)를 차지하고, P4 에서 벡터를 쓸 때마다 그래프 삽입이 늘어난다.
 
 그래서 새 컬럼에 인덱스를 둘지 정해야 했고, **2026-12-06 에 뺐다**(V149 는 컬럼만 추가한다).
 
 | 선택 | 이유 | 대가 |
 |---|---|---|
 | **뺀다 (선택)** | 쓰는 쿼리가 없다. 디스크와 쓰기 비용을 아낀다 | 나중에 전체 검색 기능이 생기면 채워진 컬럼에 만들어야 한다(조용한 시간대 필요) |
-| 둔다 | 빈 컬럼일 때 만드는 비용이 거의 없다(0.2초 안팎) | 쓰이지 않는 인덱스를 유지한다 |
+| 둔다 | 빈 컬럼일 때 만드는 비용이 거의 없다(빈 컬럼에서 수십 ms) | 쓰이지 않는 인덱스를 유지한다 |
 
 ## 7. HNSW 가 의미 있는 경우
 
@@ -103,7 +103,7 @@ ORDER BY embedding <=> (SELECT embedding FROM disaster_alert WHERE embedding IS 
 LIMIT 5;
 ```
 
-세 번째 쿼리는 `Index Scan using idx_disaster_alert_embedding_hnsw` 가 나와야 한다. 나오지 않으면 5장의 규칙 중 어긋난 것을 찾는다.
+세 번째 쿼리는 `Index Scan using idx_disaster_alert_embedding_hnsw` 가 나올 수 있다(로컬 복사본 62,422건에서는 나왔다). 플래너는 비용으로 계획을 고르므로 행이 적으면 `Seq Scan` 이 나올 수도 있다. 그럴 때는 5장 규칙 위반으로 판단하기 전에 행 수와 통계(`ANALYZE`)를 먼저 확인한다.
 
 ## 9. 데이터 형식: 벡터 하나는 어떻게 생겼나
 
