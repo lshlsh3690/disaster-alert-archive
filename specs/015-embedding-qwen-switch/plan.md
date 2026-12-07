@@ -25,7 +25,7 @@ P1·P2·P3·P3b 는 `develop` 에서 각각 분기한다. P2·P3·P3b·P4 는 �
 - **새 컬럼 `embedding_qwen3 vector(1024)`.** 옛 `embedding` 은 되돌리기용으로 둔다. V104 처럼 같은 컬럼을 비우고 바꾸면 채우는 25시간 동안 클러스터링이 멈춘다.
 - **지시문은 파일 하나** `backend/src/main/resources/embedding/instruction.txt`. 백엔드와 채우기 스크립트가 같은 파일을 읽는다.
 - **임베딩 주소만 분리.** `spring.ai.openai.embedding.base-url`·`api-key: none`, `dimensions` 삭제. `api-key` 를 빼면 OpenAI 키가 llama.cpp 로 간다(2026-12-06 가짜 서버로 확인).
-- **컨테이너**: 이미지 digest 와 모델 파일 SHA-256 은 012 decision.md "고정한 구성", `mem_limit: 3g`, CPU 4개, `restart: unless-stopped`, healthcheck(`/health`)와 autoheal. 모델 파일(1.2GB)은 저장소 밖 호스트 경로를 읽기 전용으로 붙인다.
+- **컨테이너**: 이미지 digest 와 모델 파일 SHA-256 은 012 decision.md "고정한 구성", `mem_limit: 3g`·`memswap_limit: 3g`(스왑 없음), CPU 4개, `restart: unless-stopped`, healthcheck(`/health`)와 autoheal. 모델 파일(1.2GB)은 저장소 밖 호스트 경로를 읽기 전용으로 붙인다.
 
 ## 정할 것 (기본안대로 진행하며, 다르면 알려 주세요)
 
@@ -49,14 +49,21 @@ P1·P2·P3·P3b 는 `develop` 에서 각각 분기한다. P2·P3·P3b·P4 는 �
 ## P2. llama.cpp 컨테이너
 
 - [ ] 의존: 없음
-- [ ] 파일: `docker-compose.prod.yml`, `docker-compose.dev.yml`, `.github/workflows/deploy.yml`, `.env.example`
-- [ ] 변경: 서비스 `llama` 추가. 포트는 `127.0.0.1` 에만 연다. 지금 배포는 `--no-deps backend frontend` 만 올리므로 `up -d --no-deps llama` 를 더한다(강제 재생성 없음)
+- [ ] 파일: `docker-compose.prod.yml`(서비스 `llama`, 컨테이너 `disaster-llama`), `docker-compose.dev.yml`(서비스·컨테이너 `llama`, 프로필 `llama`), `.github/workflows/deploy.yml`, `.env.example`(`LLAMA_MODEL_DIR`)
+- [ ] 변경: 서비스 `llama` 추가. 포트는 운영 `127.0.0.1:8081`, 개발 `127.0.0.1:8082` 에만 연다(8080 은 로컬 개발 백엔드가 쓰고, 운영 맥북에서 둘이 함께 뜰 수 있다). 지금 배포는 `--no-deps backend frontend` 만 올리므로 그 다음에 `up -d --no-deps llama` 를 더한다(강제 재생성 없음)
+- [ ] 병합 전: 운영 `.env` 에 `LLAMA_MODEL_DIR`(모델 파일이 든 호스트 폴더)를 적는다. 없으면 배포의 llama 단계가 실패한다(backend/frontend 는 그 전에 배포된다)
 - [ ] 보이는 결과: 운영에 `llama` 컨테이너가 healthy 로 뜨고, 백엔드는 여전히 OpenAI 를 쓴다
-- [ ] unit: `docker compose config` 통과
-- [ ] live: 운영 compose 네트워크에서 1건·8건·동시 8개를 보내 1024차원이 오고, 라벨 알림의 벡터가 012 의 기준 벡터와 코사인 거리 0.001 이하
-- [ ] live: **Spring AI 1.0.0 을 이 서버에 붙여** `embed(String)`·`embed(List)` 가 1024차원을 돌려준다(지금까지는 가짜 서버로만 확인)
-- [ ] live: `docker kill` 뒤 자동으로 다시 healthy
-- [ ] perf: 지표는 운영 API 응답 시간 p95 와 컨테이너 메모리. 병합 전 기준을 먼저 잰다. p95 가 기준의 1.5배를 넘거나 메모리가 2.5GiB 를 넘으면 실패
+- [ ] unit: `docker compose config` 통과(`LLAMA_MODEL_DIR` 이 있을 때와 없을 때 모두)
+- [ ] live: 운영 compose 네트워크에서 1건·8건·동시 8개를 보내 1024차원이 온다
+- [ ] live: **Spring AI 1.0.0 을 이 서버에 붙여** `embed(String)`·`embed(List)` 가 1024차원을 돌려준다
+- [ ] live: 컨테이너 안의 서버 프로세스가 끝나면 자동으로 다시 healthy
+- [ ] perf: 지표는 운영 API 응답 시간 p95 와 컨테이너 메모리. 병합 전 기준을 먼저 잰다. p95 가 기준의 1.5배를 넘거나 메모리가 2.5GiB 를 넘으면 실패(병합 전 기준 2026-12-07 09:29, 프런트 컨테이너에서 백엔드로 읽기 요청을 순서대로 40번씩: `/api/v1/events?size=20` p50 12.3ms·p95 31.3ms, `size=1` p50 5.7ms·p95 7.9ms. 운영 컨테이너 메모리 합계 약 1.3GiB, Docker 가상머신 7.65GiB. 병합 전 시험의 llama 메모리 최대 1.67GiB)
+
+**계획과 달라진 것** (2026-12-07 병합 전 시험. 운영과 겹치지 않게 따로 띄운 compose 프로젝트 `llama-test` 에서 했다)
+- `${LLAMA_MODEL_DIR:?}` 는 쓰지 않았다. compose 는 명령에 준 서비스만이 아니라 파일 전체를 치환해서, 값이 없으면 배포의 `build backend frontend` 와 개발의 `up postgres redis` 까지 실패한다. 대신 없는 경로 `/LLAMA_MODEL_DIR-not-set` 를 기본값으로 두고 `create_host_path: false` 로 붙여, llama 컨테이너만 `bind source path does not exist` 로 만들지 못한다.
+- `docker kill` 은 Docker 가 수동 정지로 쳐서 `restart: unless-stopped` 도 autoheal 도 다시 띄우지 않는다(exited 137 로 2분 넘게 남았다). 서버 프로세스가 스스로 끝나면(`SIGTERM` 으로 시험) 1초 안에 다시 뜨고 약 12초 뒤 healthy 다. 메모리 초과로 죽는 경우와 autoheal 이 unhealthy 컨테이너를 재시작하는 경우는 시험하지 않았다.
+- 라벨 알림의 벡터를 012 기준 벡터와 견주는 항목은 P2 에서 뺐다. 기준 벡터(`~/code/012-confirmation/embed/vec/qwen/`)는 있지만 본문은 DB 에서 읽어야 한다. P4 의 운영 복사본 200건 비교가 같은 것을 본다. 이미지 digest·모델 파일 SHA-256·실행 옵션은 012 가 기준 벡터와 견준 "고정한 구성"과 같다.
+- Spring AI 1.0.0 은 가짜 서버가 아닌 실제 서버에서도 1024차원을 받았다. `embedding.api-key: none` 이면 `Authorization: Bearer none` 이 가고 공통 `api-key` 는 가지 않았다. 본문은 `{"input":[...],"model":"text-embedding-ada-002"}` 이고 `dimensions` 는 없다. 모델 이름을 설정하지 않으면 이 기본값이 가는데 llama.cpp 는 무시한다.
 
 ## P3. 새 컬럼
 
