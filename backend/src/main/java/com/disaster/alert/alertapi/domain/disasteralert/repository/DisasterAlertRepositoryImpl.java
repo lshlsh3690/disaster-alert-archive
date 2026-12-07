@@ -259,7 +259,8 @@ public class DisasterAlertRepositoryImpl implements DisasterAlertRepositoryCusto
     @Override
     public List<DisasterAlertStatResponse.RegionLevelStat> getStatsSigunguBreakdown(AlertSearchRequest request) {
         // breakdown은 항상 전체 레벨을 함께 반환해야 하므로, 호출자가 level을 실어 보내더라도 무시한다.
-        request.setLevel(null);
+        // 받은 객체는 /stats 캐시의 키라 바꾸지 않고 복사본을 쓴다.
+        AlertSearchRequest allLevels = request.toBuilder().level(null).build();
 
         StringExpression sigungu = sigunguExpr();
 
@@ -288,8 +289,8 @@ public class DisasterAlertRepositoryImpl implements DisasterAlertRepositoryCusto
                 .join(disasterAlert.disasterAlertRegions, disasterAlertRegion)
                 .join(disasterAlertRegion.legalDistrict, legalDistrict)
                 .where(
-                        byAlertCondition(request),
-                        regionFilterOnJoin(request)
+                        byAlertCondition(allLevels),
+                        regionFilterOnJoin(allLevels)
                 )
                 .groupBy(sigungu)
                 .orderBy(disasterAlert.id.countDistinct().desc(), sigungu.asc())

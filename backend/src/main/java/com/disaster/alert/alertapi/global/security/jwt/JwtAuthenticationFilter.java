@@ -1,7 +1,7 @@
 package com.disaster.alert.alertapi.global.security.jwt;
 
 import com.disaster.alert.alertapi.domain.member.service.CustomUserDetailsService;
-import com.disaster.alert.alertapi.global.redis.RedisService;
+import com.disaster.alert.alertapi.domain.auth.service.TokenBlacklistService;
 import io.jsonwebtoken.Claims;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
@@ -24,7 +24,7 @@ import java.io.IOException;
 public class JwtAuthenticationFilter extends OncePerRequestFilter {
     private final JwtTokenProvider jwtTokenProvider;
     private final CustomUserDetailsService userDetailsService;
-    private final RedisService redisService;
+    private final TokenBlacklistService tokenBlacklistService;
 
 
     @Override
@@ -51,17 +51,18 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
             return;
         }
 
-        if (redisService.isBlackListToken(token)) {
-            log.warn("블랙리스트에 등록된 토큰입니다.");
-            unauthorized(response, "Access token is blacklisted");
-            return;
-        }
-
         if (!jwtTokenProvider.validateToken(token)) {
             log.warn("유효하지 않은 토큰입니다.");
             unauthorized(response, "Invalid or expired access token");
             return;
         }
+
+        if (tokenBlacklistService.isBlacklisted(token)) {
+            log.warn("블랙리스트에 등록된 토큰입니다.");
+            unauthorized(response, "Access token is blacklisted");
+            return;
+        }
+
         Claims claims = jwtTokenProvider.getClaims(token);
         String email = claims.getSubject();
 

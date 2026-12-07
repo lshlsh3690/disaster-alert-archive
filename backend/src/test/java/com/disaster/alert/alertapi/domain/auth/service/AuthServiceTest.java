@@ -4,7 +4,6 @@ import com.disaster.alert.alertapi.domain.auth.dto.ReissueRequest;
 import com.disaster.alert.alertapi.domain.auth.dto.ReissueResponse;
 import com.disaster.alert.alertapi.domain.member.dto.*;
 import com.disaster.alert.alertapi.domain.member.service.MemberService;
-import com.disaster.alert.alertapi.global.redis.RedisService;
 import com.disaster.alert.alertapi.global.testsupport.IntegrationTest;
 import lombok.extern.slf4j.Slf4j;
 import org.junit.jupiter.api.DisplayName;
@@ -23,7 +22,7 @@ class AuthServiceTest {
     private AuthService authService;
 
     @Autowired
-    private RedisService redisService;
+    private RefreshTokenService refreshTokenService;
     @Autowired
     private MemberService memberService;
 
@@ -34,10 +33,9 @@ class AuthServiceTest {
         LoginRequest loginRequest = new LoginRequest("asdf3@naver.com", "asdf3");
         LoginResponse login = authService.login(loginRequest);
 
-        boolean b = redisService.hasKey(login.getEmail());
-        assertTrue(b, "Redis에 Refresh Token이 저장되어야 합니다.");
+        assertTrue(refreshTokenService.matches(login.getEmail(), login.getRefreshToken()), "Refresh Token이 저장되어야 합니다.");
 
-        ReissueRequest reissueRequest = new ReissueRequest(redisService.getRefreshToken(login.getEmail()));
+        ReissueRequest reissueRequest = new ReissueRequest(login.getRefreshToken());
         ReissueResponse reissue = authService.reissue(reissueRequest.refreshToken());
 
         log.info("ReissueResponse: {}", reissue);
@@ -52,8 +50,6 @@ class AuthServiceTest {
 
         String nickname = "tester";
         String name = "홍길동";
-
-        redisService.markEmailAsVerified(email);
 
         MemberDtos.Response response = memberService.create(MemberDtos.CreateRequest.builder()
                 .email(email)
@@ -76,7 +72,7 @@ class AuthServiceTest {
         String nickname = "noverify";
         String name = "이탈자";
 
-        // Redis에 인증 여부 설정하지 않음
+        // 인증 여부를 설정하지 않음
         MemberDtos.CreateRequest request = MemberDtos.CreateRequest.builder()
                 .email(email)
                 .password(password)

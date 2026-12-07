@@ -24,7 +24,7 @@ docker exec postgres sh -c 'psql -U "$POSTGRES_USER" -d postgres -c "create data
 docker compose --env-file .env.dev -f docker-compose.dev.yml --profile llm-usage up -d litellm prometheus grafana
 ```
 
-TEI 후보를 쓸 때는 TEI 컨테이너도 떠 있어야 한다([backend/evaluation/README.md](../../backend/evaluation/README.md) "다른 임베딩 모델로 재클러스터링"). 평소처럼 `up postgres redis` 만 하면 이 셋은 뜨지 않는다.
+TEI 후보를 쓸 때는 TEI 컨테이너도 떠 있어야 한다([backend/evaluation/README.md](../../backend/evaluation/README.md) "다른 임베딩 모델로 재클러스터링"). 평소처럼 `up postgres` 만 하면 이 셋은 뜨지 않는다.
 
 | 화면 | 주소 | 로그인 |
 |---|---|---|

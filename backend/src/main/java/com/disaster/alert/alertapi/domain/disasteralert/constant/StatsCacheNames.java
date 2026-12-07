@@ -4,7 +4,7 @@ import lombok.AccessLevel;
 import lombok.NoArgsConstructor;
 
 /**
- * /stats 페이지 집계 API들이 사용하는 Redis 캐시 이름.
+ * /stats 페이지 집계 API들이 사용하는 캐시 이름.
  *
  * <p>새 재난문자 저장 시({@code DisasterAlertService#saveData}) 전체 evict,
  * 날씨 데이터 갱신 시({@code WeatherCollectScheduler}, {@code WeatherDailySummaryScheduler})

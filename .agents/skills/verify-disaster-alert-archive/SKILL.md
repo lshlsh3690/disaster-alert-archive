@@ -12,12 +12,12 @@ curl로 직접 두드려 서버 쪽만 따로 증명할 수도 있다. 모바일
 
 ## Launch
 
-사전 조건: Postgres(pgvector)·Redis는 docker-compose로, 백엔드/프론트는 직접 프로세스로 띄운다
+사전 조건: Postgres(pgvector)는 docker-compose로, 백엔드/프론트는 직접 프로세스로 띄운다
 (이 저장소는 로컬 개발에서 `docker-compose.dev.yml`의 `frontend`/`backend` 서비스를 안 쓴다 — `docker` 프로필 전용).
 
 ```bash
-# 1) DB/Redis (이미 떠 있으면 생략 — `docker ps`로 postgres/redis 컨테이너 확인), 저장소 루트에서 실행
-docker compose -f docker-compose.dev.yml up -d postgres redis
+# 1) DB (이미 떠 있으면 생략 — `docker ps`로 postgres 컨테이너 확인), 저장소 루트에서 실행
+docker compose -f docker-compose.dev.yml up -d postgres
 
 # 2) 백엔드 — 터미널 A, 저장소 루트에서 시작. 루트 .env.dev 를 셸에 export 하고 bootRun
 #    (gradlew 자체는 .env.dev 를 안 읽는다, .env.test 를 읽는 DotenvExtension 은 테스트 전용)
@@ -52,7 +52,7 @@ Drive/Evidence 절의 명령은 터미널 A/B가 아니라 **터미널 C(또 다
 powershell -NoProfile -Command "Get-NetTCPConnection -LocalPort 3000 -State Listen | Select -Expand OwningProcess" # 프론트
 powershell -NoProfile -Command "Get-NetTCPConnection -LocalPort 8080 -State Listen | Select -Expand OwningProcess" # 백엔드
 powershell -NoProfile -Command "Stop-Process -Id <PID> -Force"
-# postgres/redis 컨테이너는 이 스킬이 띄운 게 아니라면(이미 떠 있었다면) 끄지 않는다 — 다른 작업이 쓰고 있을 수 있다
+# postgres 컨테이너는 이 스킬이 띄운 게 아니라면(이미 떠 있었다면) 끄지 않는다 — 다른 작업이 쓰고 있을 수 있다
 ```
 
 ## Doctor
