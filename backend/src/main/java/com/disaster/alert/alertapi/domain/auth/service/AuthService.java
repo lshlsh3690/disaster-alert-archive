@@ -123,7 +123,7 @@ public class AuthService {
     }
 
     public void verifyEmailCode(String email, String code) {
-        if (!emailVerificationCodeStore.find(email).map(code::equals).orElse(false)) {
+        if (!emailVerificationCodeStore.find(email).map(storedCode -> storedCode.equals(code)).orElse(false)) {
             throw new CustomException(ErrorCode.INVALID_EMAIL_VERIFICATION_CODE);
         }
     }

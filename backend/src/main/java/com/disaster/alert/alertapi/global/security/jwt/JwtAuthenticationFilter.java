@@ -51,17 +51,18 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
             return;
         }
 
+        if (!jwtTokenProvider.validateToken(token)) {
+            log.warn("유효하지 않은 토큰입니다.");
+            unauthorized(response, "Invalid or expired access token");
+            return;
+        }
+
         if (tokenBlacklistService.isBlacklisted(token)) {
             log.warn("블랙리스트에 등록된 토큰입니다.");
             unauthorized(response, "Access token is blacklisted");
             return;
         }
 
-        if (!jwtTokenProvider.validateToken(token)) {
-            log.warn("유효하지 않은 토큰입니다.");
-            unauthorized(response, "Invalid or expired access token");
-            return;
-        }
         Claims claims = jwtTokenProvider.getClaims(token);
         String email = claims.getSubject();
 
