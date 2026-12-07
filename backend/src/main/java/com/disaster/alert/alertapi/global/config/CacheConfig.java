@@ -1,44 +1,39 @@
 package com.disaster.alert.alertapi.global.config;
 
+import com.github.benmanes.caffeine.cache.Caffeine;
+import org.springframework.cache.CacheManager;
 import org.springframework.cache.annotation.EnableCaching;
+import org.springframework.cache.caffeine.CaffeineCacheManager;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
-import org.springframework.data.redis.cache.RedisCacheConfiguration;
-import org.springframework.data.redis.cache.RedisCacheManager;
-import org.springframework.data.redis.connection.RedisConnectionFactory;
-import org.springframework.data.redis.serializer.GenericJackson2JsonRedisSerializer;
-import org.springframework.data.redis.serializer.RedisSerializationContext;
 
 import java.time.Duration;
-import java.util.HashMap;
-import java.util.Map;
 
+/**
+ * /stats 집계 캐시를 JVM 메모리(Caffeine)에 둔다.
+ *
+ * <p>백엔드가 1대라 인스턴스 간 공유가 필요 없고, 재시작하면 캐시가 비는 것(콜드 스타트)만 감수한다.
+ * 인스턴스를 늘리면 인스턴스마다 캐시가 따로 쌓여 최대 {@link #TTL} 만큼 값이 어긋난다.
+ */
 @EnableCaching
 @Configuration
 public class CacheConfig {
+
+    static final Duration TTL = Duration.ofMinutes(10);
+
+    /** 캐시 하나당 최대 항목 수. 검색 조건 조합마다 항목이 하나 생겨서 무제한이면 힙이 계속 늘어난다. */
+    static final long MAX_ENTRIES_PER_CACHE = 500;
+
+    /**
+     * 모든 캐시 이름에 같은 TTL(작성 후 10분)과 항목 상한을 적용한 캐시 관리자를 만든다.
+     * <p>예: {@code @Cacheable("stats-sido")} → 10분 뒤 만료, 501번째 서로 다른 검색 조건부터 오래된 항목을 쫓아낸다
+     */
     @Bean
-    public RedisCacheManager redisCacheManager(RedisConnectionFactory redisConnectionFactory) {
-        Map<String, RedisCacheConfiguration> cacheConfigurations = new HashMap<>();
-
-//        cacheConfigurations.put("nicknameCheck",
-//                RedisCacheConfiguration.defaultCacheConfig()
-//                        .entryTtl(Duration.ofMinutes(5))  // 닉네임 캐시만 5분
-//                        .disableCachingNullValues()
-//        );
-
-        // JDK 직렬화 대신 JSON 직렬화 사용.
-        // /stats 캐시 대상 DTO(QueryDSL Projections.constructor 반환용, @Getter만 있고
-        // Serializable 미구현)는 기본 JdkSerializationRedisSerializer로 캐싱 불가.
-        // GenericJackson2JsonRedisSerializer는 필드 리플렉션 + "@class" 타입 정보 기록으로
-        // getter/setter/기본생성자 없이도 역직렬화 가능.
-        RedisCacheConfiguration defaultConfig = RedisCacheConfiguration.defaultCacheConfig()
-                .entryTtl(Duration.ofMinutes(10))
-                .serializeValuesWith(RedisSerializationContext.SerializationPair
-                        .fromSerializer(new GenericJackson2JsonRedisSerializer()));
-
-        return RedisCacheManager.builder(redisConnectionFactory)
-                .cacheDefaults(defaultConfig)
-                .withInitialCacheConfigurations(cacheConfigurations)
-                .build();
+    public CacheManager cacheManager() {
+        CaffeineCacheManager cacheManager = new CaffeineCacheManager();
+        cacheManager.setCaffeine(Caffeine.newBuilder()
+                .expireAfterWrite(TTL)
+                .maximumSize(MAX_ENTRIES_PER_CACHE));
+        return cacheManager;
     }
 }

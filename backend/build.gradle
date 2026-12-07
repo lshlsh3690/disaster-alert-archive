@@ -70,6 +70,8 @@ dependencies {
     annotationProcessor 'org.springframework.boot:spring-boot-configuration-processor'
     testImplementation 'org.springframework.boot:spring-boot-starter-test'
     implementation 'org.springframework.boot:spring-boot-starter-cache'
+    // /stats 집계 캐시 저장소(JVM 메모리). 버전은 Spring Boot BOM이 관리한다
+    implementation 'com.github.ben-manes.caffeine:caffeine'
     implementation 'com.google.firebase:firebase-admin:9.3.0'
 
 
