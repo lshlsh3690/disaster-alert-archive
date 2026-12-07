@@ -36,8 +36,8 @@ Disaster Alert Archive 에 관심 가져 주셔서 감사합니다. 버그 제�
 사전 요구사항: Java 17+, Node.js 20+, Docker.
 
 ```bash
-# Postgres(pgvector) + Redis 만 컨테이너로
-docker compose -f docker-compose.dev.yml up postgres redis
+# Postgres(pgvector) 만 컨테이너로
+docker compose -f docker-compose.dev.yml up postgres
 
 # 백엔드
 cp .env.example .env.dev        # 값 채우기

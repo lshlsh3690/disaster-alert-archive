@@ -62,9 +62,9 @@ npm test         # jest (testEnvironment: node). 현재 src/api/alertApi.test.ts
 ### 로컬 인프라
 
 ```bash
-docker compose -f docker-compose.dev.yml up postgres redis   # Postgres(pgvector/pgvector:pg16, 운영과 동일) + Redis만, --profile docker 불필요
+docker compose -f docker-compose.dev.yml up postgres   # Postgres(pgvector/pgvector:pg16, 운영과 동일)만, --profile docker 불필요
 ```
-모델 비교 실험의 토큰·비용을 보는 LiteLLM 프록시·Prometheus·Grafana 는 `llm-usage` 프로필로 따로 띄웁니다(로컬 전용, 운영 미도입 — `infra/llm-usage/README.md`). `docker-compose.dev.yml`의 `frontend`/`backend` 서비스는 `docker` 프로필에 묶여 있습니다 — 로컬 개발 시에는 Postgres/Redis만 compose로 띄우고 백엔드/프론트엔드는 직접 실행하세요 (`./gradlew bootRun`, `npm run dev`).
+모델 비교 실험의 토큰·비용을 보는 LiteLLM 프록시·Prometheus·Grafana 는 `llm-usage` 프로필로 따로 띄웁니다(로컬 전용, 운영 미도입 — `infra/llm-usage/README.md`). `docker-compose.dev.yml`의 `frontend`/`backend` 서비스는 `docker` 프로필에 묶여 있습니다 — 로컬 개발 시에는 Postgres만 compose로 띄우고 백엔드/프론트엔드는 직접 실행하세요 (`./gradlew bootRun`, `npm run dev`).
 
 스키마는 Flyway로 관리합니다 (`backend/src/main/resources/db/migration/V*.sql`, `ddl-auto: validate`) — 이미 적용된 마이그레이션은 절대 수정하지 말고 새 `V{n}__description.sql`을 추가하세요. 법정동 번역 시딩과 여러 분기에 걸친 날씨 이력 백필용 시드 마이그레이션이 다수 존재합니다. `flyway.out-of-order: true`라 번호가 어긋난 미적용 마이그레이션도 실행됩니다.
 
@@ -76,14 +76,14 @@ docker compose -f docker-compose.dev.yml up postgres redis   # Postgres(pgvector
 
 `backend/src/main/java/com/disaster/alert/alertapi/`
 - `domain/*` — bounded context별 패키지 (`disasteralert`, `event`, `weather`, `notification`, `member`, `auth`, `legaldistrict`, `community`, `comment`, `useralert`, `openapi`, `common`). 각각 `controller → service → repository` 구조를 따르며, `model/`(JPA 엔티티)과 `dto/`(엔드포인트별 응답 DTO 1개 타입, 리스트는 별도 타입이 아니라 내부에 중첩)로 구성됩니다. 모든 컨트롤러는 `/api/v1/*` 아래에 매핑됩니다. **실종자 전용 도메인 패키지는 없습니다** — 실종자는 재난문자에서 파생되는 개념이라 `domain/event/model/MissingPersonIdentity`(동일 실종 사건 판정)와 `domain/disasteralert` 조회 필터로 구현되어 있습니다.
-- `global/` — 공통 관심사: `security/jwt`(JWT 인증 필터/프로바이더), `exception`(`GlobalExceptionHandler` + `CustomException`/`ErrorCode` 패턴 — 항상 ErrorCode를 통해 예외를 던지고 임의로 에러 바디를 만들지 말 것), `dto`(모든 컨트롤러가 사용하는 `ApiResponse`/`ApiErrorResponse` 응답 포맷), `translation`(OpenAI 기반 — DeepL Free는 계정당 평생 누적 쿼터라 예비 키까지 소진돼 2026-08-09 교체), `logtrace`(김영한 LogTrace 스타일 AOP 호출 로깅 — controller/service 계층에 트랜잭션 ID + 들여쓰기 로그 자동 부착), `service`(`EmailService`, `LegalDistrictCache`), `controller/AdminController`, `util/CookieUtil`, `redis`, `config`.
+- `global/` — 공통 관심사: `security/jwt`(JWT 인증 필터/프로바이더), `exception`(`GlobalExceptionHandler` + `CustomException`/`ErrorCode` 패턴 — 항상 ErrorCode를 통해 예외를 던지고 임의로 에러 바디를 만들지 말 것), `dto`(모든 컨트롤러가 사용하는 `ApiResponse`/`ApiErrorResponse` 응답 포맷), `translation`(OpenAI 기반 — DeepL Free는 계정당 평생 누적 쿼터라 예비 키까지 소진돼 2026-08-09 교체), `logtrace`(김영한 LogTrace 스타일 AOP 호출 로깅 — controller/service 계층에 트랜잭션 ID + 들여쓰기 로그 자동 부착), `service`(`EmailService`, `LegalDistrictCache`), `controller/AdminController`, `util/CookieUtil`, `config`.
 - `scheduler/DisasterFetchScheduler` 및 도메인별 `*/scheduler/` 패키지(`weather/scheduler/WeatherCollectScheduler`·`WeatherDailySummaryScheduler`) — `@Scheduled` 작업들. 백그라운드 파이프라인의 진입점이므로 "왜 X가 실행되지 않았는지" 디버깅할 때 가장 먼저 확인할 곳입니다. 재난문자 수집은 `DISASTER_ALERT_FETCH_ENABLED=false`(`disaster-alert.fetch.enabled`)면 주기 실행과 관리자 수동 수집 모두 "수집 꺼짐" `warn` 만 남기고 멈춥니다.
 - `api/DisasterOpenApiClient.java` — 재난문자 공공데이터포털 API 클라이언트.
 - `*/tool/*BackfillTool` — 과거 데이터를 현재 로직으로 재처리하는 수동 실행 도구 (`EventClusteringBackfillTool`, `DisasterAlertRegionBackfillTool`).
 
 **외부 에러 트래킹 서비스는 쓰지 않습니다** — 2026-08-12에 Sentry(`sentry-spring-boot-starter-jakarta` + `sentry-logback`)를 제거했습니다. 장애 인지 수단은 로그뿐이며, 자동 알림 경로가 없다는 뜻입니다. 따라서 **로그 레벨이 사실상 유일한 신호 구분자**입니다: 사람이 조치해야 하는 것만 `log.error`로 남기고, 정상 흐름에서 늘 발생하는 것(4xx 비즈니스 예외, 죽은 FCM 토큰 등)은 `warn` 이하로 둡니다. 이 구분이 무너지면 `error`가 노이즈에 묻혀 진짜 장애를 못 찾습니다 — `GlobalExceptionHandler`(5xx만 error), `ThreadLocalLogTrace`(전부 info), `FcmSendService.logDeadToken`(죽은 토큰은 warn)이 그 예입니다.
 
-인증: httpOnly 쿠키 기반 JWT access+refresh 토큰 (`application.yml`의 `cookie.secure`/`cookie.domain` 참고), Google/Kakao/Naver OAuth2 로그인은 `domain/auth/oauth`에 직접 구현되어 있습니다 (`build.gradle`의 Spring `oauth2-client` 스타터 의존성은 주석 처리되어 있으며, 각 프로바이더는 수작업으로 구현됨).
+인증: httpOnly 쿠키 기반 JWT access+refresh 토큰 (`application.yml`의 `cookie.secure`/`cookie.domain` 참고). Redis 는 쓰지 않습니다 — Refresh Token·블랙리스트는 Postgres(`refresh_token`·`token_blacklist`, 해시 저장), 이메일 인증 코드와 `/stats` 캐시는 JVM 메모리(Caffeine)라 재시작하면 비고, 백엔드를 2대 이상으로 늘리면 공유 저장소가 필요합니다. Google/Kakao/Naver OAuth2 로그인은 `domain/auth/oauth`에 직접 구현되어 있습니다 (`build.gradle`의 Spring `oauth2-client` 스타터 의존성은 주석 처리되어 있으며, 각 프로바이더는 수작업으로 구현됨).
 
 ### 이벤트 클러스터링 파이프라인 (가장 복잡한 서브시스템)
 
