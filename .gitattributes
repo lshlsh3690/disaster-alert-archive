@@ -1,2 +1,2 @@
-# 임베딩 지시문은 바이트 그대로 읽어 알림 앞에 붙인다(infra/embedding/README.md). 줄바꿈 변환을 막는다.
+# 임베딩 지시문은 바이트 그대로 읽어 알림 앞에 붙인다. 줄바꿈 변환을 막는다.
 backend/src/main/resources/embedding/instruction.txt -text
