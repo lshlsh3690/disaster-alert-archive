@@ -42,12 +42,12 @@ public class AssignmentReader {
     private static final String EVENT_ID_SQL =
             "SELECT d.event_id FROM disaster_alert d WHERE d.disaster_alert_id = ?";
 
-    // 거리는 DB 의 <=> (코사인 거리)로 계산해 1536차원 벡터를 앱으로 가져오지 않는다.
-    // 어느 한쪽 embedding 이 NULL 이면 <=> 도 NULL 이다. 시군구는 법정동 코드 앞 5자리 일치 여부.
+    // 거리는 DB 의 <=> (코사인 거리)로 계산해 1024차원 벡터를 앱으로 가져오지 않는다.
+    // 어느 한쪽 embedding_qwen3 이 NULL 이면 <=> 도 NULL 이다. 시군구는 법정동 코드 앞 5자리 일치 여부.
     private static final String FACTS_SQL =
             "SELECT a.disaster_type AS type_a, b.disaster_type AS type_b, "
                     + "EXTRACT(EPOCH FROM (b.created_at - a.created_at)) AS gap_seconds, "
-                    + "(a.embedding <=> b.embedding) AS distance, "
+                    + "(a.embedding_qwen3 <=> b.embedding_qwen3) AS distance, "
                     + "EXISTS (SELECT 1 FROM disaster_alert_region ra JOIN disaster_alert_region rb "
                     + "ON LEFT(ra.legal_district_code, 5) = LEFT(rb.legal_district_code, 5) "
                     + "WHERE ra.disaster_alert_id = a.disaster_alert_id "

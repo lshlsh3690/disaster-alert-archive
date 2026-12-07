@@ -108,7 +108,7 @@ class EventClusteringServiceFireLocationTest {
     }
 
     @Test
-    @DisplayName("거리 0.15 이하여도 번지가 다른 화재면 새 이벤트를 만든다")
+    @DisplayName("바로 병합 거리 이내(0.10)여도 번지가 다른 화재면 새 이벤트를 만든다")
     void embeddingMergeBlocked() {
         givenFireEvent("통진읍 옹정리 325-13 인근 화재");
         sameRegion(0.10);

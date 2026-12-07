@@ -81,8 +81,8 @@ class EventClusteringServiceFireLlmFallbackTest {
     }
 
     /**
-     * 거제 폐차장 화재 사례(평가 사본 알림 47189 → 47479) — 같은 시군구 후보 1개가 거리 0.3796 으로 폴백 구간
-     * (임계 0.15 초과, 상한 0.40 이내)에 있고, 그 이벤트의 마지막 알림이 79.7h 전(72h 초과, 후보 검색 윈도우 168h 이내)이다.
+     * 거제 폐차장 화재 사례(평가 사본 알림 47189 → 47479) — 같은 시군구 후보 1개가 거리 0.3796(text-embedding-3-small)으로
+     * 폴백 구간(바로 병합 기본값 0.191 초과, 이 테스트가 둔 상한 0.40 이내)에 있고, 그 이벤트의 마지막 알림이 79.7h 전(72h 초과, 후보 검색 윈도우 168h 이내)이다.
      *
      * <p>예전에는 화재 한정 72h 가드가 이 후보를 비워 LLM 이 한 번도 호출되지 않고 단발 이벤트가 새로 만들어졌다.
      * 이 테스트는 그 가드를 제거한 뒤의 동작(후보가 살아남아 LLM 폴백을 타고 병합됨)을 고정한다.
@@ -105,7 +105,7 @@ class EventClusteringServiceFireLlmFallbackTest {
         ReflectionTestUtils.setField(event, "id", EVENT_ID);
         when(disasterEventRepository.findById(EVENT_ID)).thenReturn(Optional.of(event));
 
-        // 거리 0.3796: 임베딩 병합(<=0.15)은 못 하고 LLM 폴백 구간(0.15 초과 ~ 0.40 이내)에 든다
+        // 거리 0.3796: 임베딩 병합(<=0.191)은 못 하고 LLM 폴백 구간(0.191 초과 ~ 0.40 이내)에 든다
         List<Object[]> rows = new ArrayList<>();
         rows.add(new Object[]{EVENT_ID, 0.3796});
         when(disasterEventRepository.findTopCandidates(anyString(), any(String[].class), any(LocalDateTime.class), any(String[].class)))

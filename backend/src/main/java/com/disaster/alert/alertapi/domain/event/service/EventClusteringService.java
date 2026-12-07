@@ -21,6 +21,10 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.UncheckedIOException;
+import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
@@ -39,10 +43,10 @@ import java.util.stream.Collectors;
  *
  * <p>흐름 (새 알림 1건):
  * <ol>
- *   <li>OpenAI Embedding API → float[1536] 벡터</li>
- *   <li>disaster_alert.embedding UPDATE</li>
+ *   <li>임베딩 서버(llama.cpp, Qwen3-Embedding-0.6B) → float[1024] 벡터</li>
+ *   <li>disaster_alert.embedding_qwen3 UPDATE</li>
  *   <li>후보 이벤트 검색 (7일 윈도우 + 지역 교집합 + 코사인 최소)</li>
- *   <li>최소 거리 &le; (1 - threshold) → 기존 이벤트 머지. 아니면 신규 이벤트.</li>
+ *   <li>최소 거리 &le; merge-max-distance → 기존 이벤트 머지. 아니면 신규 이벤트.</li>
  * </ol>
  */
 @Service
@@ -56,13 +60,20 @@ public class EventClusteringService {
      */
     private static final int NATIONAL_EVENT_WINDOW_HOURS = 72;
 
-    /** 알림 본문 → 벡터(1536차원) 변환. 저장된 임베딩이 없을 때만 OpenAI 를 호출한다. */
+    /**
+     * 알림 본문 앞에 붙이는 임베딩 지시문(파일 바이트를 다듬지 않고 UTF-8 로 읽은 것).
+     * <p>예: 파일 "Instruct: …incident\nQuery: " + 본문 "산불 발생" → 서버 입력 "Instruct: …incident\nQuery: 산불 발생"
+     * <p>과거 알림의 벡터도 같은 파일 + 본문으로 만들었으므로, 한 글자라도 다르면 저장된 벡터와 거리가 어긋난다.
+     */
+    private static final String EMBEDDING_INSTRUCTION = readEmbeddingInstruction();
+
+    /** 알림 본문 → 벡터(1024차원) 변환(llama.cpp). 저장된 임베딩이 없을 때만 부른다. */
     private final EmbeddingModel embeddingModel;
     /** 클러스터링할 알림(유형·본문·지역·분류) 조회. */
     private final DisasterAlertRepository disasterAlertRepository;
     /** 이벤트 저장·병합 갱신과 후보 이벤트 검색(임베딩 거리·유형+시군구·광역 키). */
     private final DisasterEventRepository disasterEventRepository;
-    /** disaster_alert.embedding 컬럼 읽기·쓰기(JPA 엔티티에 매핑하지 않은 pgvector 컬럼). */
+    /** disaster_alert.embedding_qwen3 컬럼 읽기·쓰기(JPA 엔티티에 매핑하지 않은 pgvector 컬럼). */
     private final AlertEmbeddingRepository alertEmbeddingRepository;
     /** 사고성 borderline 후보를 LLM 에 "같은 사건인가" 묻는 폴백 판정. */
     private final EventLLMDecisionService llmDecisionService;
@@ -84,14 +95,14 @@ public class EventClusteringService {
     private int personWindowHours;
 
     /**
-     * 바로 병합하는 코사인 거리 상한. 임베딩 모델 비교 때만 바꾼다.
-     * <p>예: 0.15 → 유사도 0.85 이상이면 병합
+     * 바로 병합하는 코사인 거리 상한. 임베딩 모델과 함께 바꾼다(application.yml 주석).
+     * <p>예: 0.191 → 후보와의 거리가 0.191 이하면 LLM 없이 병합
      */
-    @Value("${clustering.merge-max-distance:0.15}")
-    private double configuredMergeMaxDistance = 0.15;
+    @Value("${clustering.merge-max-distance:0.191}")
+    private double configuredMergeMaxDistance = 0.191;
 
-    /** LLM 폴백 후보 거리 상한(코사인). (mergeMaxDistance, ceil] 구간 후보만 LLM 에 묻는다. */
-    @Value("${clustering.llm-fallback.distance-ceil:0.40}")
+    /** LLM에게 다시 묻는 최대 거리(코사인). (mergeMaxDistance, ceil] 구간 후보만 LLM 에 묻는다. */
+    @Value("${clustering.llm-fallback.distance-ceil:0.361}")
     private double llmFallbackDistanceCeil;
 
     /** LLM 폴백 적용 유형(쉼표 구분) — 특정 장소·시설의 일회성 사고만. 폭염·호우 등 기상특보 제외(과병합 방지). */
@@ -112,7 +123,7 @@ public class EventClusteringService {
     private int crossRegionTopK;
 
     /** 동물 경로 후보 유사도 하한 — 후보 거리 상한은 1 - 이 값. */
-    @Value("${clustering.cross-region.similarity-floor:0.6}")
+    @Value("${clustering.cross-region.similarity-floor:0.801}")
     private double crossRegionSimilarityFloor;
 
     /** 동물 이벤트 알림 수 상한 — 병합 후 이 수를 넘으면 붙이지 않는다(blob 방지). */
@@ -212,15 +223,15 @@ public class EventClusteringService {
     /**
      * 배치 임베딩 생성 + 저장 (클러스터링 X).
      *
-     * <p>백필 시 알림 1건마다 순차 호출하면 43k건에 수 시간 걸림. OpenAI 임베딩 API 는
-     * 한 번에 여러 입력을 받으므로 묶어서 호출 → 호출 수 1/배치크기로 감소.
-     * 임베딩은 알림별 독립이라 배치 가능(클러스터링은 순서 의존이라 별도 단계).
+     * <p>임베딩 서버는 한 요청에 여러 입력을 받으므로 묶어서 호출한다. 임베딩은 알림별 독립이라 배치 가능
+     * (클러스터링은 순서 의존이라 별도 단계). 트랜잭션이 임베딩 호출 동안 열려 있으므로 묶음은 작게 둔다
+     * (EventClusteringBackfillTool 의 EMBED_BATCH_SIZE).
      *
      * @return 저장한 건수
      */
     @Transactional
     public int storeEmbeddings(List<Long> alertIds, List<String> messages) {
-        List<float[]> vectors = embeddingModel.embed(messages);
+        List<float[]> vectors = embed(messages);
         for (int i = 0; i < alertIds.size(); i++) {
             alertEmbeddingRepository.updateEmbedding(alertIds.get(i), toVectorText(vectors.get(i)));
         }
@@ -308,7 +319,7 @@ public class EventClusteringService {
 
         // 4. 지역 한정 유형(산불·산사태·홍수) — 유형+시군구가 곧 사건. 같은 시군구·같은 유형·유형별
         //     윈도우 안이면 임베딩 무관하게 단일 이벤트로 묶는다. 한 산불/호우 episode 가 같은 시군구에서
-        //     며칠 burst 로 쏟아질 때 본문 텍스트가 갈려(코사인<0.85) 임베딩 경로가 한 사건을 수십 개로
+        //     며칠 burst 로 쏟아질 때 본문 텍스트가 갈려(바로 병합 거리 초과) 임베딩 경로가 한 사건을 수십 개로
         //     파편화하던 것을 차단. 태풍(GLOBAL_TYPE)과 같은 철학이되 전국이 아니라 시군구 스코프(blob 방지).
         if (clusterRegionalType(alert)) {
             return;
@@ -322,8 +333,8 @@ public class EventClusteringService {
             return;
         }
 
-        // 6. 임베딩 경로. 6-1) 임베딩 확보 — 이미 저장돼 있으면 재사용(OpenAI 재호출 X), 없으면 생성 후 저장.
-        //    덕분에 재클러스터링(임계값 튜닝)이 공짜+빠름: 비싼 임베딩은 1회만.
+        // 6. 임베딩 경로. 6-1) 임베딩 확보 — 이미 저장돼 있으면 재사용(임베딩 서버 재호출 X), 없으면 생성 후 저장.
+        //    덕분에 재클러스터링(임계값 튜닝)이 빠르다: 알림당 약 1.5초 걸리는 임베딩은 1회만.
         String embeddingText = ensureEmbedding(alert);
 
         // 6-2) 후보 이벤트 검색
@@ -353,8 +364,8 @@ public class EventClusteringService {
         // 6-3) top-3 후보 로깅 (임계값 튜닝 / 디버깅용)
         logCandidates(alert.getId(), candidates);
 
-        // 6-4) 임계값 판정 — 같은 지역 후보 중 코사인 유사도 >= threshold 면 머지
-        double mergeMaxDistance = configuredMergeMaxDistance;   // 기본 0.15 이하(유사도 0.85 이상)면 병합
+        // 6-4) 임계값 판정 — 같은 지역 후보 중 코사인 거리 <= merge-max-distance 면 머지
+        double mergeMaxDistance = configuredMergeMaxDistance;
         // 판정 기록: 조회 결과 그대로(0건이면 빈 목록)와 적용 기준을 남긴다.
         for (Object[] row : candidates) {
             Long eventId = ((Number) row[0]).longValue();
@@ -495,7 +506,7 @@ public class EventClusteringService {
      * <b>무동작이라서가 아니라 실제로 발동하던 가드를 뗀 것이다</b> — 화재의 폴백 후보 윈도우가 후보 검색 쿼리와 같은
      * 168h({@code clustering.candidate-time-window-hours})로 넓어지고, 나머지 13개 사고성 유형과 같아진다.
      * 근거는 평가 사본 실측이다: 이 가드가 화재 알림 78건을 폴백 대상에서 빼고 있었고, 그중에는 발생 알림과 3일 뒤
-     * "완진·상황 종료" 공지가 서로 다른 단발 이벤트로 갈린 건이 있었다(거제 폐차장 화재, 간격 79.7h, 거리 0.3796).
+     * "완진·상황 종료" 공지가 서로 다른 단발 이벤트로 갈린 건이 있었다(거제 폐차장 화재, 간격 79.7h, text-embedding-3-small 거리 0.3796).
      * <b>측정된 대가(2026-11-08 통제 실험, 분류 완비 사본에서 가드 유무만 바꿔 2회 재클러스터링)</b>:
      * 평가 셋에서 과소병합 36.7% → 35.0%, 과병합 5.0% → 7.1%. 쌍 단위로는 고쳐짐 1(거제 폐차장 발생↔완진),
      * 새로 틀림 1(시흥 정왕동 ↔ 광석동, 156h 간격의 별개 화재). 전체 말뭉치에서 이 변경이 새로 연 병합은
@@ -558,13 +569,14 @@ public class EventClusteringService {
 
     /**
      * 알림 임베딩을 pgvector 텍스트로 돌려준다 — 저장된 게 있으면 재사용하고, 없을 때만 생성·저장한다.
-     * 재클러스터링(임계값 튜닝)에서 비싼 OpenAI 임베딩 호출을 알림당 1회로 묶으려는 것이다.
-     * 임베딩 경로와 동물 경로가 같이 쓴다.
+     * 재클러스터링(임계값 튜닝)에서 임베딩 호출을 알림당 1회로 묶으려는 것이다.
+     * 임베딩 경로와 동물 경로가 같이 쓴다. 임베딩 서버가 실패하면 예외가 clusterNewAlert 의 try/catch 까지 올라가
+     * 이 알림은 미배정·임베딩 없음으로 남는다(00:30 구조 검사가 센다).
      */
     private String ensureEmbedding(DisasterAlert alert) {
         String embeddingText = alertEmbeddingRepository.findEmbeddingText(alert.getId());
         if (embeddingText == null) {
-            float[] embedding = embeddingModel.embed(alert.getMessage());
+            float[] embedding = embed(List.of(alert.getMessage())).get(0);
             embeddingText = toVectorText(embedding);
             alertEmbeddingRepository.updateEmbedding(alert.getId(), embeddingText);
         }
@@ -584,13 +596,36 @@ public class EventClusteringService {
         // 실패하고 원인이 가려진다 — DB 오류는 다른 경로처럼 그대로 올린다
         float[] embedding;
         try {
-            embedding = embeddingModel.embed(alert.getMessage());
+            embedding = embed(List.of(alert.getMessage())).get(0);
         } catch (RuntimeException e) {
             log.warn("규칙 병합 경로(지역 한정·전국 행사) 임베딩 생성 실패 — 병합은 계속한다: alertId={} reason={}",
                     alert.getId(), e.toString());
             return;
         }
         alertEmbeddingRepository.updateEmbedding(alert.getId(), toVectorText(embedding));
+    }
+
+    /**
+     * 알림 본문마다 지시문을 앞에 붙여 임베딩 서버에 보낸다(임베딩 호출은 모두 이 메서드를 거친다).
+     * <p>예: ["산불 발생", "도로 통제"] → 서버 입력 [지시문 + "산불 발생", 지시문 + "도로 통제"], 벡터 2개(1024차원)
+     */
+    private List<float[]> embed(List<String> messages) {
+        return embeddingModel.embed(messages.stream().map(message -> EMBEDDING_INSTRUCTION + message).toList());
+    }
+
+    /**
+     * 클래스패스의 embedding/instruction.txt 를 공백·줄바꿈을 다듬지 않고 UTF-8 로 읽는다.
+     * <p>예: 103바이트 파일(끝이 "Query: ") → 같은 103자 문자열
+     */
+    private static String readEmbeddingInstruction() {
+        try (InputStream in = EventClusteringService.class.getResourceAsStream("/embedding/instruction.txt")) {
+            if (in == null) {
+                throw new IllegalStateException("클래스패스에 embedding/instruction.txt 가 없다");
+            }
+            return new String(in.readAllBytes(), StandardCharsets.UTF_8);
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
     }
 
     /**
@@ -649,7 +684,7 @@ public class EventClusteringService {
     /**
      * 동물 후보 이벤트 조회 — 토착종(멧돼지·들개·뱀)은 시군구 인접, 이동종(늑대·사슴·곰·소)은 시도 인접.
      * 토착종을 시도로 넓히면 인접 시도를 타고 전국이 한 사건으로 묶이는 과병합이 나서 단위를 나눈다.
-     * 거리 상한은 1 - similarity-floor(0.6 -> 0.4), 자기 이벤트는 아직 없으므로 selfEventId=-1(제외 없음).
+     * 거리 상한은 1 - similarity-floor, 자기 이벤트는 아직 없으므로 selfEventId=-1(제외 없음).
      */
     private List<Object[]> findAnimalCandidates(DisasterAlert alert, String species, String embeddingText,
                                                 String[] unitCodes) {
@@ -789,7 +824,7 @@ public class EventClusteringService {
      * 같은 유형·유형별 윈도우 안의 기존 이벤트에 머지(없으면 신규). 지역·유형은 보되 임베딩·LLM 은 안 본다.
      *
      * <p>이 유형들은 한 사건(산불/호우 episode)이 같은 시군구에서 며칠 burst 로 쏟아지며 본문 텍스트가
-     * 갈려(코사인&lt;0.85) local 임베딩 경로가 한 사건을 수십 개로 파편화했다(예: 산청 산불 16조각). 유형
+     * 갈려(바로 병합 거리 초과) local 임베딩 경로가 한 사건을 수십 개로 파편화했다(예: 산청 산불 16조각). 유형
      * 자체를 키로 삼아 막는다 — 인물 IDENTITY·태풍 GLOBAL_TYPE 과 같은 철학이되, 태풍이 지역을 버리는
      * 것과 달리 <b>시군구 스코프</b>라 전국 blob 이 안 생긴다. episode 간 갭이 윈도우보다 커서(실측: 산불
      * 재발화 7~30일, 호우성 같은 날 burst 후 9~25일) 서로 다른 episode 는 자연 분리된다.
@@ -1139,7 +1174,7 @@ public class EventClusteringService {
     /**
      * 지역 코드들의 distinct 시군구 prefix(앞 5자) — local 후보 지역 hard 필터를 읍면동이 아닌 시군구 단위로 맞춤.
      * 같은 사건이라도 한 알림은 군레벨(4886000000), 다른 알림은 읍면동(4886036000)으로 태깅돼 full code 정확
-     * 일치로는 교집합이 0이 되던 과소병합(산청 산불 등)을 차단. 임베딩≥0.85 + 시간 윈도우는 그대로라 같은
+     * 일치로는 교집합이 0이 되던 과소병합(산청 산불 등)을 차단. 임베딩 거리 기준 + 시간 윈도우는 그대로라 같은
      * 시군구·유사본문·근접시각만 묶인다.
      */
     private String[] sigunguPrefixes(String[] regionCodes) {
