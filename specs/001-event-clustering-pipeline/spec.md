@@ -29,7 +29,7 @@
 
 ### 사용자 스토리 1 - 동일 시군구 내 유사 알림의 임베딩 기반 자동 병합 (우선순위: P1)
 
-새 재난문자가 수집되면 OpenAI 임베딩(`text-embedding-3-small`, 1536차원)을 생성하고, 같은 시군구(법정동 코드 앞 5자리)에서 발송된 최근 7일 이내 이벤트들과 코사인 유사도를 비교한다. 가장 유사한 후보가 임계값(0.85) 이상이면 그 이벤트에 새 알림을 합류시키고, 아니면 새 이벤트를 만든다. 이는 전체 파이프라인의 기본 경로(default path)로, 인물/전국유형/지역 한정 유형/광역 등 다른 모든 특수 경로가 먼저 걸러지지 않은 알림이 최종적으로 도달하는 지점이다.
+새 재난문자가 수집되면 임베딩(llama.cpp 의 Qwen3-Embedding-0.6B, 1024차원, 본문 앞에 지시문을 붙임)을 생성하고, 같은 시군구(법정동 코드 앞 5자리)에서 발송된 최근 7일 이내 이벤트들과 코사인 거리를 비교한다. 가장 가까운 후보의 거리가 `merge-max-distance`(0.191) 이하이면 그 이벤트에 새 알림을 합류시키고, 아니면 새 이벤트를 만든다. 이는 전체 파이프라인의 기본 경로(default path)로, 인물/전국유형/지역 한정 유형/광역 등 다른 모든 특수 경로가 먼저 걸러지지 않은 알림이 최종적으로 도달하는 지점이다.
 
 **우선순위 이유**: 다른 모든 분기(인물, 전국유형, 지역 한정 유형, 브로드캐스트)는 이 임베딩 경로가 만들어내던 오류(과소병합/과병합)를 실측 데이터로 발견하고 보완하기 위해 파생된 특수 경로다. 이 경로가 없으면 나머지 로직도 존재 이유가 없다.
 
@@ -37,15 +37,15 @@
 
 **인수 시나리오**:
 
-1. **Given** 같은 시군구에 지난 7일 이내 발생한 미브로드캐스트/미안내성 이벤트가 존재하고 그 대표 알림과의 코사인 거리가 0.15 이하(유사도 0.85 이상)인 신규 알림이 수집되면, **When** `EventClusteringService.clusterNewAlert`가 호출되면, **Then** 기존 이벤트에 `MergeMethod.EMBEDDING`으로 합류하고 `event_alert_mapping`에 유사도 값이 기록된다 (`EventClusteringService.java:237-245`).
-2. **Given** 같은 시군구 후보가 없거나 모든 후보의 코사인 거리가 0.15를 초과하고 LLM 폴백도 매칭에 실패하면, **When** `clusterNewAlert`가 호출되면, **Then** 새 `DisasterEvent`가 `MergeMethod.SEED`로 생성된다 (`EventClusteringService.java:255`, `594-609`).
+1. **Given** 같은 시군구에 지난 7일 이내 발생한 미브로드캐스트/미안내성 이벤트가 존재하고 그 대표 알림과의 코사인 거리가 0.191(`merge-max-distance`) 이하인 신규 알림이 수집되면, **When** `EventClusteringService.clusterNewAlert`가 호출되면, **Then** 기존 이벤트에 `MergeMethod.EMBEDDING`으로 합류하고 `event_alert_mapping`에 유사도 값이 기록된다 (`EventClusteringService.java:237-245`).
+2. **Given** 같은 시군구 후보가 없거나 모든 후보의 코사인 거리가 0.191(`merge-max-distance`)을 초과하고 LLM 폴백도 매칭에 실패하면, **When** `clusterNewAlert`가 호출되면, **Then** 새 `DisasterEvent`가 `MergeMethod.SEED`로 생성된다 (`EventClusteringService.java:255`, `594-609`).
 3. **Given** 알림에 법정동 지역 코드가 하나도 없으면, **When** `doCluster`가 호출되면, **Then** 후보 검색 없이 즉시 신규 이벤트로 생성한다 (`EventClusteringService.java:212-218`).
 
 ---
 
 ### 사용자 스토리 2 - 지역 한정 유형(산불·산사태·홍수)의 유형+시군구 기반 병합 (우선순위: P2)
 
-산불·산사태·홍수처럼 "유형과 시군구 조합 자체가 곧 하나의 사건"인 이산적 재난은, 같은 시군구·같은 유형·유형별 시간 윈도우 안이면 본문 임베딩을 전혀 보지 않고 하나의 이벤트로 묶는다. 실데이터 검증에서 한 산불 사건이 며칠에 걸쳐 burst로 발송되며 본문 텍스트가 달라져(코사인 유사도 0.85 미만) 임베딩 경로가 같은 사건을 최대 16개 조각으로 파편화한 문제(산청 산불 사례)를 차단하기 위한 경로다.
+산불·산사태·홍수처럼 "유형과 시군구 조합 자체가 곧 하나의 사건"인 이산적 재난은, 같은 시군구·같은 유형·유형별 시간 윈도우 안이면 본문 임베딩을 전혀 보지 않고 하나의 이벤트로 묶는다. 실데이터 검증에서 한 산불 사건이 며칠에 걸쳐 burst로 발송되며 본문 텍스트가 달라져(당시 text-embedding-3-small 유사도 0.85 미만) 임베딩 경로가 같은 사건을 최대 16개 조각으로 파편화한 문제(산청 산불 사례)를 차단하기 위한 경로다.
 
 **우선순위 이유**: 임베딩 경로 다음으로 실제 트래픽의 상당 비중(산불류)에 적용되며, 튜닝 이력(주석)에 근거가 가장 상세히 남아 있는 핵심 보정 로직이다.
 
@@ -117,12 +117,12 @@
 **인수 시나리오**:
 
 1. **Given** `disaster_type='기타'`이고 `AnimalIdentity.species(message)`로 종이 식별되며 지역 코드를 종 단위(토착종 앞 5자, 이동종 앞 2자)로 자를 수 있으면, **When** `clusterNewAlert`가 호출되면, **Then** `clusterAnimal`이 처리하고 판정 기록 경로는 `ANIMAL`이다. 종 미식별이거나 지역이 없으면 기존 경로(임베딩, 지역 없음이면 `NO_REGION`)로 넘어간다 (`EventClusteringService.clusterAnimal`).
-2. **Given** 같은 종 알림이 든 이벤트 중 새 알림 직전 336시간(`clustering.cross-region.candidate-window-hours`) 안에 있고, 이벤트 footprint 가 새 알림 지역과 같거나 인접한(토착종 시군구·이동종 시도) 이벤트를 유사도 0.6(`similarity-floor`) 이상 상위 5개(`top-k`)로 찾았을 때, **When** 후보가 1건 이상이면, **Then** 항상 `EventLLMDecisionService.pickSameIncident`를 호출해 고른 이벤트에 `MergeMethod.LLM`으로 병합한다. 단 병합 후 알림이 30건(`span-cap-alerts`)을 넘거나 그 이벤트의 시도 수가 10개(`span-cap-sido`) 이상이면 새 이벤트를 만든다 (`clusterAnimal`, `findAnimalCandidates`, `exceedsAnimalSpanCap`).
+2. **Given** 같은 종 알림이 든 이벤트 중 새 알림 직전 336시간(`clustering.cross-region.candidate-window-hours`) 안에 있고, 이벤트 footprint 가 새 알림 지역과 같거나 인접한(토착종 시군구·이동종 시도) 이벤트를 유사도 0.801(`similarity-floor`, 거리 0.199) 이상 상위 5개(`top-k`)로 찾았을 때, **When** 후보가 1건 이상이면, **Then** 항상 `EventLLMDecisionService.pickSameIncident`를 호출해 고른 이벤트에 `MergeMethod.LLM`으로 병합한다. 단 병합 후 알림이 30건(`span-cap-alerts`)을 넘거나 그 이벤트의 시도 수가 10개(`span-cap-sido`) 이상이면 새 이벤트를 만든다 (`clusterAnimal`, `findAnimalCandidates`, `exceedsAnimalSpanCap`).
 3. **Given** 후보가 0건이면, **When** `clusterAnimal`이 처리하면, **Then** LLM 을 부르지 않고 새 이벤트를 만든다.
 
 ### 사용자 스토리 7 - 사고성 사건의 LLM borderline 폴백 병합 (우선순위: P7)
 
-같은 시군구 안에서 발생했지만 여러 기관이 서로 다른 측면(도로 통제/열차 운행 중지/복구 안내)으로 알림을 보내 본문 임베딩 유사도가 임계(0.85) 미만으로 떨어지는 사고("서소문 고가 붕괴" 유형)를, 사고성 유형 화이트리스트("기타,화재,산불,붕괴,교통사고,교통통제,교통,환경오염사고,정전,통신,테러,지진,지진해일,수도") + 코사인 거리 (0.15, 0.40] 구간 후보에 한해 LLM으로 동일 사건 여부를 판정한다. 폭염·호우 등 기상특보 반복 발령은 화이트리스트에서 제외해 과병합을 막는다.
+같은 시군구 안에서 발생했지만 여러 기관이 서로 다른 측면(도로 통제/열차 운행 중지/복구 안내)으로 알림을 보내 본문 임베딩 거리가 바로 병합 기준(0.191)을 넘는 사고("서소문 고가 붕괴" 유형)를, 사고성 유형 화이트리스트("기타,화재,산불,붕괴,교통사고,교통통제,교통,환경오염사고,정전,통신,테러,지진,지진해일,수도") + 코사인 거리 (0.191, 0.361] 구간 후보에 한해 LLM으로 동일 사건 여부를 판정한다. 폭염·호우 등 기상특보 반복 발령은 화이트리스트에서 제외해 과병합을 막는다.
 
 **우선순위 이유**: 로컬 임베딩 경로의 미세 보정 장치로, 적용 범위가 좁게 게이트돼 있어(유형 화이트리스트 + 거리 구간 + 동물 제외) 발동 빈도는 낮다.
 
@@ -130,7 +130,7 @@
 
 **인수 시나리오**:
 
-1. **Given** 알림 유형이 사고성 화이트리스트에 속하며 동물 키워드(`탈출|출몰|멧돼지|들개|늑대`)에 매칭되지 않으면, **When** `tryLlmFallback`이 호출되면, **Then** 코사인 거리가 (0.15, 0.40](`llm-fallback.distance-ceil`) 구간인 같은 지역 후보만 LLM 질의 대상이 된다 (`EventClusteringService.java:254-270`).
+1. **Given** 알림 유형이 사고성 화이트리스트에 속하며 동물 키워드(`탈출|출몰|멧돼지|들개|늑대`)에 매칭되지 않으면, **When** `tryLlmFallback`이 호출되면, **Then** 코사인 거리가 (0.191, 0.361](`llm-fallback.distance-ceil`, LLM에게 다시 묻는 최대 거리) 구간인 같은 지역 후보만 LLM 질의 대상이 된다 (`EventClusteringService.java:254-270`).
 2. **Given** borderline 후보 이벤트의 대표(seed) 유형도 사고성 화이트리스트에 속해야만, **When** LLM 후보 목록을 구성하면, **Then** 그 후보가 LLM 프롬프트에 포함된다 — 화이트리스트 알림이 기상특보 이벤트에 흡수되는 과병합을 차단 (`EventClusteringService.java:285-303`).
 3. **Given** LLM이 특정 후보를 "동일 사건"으로 지목하면, **When** `pickSameGeneralIncident`가 응답을 파싱하면, **Then** `MergeMethod.LLM_FALLBACK`으로 병합한다. LLM 호출 실패·응답이 "NONE"·응답 번호가 후보 범위를 벗어나면 모두 보수적으로 null 처리해 신규 이벤트로 진행한다 (`EventClusteringService.java:305-314`, `EventLLMDecisionService.java:115-140`).
 
@@ -161,8 +161,8 @@
 
 **인수 시나리오**:
 
-1. **Given** `SPRING_PROFILES_ACTIVE=backfill`이고 `--backfill.embed-only=true`이면, **When** 애플리케이션이 기동되면, **Then** `embedding IS NULL`인 알림을 200건(`EMBED_BATCH_SIZE`)씩 묶어 OpenAI 임베딩 API를 배치 호출하고 클러스터링은 수행하지 않는다 (`EventClusteringBackfillTool.java:57`, `67-68`, `129-160`).
-2. **Given** `--backfill.recluster=true`이면, **When** 애플리케이션이 기동되면, **Then** `embedding IS NOT NULL`인 알림 전체를 `created_at ASC` 순으로 `clusterNewAlert`에 재통과시킨다(OpenAI 미호출) — 호출 전 `event_alert_mapping`/`disaster_events`를 비워야 함을 로그로 경고한다 (`EventClusteringBackfillTool.java:76-83`, `205-211`).
+1. **Given** `SPRING_PROFILES_ACTIVE=backfill`이고 `--backfill.embed-only=true`이면, **When** 애플리케이션이 기동되면, **Then** `embedding_qwen3 IS NULL`인 알림을 8건(`EMBED_BATCH_SIZE`)씩 묶어 임베딩 서버(llama.cpp)를 배치 호출하고 클러스터링은 수행하지 않는다 (`EventClusteringBackfillTool.java:57`, `67-68`, `129-160`).
+2. **Given** `--backfill.recluster=true`이면, **When** 애플리케이션이 기동되면, **Then** `embedding_qwen3 IS NOT NULL`인 알림 전체를 `created_at ASC` 순으로 `clusterNewAlert`에 재통과시킨다(임베딩 미호출) — 호출 전 `event_alert_mapping`/`disaster_events`를 비워야 함을 로그로 경고한다 (`EventClusteringBackfillTool.java:76-83`, `205-211`).
 3. (2026-10-27 삭제) `--backfill.cross-region` 모드는 동물 경로가 `clusterNewAlert` 안으로 옮겨지며 없어졌다. recluster 가 동물 알림도 함께 처리한다.
 
 ---
@@ -172,7 +172,7 @@
 - **클러스터링은 끌 수 없다**: 2026-10-10 에 `clustering.enabled`·`llm-fallback.enabled`·`cross-region.enabled` 와 대응 환경변수를 삭제했다. `clusterNewAlert` 는 알림이 존재하고 본문이 비어있지 않으면 항상 실행된다(동물 경로 포함). 클러스터링이 꺼지면 이벤트가 생기지 않아 위험도(`AlertClusteredEvent` 구독)에도 새 알림이 반영되지 않았기 때문이다.
 - **알림 본문이 비어 있음**: `alert.getMessage()`가 null/blank면 경고 로그만 남기고 skip한다 (`EventClusteringService.java:149-152`).
 - **알림 조회 실패**(존재하지 않는 alertId): 경고 로그 후 조용히 반환한다 (`EventClusteringService.java:143-147`).
-- **클러스터링 처리 중 예외 발생**(OpenAI 임베딩 API 실패 등): 개별 알림 단위에서 예외를 잡아 로그만 남기고 스케줄러 사이클 전체를 막지 않는다. 예외를 재던지지 않으므로 실패한 알림은 다음 수집 사이클이나 백필 도구로만 복구된다 (`EventClusteringService.java:154-159`).
+- **클러스터링 처리 중 예외 발생**(임베딩 서버 실패 등 — 입력이 4096토큰을 넘으면 llama.cpp 가 400 을 돌려주고 재시도하지 않는다): 개별 알림 단위에서 예외를 잡아 로그만 남기고 스케줄러 사이클 전체를 막지 않는다. 예외를 재던지지 않으므로 실패한 알림은 다음 수집 사이클이나 백필 도구로만 복구된다 (`EventClusteringService.java:154-159`).
 - **동물 경로 LLM 호출 실패**: `ChatModel.call`이 예외를 던지면 경고 로그 후 null(매칭 없음)로 처리 — 병합하지 않고 새 이벤트를 만든다 (`EventLLMDecisionService.java:115-122`).
 - **LLM 응답이 모호하거나 범위를 벗어남**("NONE" 포함, 숫자 없음, 후보 범위 밖 숫자): 모두 보수적으로 null 처리한다 (`EventLLMDecisionService.java:126-138`).
 - **동물 종을 식별할 수 없음**(`AnimalIdentity.species`가 null): 동물 경로를 타지 않고 임베딩 경로로 간다(보수적) — LLM 폴백에서는 `animal-keywords` 로 계속 제외된다.
@@ -193,9 +193,9 @@
 
 **임베딩 기반 로컬 클러스터링**
 
-- **FR-005**: 시스템은 알림 임베딩이 이미 저장돼 있으면 재사용하고, 없을 때만 OpenAI Embedding API(`text-embedding-3-small`, 1536차원)를 호출해야 한다(MUST) — 재클러스터링(임계값 튜닝) 시 임베딩 비용이 재발생하지 않도록 함 (`EventClusteringService.java:202-209`; `application.yml:111-114`).
+- **FR-005**: 시스템은 알림 임베딩이 이미 저장돼 있으면 재사용하고, 없을 때만 임베딩 서버(llama.cpp, Qwen3-Embedding-0.6B, 1024차원)를 호출해야 한다(MUST) — 재클러스터링(임계값 튜닝) 시 임베딩을 다시 만들지 않도록 함. 본문 앞에는 `embedding/instruction.txt` 지시문을 다듬지 않은 바이트 그대로 붙여 보내야 한다(MUST) — 저장된 벡터를 만든 채우기 스크립트와 입력이 같아야 거리가 맞는다 (`EventClusteringService.java:202-209`; `application.yml:111-114`).
 - **FR-006**: 시스템은 새 알림의 후보 이벤트를, 같은 시군구(법정동 코드 앞 5자리) 교집합을 갖고 `last_alert_at`이 `clustering.candidate-time-window-hours`(기본 168시간/7일) 이내이며 `is_broadcast=false`·`is_advisory=false`인 이벤트로 한정해 코사인 거리 오름차순 상위 3개까지 조회해야 한다(MUST). 이 `is_broadcast=false` 조건은 병합 후에도 계속 유지되는 영구 제외 규칙이다(FR-011 참고) (`EventClusteringService.java:69-70`, `228-232`; `DisasterEventRepository.java:132-155`).
-- **FR-007**: 시스템은 후보 중 코사인 거리가 `1.0 - clustering.similarity-threshold`(기본 `0.85` → 거리 `0.15`) 이하인 최우선 후보가 있으면 그 이벤트에 `MergeMethod.EMBEDDING`으로 병합해야 한다(MUST). 없으면 LLM 폴백을 시도한 뒤에도 실패하면 신규 이벤트를 생성해야 한다(MUST) (`EventClusteringService.java:66-67`, `238-255`).
+- **FR-007**: 시스템은 후보 중 코사인 거리가 `clustering.merge-max-distance`(기본 `0.191`) 이하인 최우선 후보가 있으면 그 이벤트에 `MergeMethod.EMBEDDING`으로 병합해야 한다(MUST). 없으면 LLM 폴백을 시도한 뒤에도 실패하면 신규 이벤트를 생성해야 한다(MUST) (`EventClusteringService.java:66-67`, `238-255`).
 - **FR-008**: 시스템은 알림에 유효한 법정동 지역 코드가 하나도 없으면 후보 검색 없이 즉시 신규 이벤트를 생성해야 한다(MUST) (`EventClusteringService.java:212-218`, `755-764`).
 
 **광역 브로드캐스트**
@@ -227,13 +227,13 @@
 - **FR-020**: 시스템은 `disaster_type='기타'`이고 `AnimalIdentity.species(message)`로 종이 식별될 때만 동물 경로로 처리해야 한다(MUST). 실종 인물은 앞 단계(`clusterPerson`)가 먼저 가져간다. 사전에 없는 종은 동물 경로로 처리하지 않아야 한다(MUST NOT) (`EventClusteringService.clusterAnimal`; `AnimalIdentity.java`).
 - **FR-021**: (2026-10-27 삭제) 옛 사후 패스의 "이미 2개 이상 시도에 걸친 이벤트는 재처리 skip" 가드는 이벤트끼리 사후 병합할 때의 재처리 방지용이라, 알림 단위로 판정 순간에 붙이는 동물 경로에는 없다.
 - **FR-022**: 시스템은 토착종(멧돼지·들개·뱀)은 시군구(코드 앞 5자), 그 외 이동종(늑대·사슴·곰·소)은 시도(코드 앞 2자) 단위로, 후보 이벤트 footprint 가 새 알림 지역과 같거나 `region_adjacency` 1-hop 으로 인접한지를 게이트로 써야 한다(MUST) — 다단계(BFS) 전이 확장은 하지 않는다. 종 단위로 자른 코드가 비면 동물 경로를 건너뛴다 (`clusterAnimal`, `findAnimalCandidates`; `DisasterEventRepository.findCrossRegionCandidatesSido/Sigungu`).
-- **FR-023**: 시스템은 동물 후보를, 새 알림의 `[created_at - candidate-window-hours, created_at]`(기본 직전 336시간, 상한 포함) 윈도우와 코사인 거리 `1.0 - similarity-floor`(기본 0.6 → 0.4) 이하로 제한하고, 같은 종의 알림을 가진 이벤트만(종 하드 게이트) 상위 `top-k`(기본 5)건 조회해야 한다(MUST).
+- **FR-023**: 시스템은 동물 후보를, 새 알림의 `[created_at - candidate-window-hours, created_at]`(기본 직전 336시간, 상한 포함) 윈도우와 코사인 거리 `1.0 - similarity-floor`(기본 0.801 → 0.199) 이하로 제한하고, 같은 종의 알림을 가진 이벤트만(종 하드 게이트) 상위 `top-k`(기본 5)건 조회해야 한다(MUST).
 - **FR-024**: 시스템은 후보가 있으면 항상 `EventLLMDecisionService.pickSameIncident`로 판정하고, 고른 이벤트의 알림 수 + 1 이 `span-cap-alerts`(기본 30)를 넘거나 그 이벤트의 시도 수가 `span-cap-sido`(기본 10) 이상이 아니면 `MergeMethod.LLM`으로 병합해야 한다(MUST). 그 밖(후보 0건·LLM 미선택·상한)은 새 이벤트를 만든다 (`clusterAnimal`, `exceedsAnimalSpanCap`).
 
 **사고성 사건 LLM 폴백**
 
 - **FR-025**: 시스템은 알림 유형이 `llm-fallback.accident-types`(기본 `"기타,화재,산불,붕괴,교통사고,교통통제,교통,환경오염사고,정전,통신,테러,지진,지진해일,수도"`)에 속하며 동물 키워드(`탈출|출몰|멧돼지|들개|늑대`)에 매칭되지 않을 때만 LLM 폴백을 시도해야 한다(MUST) (`EventClusteringService.java:84-85`, `254-257`).
-- **FR-026**: 시스템은 코사인 거리가 `(mergeMaxDistance, llm-fallback.distance-ceil]`(기본 `(0.15, 0.40]`) 구간인 같은 지역 후보만 LLM 질의 대상으로 삼아야 한다(MUST). 후보 이벤트의 대표(seed) 유형도 사고성 화이트리스트에 속해야 한다(MUST) (`EventClusteringService.java:88-90`, `272-303`). 화재에만 걸던 "후보 이벤트의 마지막 알림이 72시간 넘게 이전이면 제외" 가드는 2026-11-07 제거했다 — `allowsAccidentMerge` 는 후보의 사고성 유형만 확인한다. 제거 경위와 대가(과소병합·과병합 맞바꿈)는 `specs/006-clustering-evaluation/research.md` 3절. 인접 병합 경로의 첫 알림 72시간 조건(`withinAdjacentEventAge`)은 별개로 유지된다.
+- **FR-026**: 시스템은 코사인 거리가 `(mergeMaxDistance, llm-fallback.distance-ceil]`(기본 `(0.191, 0.361]`) 구간인 같은 지역 후보만 LLM 질의 대상으로 삼아야 한다(MUST). 후보 이벤트의 대표(seed) 유형도 사고성 화이트리스트에 속해야 한다(MUST) (`EventClusteringService.java:88-90`, `272-303`). 화재에만 걸던 "후보 이벤트의 마지막 알림이 72시간 넘게 이전이면 제외" 가드는 2026-11-07 제거했다 — `allowsAccidentMerge` 는 후보의 사고성 유형만 확인한다. 제거 경위와 대가(과소병합·과병합 맞바꿈)는 `specs/006-clustering-evaluation/research.md` 3절. 인접 병합 경로의 첫 알림 72시간 조건(`withinAdjacentEventAge`)은 별개로 유지된다.
 - **FR-027**: 시스템은 LLM이 후보를 "동일 사건"으로 지목하면 `MergeMethod.LLM_FALLBACK`으로 병합해야 한다(MUST). LLM 호출 실패, 응답에 "NONE" 포함, 응답에서 숫자를 못 찾음, 또는 응답 번호가 후보 범위를 벗어나면 모두 매칭 없음(null)으로 처리해 병합하지 않아야 한다(MUST) — 모호할 때는 병합하지 않는 보수적 정책 (`EventClusteringService.java:305-313`; `EventLLMDecisionService.java:115-140`).
 
 **쿨다운 / 진행 중 상태**
@@ -253,15 +253,15 @@
 **백필/재클러스터링 도구**
 
 - **FR-034**: 시스템은 Spring Profile `backfill`이 활성화됐을 때만 `EventClusteringBackfillTool` 빈을 등록해야 한다(MUST) — 일반 dev/운영 부팅에서는 실행되지 않는다 (`EventClusteringBackfillTool.java:46-47`).
-- **FR-035**: 시스템은 `--backfill.embed-only=true`일 때 임베딩이 없는 알림만 200건(`EMBED_BATCH_SIZE`) 단위 배치로 OpenAI 임베딩 API를 호출해 저장하고 클러스터링은 수행하지 않아야 한다(MUST) (`EventClusteringBackfillTool.java:57-58`, `129-160`).
-- **FR-036**: 시스템은 `--backfill.recluster=true`일 때 이미 임베딩된 알림 전체를 `created_at ASC` 순으로 재처리해야 한다(MUST). 임베딩 재사용 규칙은 FR-005와 동일하다 — 즉 OpenAI 임베딩 API를 재호출하지 않는다(MUST) (`EventClusteringBackfillTool.java:119-122`, `198-211`).
+- **FR-035**: 시스템은 `--backfill.embed-only=true`일 때 임베딩이 없는 알림만 8건(`EMBED_BATCH_SIZE`) 단위 배치로 임베딩 서버(llama.cpp)를 호출해 저장하고 클러스터링은 수행하지 않아야 한다(MUST) (`EventClusteringBackfillTool.java:57-58`, `129-160`).
+- **FR-036**: 시스템은 `--backfill.recluster=true`일 때 이미 임베딩된 알림 전체를 `created_at ASC` 순으로 재처리해야 한다(MUST). 임베딩 재사용 규칙은 FR-005와 동일하다 — 즉 임베딩 서버를 재호출하지 않는다(MUST) (`EventClusteringBackfillTool.java:119-122`, `198-211`).
 - **FR-037**: 시스템은 백필 도구가 알림 1건 처리 중 예외가 발생해도 나머지 알림 처리를 계속해야 한다(MUST) — 개별 실패를 errors 카운터로만 집계 (`EventClusteringBackfillTool.java:88-101`).
 
 ### 주요 엔티티 *(데이터가 관련된 경우 포함)*
 
 - **DisasterEvent** (`disaster_events` 테이블): 시간 흐름에 따라 N개 재난문자가 누적된 사건 단위. `primaryDisasterType`/`primaryRegionCode`/`primaryRegionName`은 첫 알림 기준 캐시, `eventTitle`은 자동 생성. `cooldownHours`는 생성 시 1회 산정 후 불변, `active`는 저장하지 않고 파생 계산. `broadcast`/`advisory` 플래그로 로컬 사건 버킷과 영구히 분리 (`DisasterEvent.java`).
 - **EventAlertMapping** (`event_alert_mapping` 테이블): 하나의 `DisasterEvent`에 어떤 `DisasterAlert`가 몇 번째(`sequence_no`)로, 어떤 방식(`merge_method`)으로, 어떤 유사도(`similarity`, nullable)로 합류했는지 기록. LLM 병합의 유일한 재구성 근거 (`EventAlertMapping.java`, `MergeMethod.java`).
-- **DisasterAlert** (외부 도메인, `disaster_alert` 테이블): 원본 재난문자. `embedding`(pgvector, 1536차원), `disasterType`, `message`, `disasterAlertRegions`(발송 대상 법정동 코드 목록)를 클러스터링이 소비.
+- **DisasterAlert** (외부 도메인, `disaster_alert` 테이블): 원본 재난문자. `embedding_qwen3`(pgvector, 1024차원. 옛 `embedding` 1536차원은 되돌리기용으로만 남음), `disasterType`, `message`, `disasterAlertRegions`(발송 대상 법정동 코드 목록)를 클러스터링이 소비.
 - **MergeMethod** (enum): 알림이 이벤트에 합류한 방식 표식 — `SEED`(첫 알림)/`EMBEDDING`(코사인 유사도)/`BROADCAST`(광역)/`IDENTITY`(인물 신원)/`LLM`(cross-region 판정)/`LLM_FALLBACK`(사고성 borderline)/`GLOBAL_TYPE`(태풍 등 전국유형)/`REGIONAL_TYPE`(산불 등 지역 한정 유형)/`ADVISORY`(안내성 롤링).
 - **DisasterCooldown** (정적 규칙 테이블, 엔티티 아님): 재난 유형 문자열 → cooldown 시간(hour)의 고정 매핑. `DisasterEvent.cooldownHours` 산정에만 쓰이는 순수 룩업 로직 (`DisasterCooldown.java`).
 
@@ -272,7 +272,7 @@
 ### 측정 가능한 결과
 
 - **운영 지표 미수집**: 이 파이프라인에 대한 정량적 운영 지표(병합 정확도, 파편화율, false-merge율 등)를 수집·집계하는 코드나 대시보드는 코드베이스 내에 존재하지 않는다. 소스에 남은 근거는 개발 과정에서 수동으로 확인한 실측 사례(예: "산청 산불 16조각", "산불 6,639건 중 안내 ~5,658/사건 ~981", "동명이인 임베딩 0.897 > 동일인 0.834")에 대한 코드 주석뿐이며, 이는 튜닝 근거 기록이지 지속적으로 수집되는 운영 지표가 아니다. 따라서 SC-001 이하는 **수치 목표를 임의로 만들지 않고, 코드가 실제로 보장하는 정성적 동작 기준**으로 기술한다.
-- **SC-001 (정성)**: 같은 시군구·7일 이내·코사인 유사도 0.85 이상인 재난문자는 하나의 이벤트로 병합되도록 코드 경로상 작성되어 있음(자동화 검증 없음) — `backend/src/test/.../domain/event/` 디렉터리가 존재하지 않아(plan.md 헌법 검사 III 참고) 이 동작은 코드 리딩으로만 확인했으며, 운영 성공률 측정치도 없다.
+- **SC-001 (정성)**: 같은 시군구·7일 이내·코사인 거리 0.191(`merge-max-distance`) 이하인 재난문자는 하나의 이벤트로 병합되도록 코드 경로상 작성되어 있음(자동화 검증 없음) — `backend/src/test/.../domain/event/` 디렉터리가 존재하지 않아(plan.md 헌법 검사 III 참고) 이 동작은 코드 리딩으로만 확인했으며, 운영 성공률 측정치도 없다.
 - **SC-002 (정성)**: 산불·산사태·홍수 알림은 지역 한정 유형 경로에 의해 본문 텍스트 차이와 무관하게 같은 시군구·유형·윈도우 안에서 항상 하나의 이벤트로 유지된다(코드 경로상 보장).
 - **SC-003 (정성)**: LLM 판정이 개입하는 모든 경로(`LLM`, `LLM_FALLBACK`)는 실패·모호·범위 초과 시 예외 없이 병합하지 않는(false) 쪽으로 수렴한다 — 즉 "모르면 합치지 않는다"는 보수적 정책이 코드 전 경로에서 일관되게 적용된다.
 - **SC-004 (정성)**: 파이프라인의 모든 진입점(`clusterNewAlert`, 백필 도구)은 알림 1건의 처리 실패가 나머지 알림이나 스케줄러 사이클 전체의 실행을 막지 않는다(각 진입점에서 try/catch로 격리).

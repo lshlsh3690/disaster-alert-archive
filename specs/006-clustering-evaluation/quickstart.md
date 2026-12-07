@@ -95,7 +95,7 @@ set -a; . ../.env.dev; set +a
 - 유형: 두 알림의 재난 유형(다르면 "A/B").
 - 같은 시군구: 두 알림이 시군구(법정동 코드 앞 5자리)를 하나라도 공유하면 "예".
 - 간격(시간): 두 알림 발송 시각의 차.
-- 본문 거리: 두 알림 본문 임베딩의 코사인 거리(작을수록 비슷, 병합 기준은 0.15 이하). 임베딩이 없으면 "-".
+- 본문 거리: 두 알림 본문 임베딩(`embedding_qwen3`)의 코사인 거리(작을수록 비슷, 병합 기준은 `merge-max-distance` 0.191 이하). 임베딩이 없으면 "-". 임베딩을 Qwen3-Embedding-0.6B 로 바꾸기 전(specs/015) 리포트의 거리는 text-embedding-3-small 거리라 지금 값과 견주지 않는다.
 - 종류: `과소병합`(같은 사건인데 안 묶음) 또는 `과병합`(다른 사건인데 묶음). 2026-11-07 에 추가한 칸이라 그 전 리포트에는 없다. 2026-11-11 이전 리포트는 같은 뜻을 `놓침`·`잘못 묶음`으로 적었다.
 
 리포트를 볼 때는 전체 쌍 수 대비 계산에 쓰인 쌍 수("제외" 줄)를 함께 본다. 리포트는 `backend/evaluation/reports/` 에 둔다. 지표 변경 전 F1 기준점은 `2026-11_2026-11-11-recheck.md`(78.5점)이고, 호우 72h 튜닝 결과는 `2026-11_2026-11-12-rain72.md`(90.2점)다. 2026-11-09 이전 리포트는 지운 예전 셋으로 잰 기록이라 이 셋과 직접 비교하지 않는다(그중 `*_2026-10-19.md` 세 개가 이 도구로 잰 첫 기준점, 그 전 `before.md`·`after_v0.md` 등은 옛 형식).
@@ -116,16 +116,16 @@ set -a; . ../.env.dev; set +a
 SELECT event_id FROM disaster_alert WHERE disaster_alert_id = <먼저 알림 id>;
 
 -- 나중 알림 기준으로 같은 시군구·168h 안 후보를 거리순으로 재현
-WITH t AS (SELECT embedding, created_at FROM disaster_alert WHERE disaster_alert_id = <나중 알림 id>),
+WITH t AS (SELECT embedding_qwen3, created_at FROM disaster_alert WHERE disaster_alert_id = <나중 알림 id>),
      s AS (SELECT DISTINCT left(legal_district_code,5) c FROM disaster_alert_region WHERE disaster_alert_id = <나중 알림 id>)
-SELECT a.event_id, round(min(a.embedding <=> (SELECT embedding FROM t))::numeric,4) AS dist
+SELECT a.event_id, round(min(a.embedding_qwen3 <=> (SELECT embedding_qwen3 FROM t))::numeric,4) AS dist
 FROM disaster_alert a
 JOIN disaster_alert_region r ON r.disaster_alert_id = a.disaster_alert_id
 JOIN disaster_events e ON e.id = a.event_id
 WHERE e.is_broadcast = false
   AND left(r.legal_district_code,5) IN (SELECT c FROM s)
   AND a.created_at < (SELECT created_at FROM t)
-  AND a.embedding IS NOT NULL
+  AND a.embedding_qwen3 IS NOT NULL
   -- 이벤트의 마지막 알림(판정 시점 이전)이 168h 안인가 = 168h 안에 알림이 하나라도 있는가
   AND EXISTS (SELECT 1 FROM disaster_alert a2
               WHERE a2.event_id = a.event_id

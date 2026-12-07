@@ -20,7 +20,7 @@
 
 이벤트 클러스터링 파이프라인은 원본 재난문자(`disaster_alert`)를 "사건"(`disaster_event`) 단위로 자동 그룹핑하는 백그라운드 서브시스템이다. 핵심 요구사항(spec.md FR-001~FR-037)은 다음 기술 접근으로 구현돼 있다:
 
-- **임베딩 기반 로컬 클러스터링**을 기본 경로로 삼되(OpenAI `text-embedding-3-small` + pgvector 코사인 유사도, 같은 시군구·7일 윈도우·임계값 0.85), 실측 데이터에서 드러난 실패 모드마다 **결정적 규칙 기반 특수 경로를 우선 분기**시켜 임베딩 경로 앞에서 가로챈다: 인물 신원(IDENTITY) → 전국 통합 유형(GLOBAL_TYPE) → 지역 한정 유형(REGIONAL_TYPE) → (그 다음 광역 span 게이트) → 로컬 임베딩(EMBEDDING) → LLM 폴백(LLM_FALLBACK).
+- **임베딩 기반 로컬 클러스터링**을 기본 경로로 삼되(llama.cpp 의 Qwen3-Embedding-0.6B + pgvector 코사인 거리, 같은 시군구·7일 윈도우·바로 병합 거리 0.191), 실측 데이터에서 드러난 실패 모드마다 **결정적 규칙 기반 특수 경로를 우선 분기**시켜 임베딩 경로 앞에서 가로챈다: 인물 신원(IDENTITY) → 전국 통합 유형(GLOBAL_TYPE) → 지역 한정 유형(REGIONAL_TYPE) → (그 다음 광역 span 게이트) → 로컬 임베딩(EMBEDDING) → LLM 폴백(LLM_FALLBACK).
 - **광역/전국 브로드캐스트**는 별도 판정(시군구 span > 10, 시도 span 기준 8)으로 로컬 이벤트와 영구히 분리해(`is_broadcast` 플래그) 다지역 blob을 원천 차단한다.
 - **동물 탈출·출몰**은 `clusterNewAlert` 안의 동물 경로(`clusterAnimal`, 실종 인물 다음)가 종(species) 하드게이트 + 지역 인접 + LLM(`gpt-4o-mini`) 판정으로 판정 순간에 처리한다(2026-10-27 전에는 별도 서비스 `EventCrossRegionService`가 사후 병합).
 - **비용이 드는 LLM 경로(동물 경로, local borderline fallback)는 on/off 플래그 없이 항상 동작한다**(2026-10-10 플래그 삭제). 호출 대상은 유형 화이트리스트·borderline 거리 구간·동물 키워드 게이트로 좁힌다.
@@ -31,15 +31,15 @@
 
 **언어/버전**: Java 17+ / Spring Boot 3.x (다른 백엔드 도메인과 동일 프로젝트, 별도 버전 아님)
 
-**주요 의존성**: Spring AI(OpenAI `text-embedding-3-small` 임베딩 + `gpt-4o-mini` 챗 모델), Spring Data JPA + QueryDSL, pgvector(PostgreSQL 확장), Spring `ApplicationEventPublisher`(도메인 이벤트 발행)
+**주요 의존성**: Spring AI(OpenAI 호환 API 로 llama.cpp 의 Qwen3-Embedding-0.6B 임베딩 + OpenAI `gpt-4o-mini` 챗 모델), Spring Data JPA + QueryDSL, pgvector(PostgreSQL 확장), Spring `ApplicationEventPublisher`(도메인 이벤트 발행)
 
-**저장소**: PostgreSQL(pgvector) — `disaster_events`, `event_alert_mapping`, `disaster_alert.embedding`(vector(1536)), `region_adjacency`
+**저장소**: PostgreSQL(pgvector) — `disaster_events`, `event_alert_mapping`, `disaster_alert.embedding_qwen3`(vector(1024)), `region_adjacency`
 
 **테스트**: 없음 — `backend/src/test/java/.../domain/event/` 디렉터리 자체가 존재하지 않는다(전체 backend 테스트 8개 파일 중 이 도메인은 0개). `@SpringBootTest` + `.env.test` 통합 테스트 관례가 프로젝트에 있으나 이 서브시스템에는 적용된 바 없다. (아래 헌법 검사 III 참고.)
 
 **대상 플랫폼**: 백엔드 서버 프로세스 내부 백그라운드 파이프라인(HTTP API 아님) — `@Scheduled` 스케줄러(1분 주기)와 `ApplicationRunner`(백필, `backfill` 프로파일 전용)로만 트리거됨. 사용자에게 직접 노출되는 컨트롤러 엔드포인트는 없다(조회는 `EventQueryService`/`EventController`가 담당하며 이 파이프라인의 산출물을 읽기만 함 — 별도 스코프).
 
-**성능 목표**: 코드/설정에 명시된 목표치 없음. 백필 도구 주석에 "OpenAI 임베딩 배치 200건씩, 전체 4.3만 건이 분 단위"(일화적 관찰치, SLA 아님)라는 실측 경험치가 있을 뿐, SLA로 정의된 값은 아니다 (`EventClusteringBackfillTool.java:31`).
+**성능 목표**: 코드/설정에 명시된 목표치 없음. 백필 도구 주석에 "llama.cpp(CPU) 8건 묶음에 보통 13초, 느릴 때 25초"(일화적 관찰치, SLA 아님)라는 실측 경험치가 있을 뿐, SLA로 정의된 값은 아니다 (`EventClusteringBackfillTool.java:31`).
 
 **제약사항**: LLM 폴백·동물 경로는 호출당 비용이 발생한다(`gpt-4o-mini`, 2026-10-10 부터 항상 켜짐). 임베딩은 알림당 1회만 생성해 재사용(재클러스터링 비용 절감). 클러스터링 실패가 재난문자 수집·번역·FCM 발송 사이클을 막아서는 안 된다(각 진입점 try/catch 격리).
 
