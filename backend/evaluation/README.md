@@ -20,7 +20,7 @@
 Git Bash 기준이다. 아래 명령은 모두 이 준비를 마친 `backend/` 에서 실행한다.
 
 ```bash
-docker compose -f docker-compose.dev.yml up -d postgres redis   # 레포 루트에서
+docker compose -f docker-compose.dev.yml up -d postgres   # 레포 루트에서
 
 cd backend
 set -a; . ../.env.dev; set +a

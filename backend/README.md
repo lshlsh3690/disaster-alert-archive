@@ -10,8 +10,8 @@ Spring Boot 3.4.4 / Java 17 REST API. 행정안전부 재난문자를 수집해 
 ## 실행
 
 ```bash
-# 1) 레포 루트에서 인프라 기동 (Postgres + Redis 만, --profile docker 불필요)
-docker compose -f docker-compose.dev.yml up postgres redis
+# 1) 레포 루트에서 인프라 기동 (Postgres 만, --profile docker 불필요)
+docker compose -f docker-compose.dev.yml up postgres
 
 # 2) 레포 루트의 .env.example 을 .env.dev 로 복사해 값을 채운다
 cp .env.example .env.dev
@@ -26,7 +26,7 @@ cd backend
 - Actuator: `/actuator/*`
 
 `docker-compose.dev.yml` 의 `backend`/`frontend` 서비스는 `docker` 프로필에 묶여 있다. 로컬 개발에서는
-Postgres/Redis만 컨테이너로 띄우고 애플리케이션은 위처럼 직접 실행하는 것을 권장한다.
+Postgres만 컨테이너로 띄우고 애플리케이션은 위처럼 직접 실행하는 것을 권장한다.
 
 ### 환경변수
 
@@ -92,7 +92,7 @@ global/
   dto                   # ApiResponse / ApiErrorResponse
   translation           # OpenAI 기반 다국어 번역
   logtrace              # AOP 호출 추적 로깅 (트랜잭션 ID + 들여쓰기)
-  service util config redis controller
+  service util config controller
 scheduler/              # DisasterFetchScheduler (재난문자 수집)
 api/                    # DisasterOpenApiClient (공공데이터포털)
 ```

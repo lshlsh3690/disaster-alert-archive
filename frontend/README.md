@@ -16,7 +16,7 @@ cp .env.local.example .env.local   # 값을 채운다
 npm run dev                        # http://localhost:3000
 ```
 
-백엔드가 함께 떠 있어야 한다 (레포 루트에서 `docker compose -f docker-compose.dev.yml up postgres redis`
+백엔드가 함께 떠 있어야 한다 (레포 루트에서 `docker compose -f docker-compose.dev.yml up postgres`
 후 `cd backend && ./gradlew bootRun`).
 
 ### 스크립트

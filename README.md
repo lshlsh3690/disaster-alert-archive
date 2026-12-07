@@ -5,7 +5,6 @@
 [![Next.js](https://img.shields.io/badge/Next.js-16-000000?logo=next.js&logoColor=white)](https://nextjs.org/)
 [![Spring Boot](https://img.shields.io/badge/Spring_Boot-3.4.4-6DB33F?logo=springboot&logoColor=white)](https://spring.io/projects/spring-boot)
 [![PostgreSQL](https://img.shields.io/badge/PostgreSQL-16_+_pgvector-4169E1?logo=postgresql&logoColor=white)](https://www.postgresql.org/)
-[![Redis](https://img.shields.io/badge/Redis-7-DC382D?logo=redis&logoColor=white)](https://redis.io/)
 [![Docker](https://img.shields.io/badge/Docker-Compose-2496ED?logo=docker&logoColor=white)](https://www.docker.com/)
 
 **🔗 배포 URL: [https://disaster-alert-archive.co.kr/](https://disaster-alert-archive.co.kr/)**
@@ -34,7 +33,7 @@ AI 기반 이벤트 클러스터링으로 같은 사건의 알림을 하나로 �
 |------|------|
 | Frontend | Next.js 16 (App Router), TanStack Query, Zustand, TailwindCSS 4, i18next, PWA + Firebase |
 | Backend | Spring Boot 3.4, JPA + QueryDSL, Spring Security + JWT, Flyway, Spring AI (OpenAI) |
-| Data | PostgreSQL 16 + pgvector, Redis 7 |
+| Data | PostgreSQL 16 + pgvector |
 | 외부 API | 행안부 재난문자, 기상청, OpenAI, Firebase Cloud Messaging, OAuth |
 | Infra | 셀프호스팅 Docker Compose, Cloudflare Tunnel, GitHub Actions (self-hosted 러너) |
 
@@ -99,8 +98,8 @@ disaster-alert-archive/
 사전 요구사항: Java 17+, Node.js 20+, Docker
 
 ```bash
-# Postgres(pgvector) + Redis
-docker compose -f docker-compose.dev.yml up postgres redis
+# Postgres(pgvector)
+docker compose -f docker-compose.dev.yml up postgres
 
 # 백엔드 (http://localhost:8080, Swagger: /swagger-ui.html)
 cp .env.example .env.dev          # 값 채우기

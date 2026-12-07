@@ -55,7 +55,6 @@ dependencies {
     // Controller/Service 계층 호출을 김영한 LogTrace 스타일(트랜잭션ID+들여쓰기)로 자동 로깅
     // (global/logtrace/LogTraceConfig 의 AOP 어드바이저). 새 라이브러리지만 명시적으로 요청받음.
     implementation 'org.springframework.boot:spring-boot-starter-aop'
-    implementation 'org.springframework.boot:spring-boot-starter-data-redis'
     implementation 'org.springframework.boot:spring-boot-starter-mail'
 //    implementation 'org.springframework.boot:spring-boot-starter-oauth2-client'
     runtimeOnly 'org.postgresql:postgresql'
@@ -69,6 +68,8 @@ dependencies {
     annotationProcessor 'org.springframework.boot:spring-boot-configuration-processor'
     testImplementation 'org.springframework.boot:spring-boot-starter-test'
     implementation 'org.springframework.boot:spring-boot-starter-cache'
+    // /stats 집계 캐시 저장소(JVM 메모리). 버전은 Spring Boot BOM이 관리한다
+    implementation 'com.github.ben-manes.caffeine:caffeine'
     implementation 'com.google.firebase:firebase-admin:9.3.0'
 
 
