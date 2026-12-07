@@ -36,5 +36,7 @@ jobs:
       - name: 기동 (llama — 설정이 바뀌었을 때만 다시 만든다)
         run: docker compose -f docker-compose.prod.yml up -d --no-deps llama
 
+      # 앞 단계(특히 llama)가 실패해도 정리는 돈다 — 건너뛰면 배포마다 쌓이는 이전 이미지가 디스크를 채운다.
       - name: 미사용 이미지 정리
+        if: always()
         run: docker image prune -f || true
