@@ -96,6 +96,40 @@ services:
     volumes:
       - postgres_data:/var/lib/postgresql/data
 
+  # 임베딩 서버(Qwen3-Embedding-0.6B). 백엔드는 아직 쓰지 않는다(specs/015-embedding-qwen-switch/plan.md P2).
+  # 이미지·모델 파일·실행 옵션은 specs/012-embedding-model-selection/decision.md "고정한 구성"과 같다.
+  llama:
+    image: ghcr.io/ggml-org/llama.cpp@sha256:6b0fd6310fcc703a1a28159848a4c34f4342b739c0bbe3d6ad681ed9b561faca
+    container_name: disaster-llama
+    restart: unless-stopped
+    command: ["-m", "/models/Qwen3-Embedding-0.6B-f16.gguf", "--embedding", "--pooling", "last",
+              "-c", "4096", "-b", "1024", "-ub", "1024", "-t", "4"]
+    # 모델 파일(1.2GB)은 저장소 밖 호스트 폴더를 읽기 전용으로 붙인다. LLAMA_MODEL_DIR 이 비면 없는 경로가 되어
+    # llama 컨테이너만 만들지 못한다(`${LLAMA_MODEL_DIR:?}` 는 이 파일의 모든 compose 명령을 막아 쓰지 않았다).
+    volumes:
+      - type: bind
+        source: ${LLAMA_MODEL_DIR:-/LLAMA_MODEL_DIR-not-set}
+        target: /models
+        read_only: true
+        bind:
+          create_host_path: false
+    # 8080 은 로컬 개발 백엔드(bootRun)가 쓴다
+    ports:
+      - "127.0.0.1:8081:8080"
+    cpus: 4
+    # memswap_limit 을 같게 두어 스왑 없이 3GiB 에서 끊는다. 없으면 Docker VM 의 스왑까지 써서 같은 VM 의 다른 컨테이너가 느려질 수 있다.
+    mem_limit: 3g
+    memswap_limit: 3g
+    # /health 는 모델을 다 읽기 전까지 503 이다(2026-12-07 시험에서 6~13초). 그동안 unhealthy 로 세어 autoheal 이 재시작하지 않게 start_period 를 둔다.
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8080/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 60s
+    labels:
+      - "autoheal=true"
+
 volumes:
   redis_data:
   postgres_data:

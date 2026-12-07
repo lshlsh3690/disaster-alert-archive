@@ -49,6 +49,33 @@ services:
     networks:
       - disaster-net
 
+  # ── 임베딩 서버(llama.cpp) ──────────────────────────────────────────────────────────────
+  # docker-compose.prod.yml 의 llama 와 같은 이미지·모델·옵션. 백엔드는 아직 쓰지 않는다(specs/015-embedding-qwen-switch/plan.md P2).
+  # 띄우기: LLAMA_MODEL_DIR=<모델 폴더 절대 경로> docker compose -f docker-compose.dev.yml --profile llama up -d llama
+  # 운영 llama 가 127.0.0.1:8081 을 쓰므로 8082 로 연다. 운영 맥북에서 띄우면 운영 컨테이너와 Docker 메모리를 함께 쓴다.
+  llama:
+    profiles:
+      - llama
+    image: ghcr.io/ggml-org/llama.cpp@sha256:6b0fd6310fcc703a1a28159848a4c34f4342b739c0bbe3d6ad681ed9b561faca
+    container_name: llama
+    command: ["-m", "/models/Qwen3-Embedding-0.6B-f16.gguf", "--embedding", "--pooling", "last",
+              "-c", "4096", "-b", "1024", "-ub", "1024", "-t", "4"]
+    # LLAMA_MODEL_DIR 이 비면 없는 경로가 되어 llama 컨테이너만 만들지 못한다(docker-compose.prod.yml 과 같은 이유).
+    volumes:
+      - type: bind
+        source: ${LLAMA_MODEL_DIR:-/LLAMA_MODEL_DIR-not-set}
+        target: /models
+        read_only: true
+        bind:
+          create_host_path: false
+    ports:
+      - "127.0.0.1:8082:8080"
+    cpus: 4
+    mem_limit: 3g
+    memswap_limit: 3g
+    networks:
+      - disaster-net
+
   # ── LLM 사용량 기록(로컬 전용, 운영 아님) ─────────────────────────────────────────────
   # 모델 비교 실험의 호출을 LiteLLM 프록시로 모아 모델별 토큰·비용을 Grafana 로 본다. 설명은 infra/llm-usage/README.md.
   # 띄우기: docker compose --env-file .env.dev -f docker-compose.dev.yml --profile llm-usage up -d litellm prometheus grafana
