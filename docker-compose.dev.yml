@@ -22,7 +22,6 @@ services:
       - "8080:8080"
     depends_on:
       - postgres
-      - redis
     networks:
       - disaster-net
     env_file:
@@ -40,14 +39,6 @@ services:
       - disaster-net
     env_file:
       - .env.dev
-
-  redis:
-    image: redis:latest
-    container_name: redis
-    ports:
-      - "6379:6379"
-    networks:
-      - disaster-net
 
   # ── 임베딩 서버(llama.cpp) ──────────────────────────────────────────────────────────────
   # docker-compose.prod.yml 의 llama 와 같은 이미지·모델·옵션. 백엔드는 아직 쓰지 않는다(specs/015-embedding-qwen-switch/plan.md P2).

@@ -7,7 +7,6 @@ import com.disaster.alert.alertapi.domain.member.dto.*;
 import com.disaster.alert.alertapi.domain.member.model.Member;
 import com.disaster.alert.alertapi.domain.member.service.MemberDetails;
 import com.disaster.alert.alertapi.domain.member.service.MemberService;
-import com.disaster.alert.alertapi.global.redis.RedisService;
 import com.disaster.alert.alertapi.global.security.jwt.JwtTokenProvider;
 import com.disaster.alert.alertapi.global.service.EmailService;
 import lombok.RequiredArgsConstructor;
@@ -33,7 +32,9 @@ public class AuthService {
     private final AuthenticationManager authenticationManager;
     private final MemberService memberService;
     private final JwtTokenProvider jwtTokenProvider;
-    private final RedisService redisService;
+    private final RefreshTokenService refreshTokenService;
+    private final TokenBlacklistService tokenBlacklistService;
+    private final EmailVerificationCodeStore emailVerificationCodeStore;
     private final EmailService emailService;
 
     @Transactional
@@ -49,7 +50,7 @@ public class AuthService {
             String accessToken = jwtTokenProvider.generateToken(memberDetails.member().getId(), memberDetails.getUsername(), memberDetails.member().getRole().name());
             String refreshToken = jwtTokenProvider.generateRefreshToken(member.getEmail());
 
-            redisService.saveRefreshToken(member.getEmail(), refreshToken, jwtTokenProvider.getRefreshTokenExpiration() * 1000L);
+            refreshTokenService.save(member.getEmail(), refreshToken, Duration.ofSeconds(jwtTokenProvider.getRefreshTokenExpiration()));
 
             return LoginResponse.of(member, accessToken, refreshToken);
         } catch (UsernameNotFoundException e){
@@ -59,16 +60,14 @@ public class AuthService {
         }
     }
 
-    @Transactional(readOnly = true)
+    @Transactional
     public ReissueResponse reissue(String refreshToken) {
         if (!jwtTokenProvider.validateToken(refreshToken)) {
             throw new CustomException(ErrorCode.INVALID_REFRESH_TOKEN);
         }
 
         String email = jwtTokenProvider.getClaims(refreshToken).getSubject();
-        String storedToken = redisService.getRefreshToken(email);
-
-        if (storedToken == null || !storedToken.equals(refreshToken)) {
+        if (!refreshTokenService.matches(email, refreshToken)) {
             throw new CustomException(ErrorCode.INVALID_REFRESH_TOKEN);
         }
 
@@ -77,14 +76,13 @@ public class AuthService {
         String newAccessToken = jwtTokenProvider.generateToken(member.getId(), member.getEmail(), member.getRole().name());
         String newRefreshToken = jwtTokenProvider.generateRefreshToken(member.getEmail());
 
-        long expiration = jwtTokenProvider.getRemainingExpiration(refreshToken);
-        redisService.saveBlackListToken(refreshToken, expiration);
-        redisService.deleteRefreshToken(email);
-        redisService.saveRefreshToken(member.getEmail(), newRefreshToken, jwtTokenProvider.getRefreshTokenExpiration() * 1000L);
+        tokenBlacklistService.add(refreshToken, Duration.ofMillis(jwtTokenProvider.getRemainingExpiration(refreshToken)));
+        refreshTokenService.save(member.getEmail(), newRefreshToken, Duration.ofSeconds(jwtTokenProvider.getRefreshTokenExpiration()));
 
         return ReissueResponse.of(newAccessToken, newRefreshToken);
     }
 
+    @Transactional
     public void logout(String refreshToken) {
         // 로그아웃은 멱등하게 동작해야 하므로 토큰이 없거나 유효하지 않아도 성공 처리한다.
         if (refreshToken == null || refreshToken.isBlank()) {
@@ -99,9 +97,8 @@ public class AuthService {
         }
 
         String email = jwtTokenProvider.getClaims(refreshToken).getSubject();
-        long expiration = jwtTokenProvider.getRemainingExpiration(refreshToken);
-        redisService.saveBlackListToken(refreshToken, expiration);
-        redisService.deleteRefreshToken(email);
+        tokenBlacklistService.add(refreshToken, Duration.ofMillis(jwtTokenProvider.getRemainingExpiration(refreshToken)));
+        refreshTokenService.delete(email);
         SecurityContextHolder.clearContext();
     }
 
@@ -110,8 +107,7 @@ public class AuthService {
             throw new CustomException(ErrorCode.DUPLICATE_EMAIL);
         }
         String code = generateRandomCode();
-        redisService.setEmailVerificationCode(email, code, Duration.ofMinutes(3));
-        log.info("이메일 인증 코드 생성: {} -> {}", email, code);
+        emailVerificationCodeStore.save(email, code);
         emailService.send(email, "이메일 인증 코드", "인증 코드는: " + code);
     }
 
@@ -127,12 +123,8 @@ public class AuthService {
     }
 
     public void verifyEmailCode(String email, String code) {
-        String storedCode = redisService.getEmailVerificationCode(email);
-
-        if (storedCode == null || !storedCode.equals(code)) {
+        if (!emailVerificationCodeStore.find(email).map(code::equals).orElse(false)) {
             throw new CustomException(ErrorCode.INVALID_EMAIL_VERIFICATION_CODE);
         }
-
-        redisService.markEmailAsVerified(email);
     }
 }

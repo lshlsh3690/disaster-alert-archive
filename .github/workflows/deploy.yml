@@ -27,7 +27,7 @@ jobs:
       - name: 이미지 빌드 (backend, frontend)
         run: docker compose -f docker-compose.prod.yml build backend frontend
 
-      - name: 재기동 (backend, frontend만 — postgres/redis/cloudflared는 유지)
+      - name: 재기동 (backend, frontend만 — postgres/cloudflared는 유지)
         run: docker compose -f docker-compose.prod.yml up -d --force-recreate --no-deps backend frontend
 
       # llama 는 맨 뒤에 둔다 — .env 에 LLAMA_MODEL_DIR 이 없어 실패해도 backend/frontend 배포는 이미 끝나 있다.

@@ -6,7 +6,7 @@ import com.disaster.alert.alertapi.domain.member.repository.MemberRepository;
 import com.disaster.alert.alertapi.domain.member.repository.MemberSocialRepository;
 import com.disaster.alert.alertapi.domain.member.model.MemberSocial;
 import com.disaster.alert.alertapi.domain.auth.oauth.provider.OAuthProvider;
-import com.disaster.alert.alertapi.global.redis.RedisService;
+import com.disaster.alert.alertapi.domain.auth.service.RefreshTokenService;
 import com.disaster.alert.alertapi.global.security.jwt.JwtTokenProvider;
 import com.disaster.alert.alertapi.global.util.CookieUtil;
 import lombok.RequiredArgsConstructor;
@@ -31,7 +31,7 @@ public class OAuthService {
     private final MemberRepository memberRepository;
     private final PasswordEncoder passwordEncoder;
     private final JwtTokenProvider jwtTokenProvider;
-    private final RedisService redisService;
+    private final RefreshTokenService refreshTokenService;
     private final MemberSocialRepository memberSocialRepository;
 
     @Value("${cookie.secure:true}")
@@ -62,7 +62,7 @@ public class OAuthService {
 
         String accessToken = jwtTokenProvider.generateToken(member.getId(), member.getEmail(), member.getRole().name());
         String refreshToken = jwtTokenProvider.generateRefreshToken(member.getEmail());
-        redisService.saveRefreshToken(member.getEmail(), refreshToken, jwtTokenProvider.getRefreshTokenExpiration() * 1000L);
+        refreshTokenService.save(member.getEmail(), refreshToken, Duration.ofSeconds(jwtTokenProvider.getRefreshTokenExpiration()));
 
         ResponseCookie accessCookie = CookieUtil.buildCookie("accessToken", accessToken, Duration.ofHours(1), isSecureCookie, cookieDomain);
         ResponseCookie refreshCookie = CookieUtil.buildCookie("refreshToken", refreshToken, Duration.ofDays(7), isSecureCookie, cookieDomain);
