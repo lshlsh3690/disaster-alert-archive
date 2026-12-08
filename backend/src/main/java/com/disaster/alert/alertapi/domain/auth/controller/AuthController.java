@@ -3,7 +3,6 @@ package com.disaster.alert.alertapi.domain.auth.controller;
 import com.disaster.alert.alertapi.domain.common.exception.CustomException;
 import com.disaster.alert.alertapi.domain.common.exception.ErrorCode;
 import com.disaster.alert.alertapi.domain.member.dto.*;
-import com.disaster.alert.alertapi.domain.member.service.MemberService;
 import com.disaster.alert.alertapi.global.dto.ApiResponse;
 import com.disaster.alert.alertapi.domain.auth.dto.EmailCodeVerificationRequest;
 import com.disaster.alert.alertapi.domain.auth.dto.EmailVerificationRequest;
@@ -28,7 +27,6 @@ import java.time.Duration;
 @Slf4j
 public class AuthController {
     private final AuthService authService;
-    private final MemberService memberService;
     @org.springframework.beans.factory.annotation.Value("${cookie.secure:true}")
     private boolean isSecureCookie; // 운영 true, 로컬 false
 
@@ -55,7 +53,7 @@ public class AuthController {
     public ApiResponse<MemberDtos.Response> signUp(@Valid @RequestBody MemberDtos.CreateRequest request) {
         log.info(request.toString());
         return ApiResponse.success(
-                memberService.create(request)
+                authService.signUp(request)
         );
     }
 

@@ -2,8 +2,8 @@ package com.disaster.alert.alertapi.domain.auth.service;
 
 import com.disaster.alert.alertapi.domain.auth.dto.ReissueRequest;
 import com.disaster.alert.alertapi.domain.auth.dto.ReissueResponse;
+import com.disaster.alert.alertapi.domain.common.exception.CustomException;
 import com.disaster.alert.alertapi.domain.member.dto.*;
-import com.disaster.alert.alertapi.domain.member.service.MemberService;
 import com.disaster.alert.alertapi.global.testsupport.IntegrationTest;
 import lombok.extern.slf4j.Slf4j;
 import org.junit.jupiter.api.DisplayName;
@@ -22,13 +22,18 @@ class AuthServiceTest {
     private AuthService authService;
 
     @Autowired
-    private MemberService memberService;
+    private EmailVerificationCodeStore emailVerificationCodeStore;
+
 
     @Test
     @Transactional
     @DisplayName("리프레쉬 토큰 재발급 성공 테스트")
     void reissue() {
-        LoginRequest loginRequest = new LoginRequest("asdf3@naver.com", "asdf3");
+        String email = "reissue-test@example.com";
+        emailVerificationCodeStore.markVerified(email);
+        authService.signUp(MemberDtos.CreateRequest.builder()
+                .email(email).password("reissue1234").confirmPassword("reissue1234").nickname("재발급테스트").build());
+        LoginRequest loginRequest = new LoginRequest(email, "reissue1234");
         LoginResponse login = authService.login(loginRequest);
 
         assertTrue(login.getRefreshToken() != null, "Refresh Token이 발급되어야 합니다.");
@@ -49,7 +54,9 @@ class AuthServiceTest {
         String nickname = "tester";
         String name = "홍길동";
 
-        MemberDtos.Response response = memberService.create(MemberDtos.CreateRequest.builder()
+        emailVerificationCodeStore.markVerified(email);
+
+        MemberDtos.Response response = authService.signUp(MemberDtos.CreateRequest.builder()
                 .email(email)
                 .password(password)
                 .nickname(nickname)
@@ -79,8 +86,8 @@ class AuthServiceTest {
                 .build();
 
         // when & then
-        assertThatThrownBy(() -> memberService.create(request))
-                .isInstanceOf(IllegalStateException.class)
+        assertThatThrownBy(() -> authService.signUp(request))
+                .isInstanceOf(CustomException.class)
                 .hasMessageContaining("이메일 인증이 완료되지 않았습니다.");
     }
 }

@@ -50,4 +50,15 @@ class EmailVerificationCodeStoreTest {
         nanos.addAndGet(Duration.ofSeconds(2).toNanos());
         assertThat(store.find("a@example.com")).isEmpty();
     }
+
+    @Test
+    void 인증_표시는_삼십분이_지나면_사라진다() {
+        store.markVerified("a@example.com");
+
+        nanos.addAndGet(Duration.ofMinutes(29).toNanos());
+        assertThat(store.isVerified("a@example.com")).isTrue();
+
+        nanos.addAndGet(Duration.ofMinutes(2).toNanos());
+        assertThat(store.isVerified("a@example.com")).isFalse();
+    }
 }
