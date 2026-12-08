@@ -6,7 +6,7 @@ import com.github.benmanes.caffeine.cache.Ticker;
 import org.springframework.stereotype.Component;
 
 import java.time.Duration;
-import java.util.Optional;
+import java.util.concurrent.atomic.AtomicInteger;
 
 /**
  * 이메일 인증 코드(3분)와 인증을 마쳤다는 표시(30분)를 JVM 메모리에 둔다.
@@ -25,7 +25,13 @@ public class EmailVerificationCodeStore {
     /** 인증 메일 발송은 로그인 없이 호출돼서 상한이 없으면 힙이 계속 늘 수 있다. */
     private static final long MAX_ENTRIES = 10_000;
 
-    private final Cache<String, String> codes;
+    /** 6자리 코드를 차례로 대입하지 못하게 코드 하나당 확인 횟수를 제한한다. */
+    private static final int MAX_ATTEMPTS = 5;
+
+    private record IssuedCode(String code, AtomicInteger attempts) {
+    }
+
+    private final Cache<String, IssuedCode> codes;
     private final Cache<String, Boolean> verified;
 
     public EmailVerificationCodeStore() {
@@ -46,15 +52,23 @@ public class EmailVerificationCodeStore {
     }
 
     /**
-     * 이 이메일의 인증 코드를 저장한다. 이미 있으면 새 코드로 바꾸고 3분을 다시 센다.
-     * <p>예: save("a@x.com", "123456") → 3분 안에 find("a@x.com") 은 "123456"
+     * 이 이메일의 인증 코드를 저장한다. 이미 있으면 새 코드로 바꾸고 3분과 확인 횟수를 다시 센다.
+     * <p>예: save("a@x.com", "123456") → 3분 안에 consume("a@x.com", "123456") 은 true
      */
     public void save(String email, String code) {
-        codes.put(email, code);
+        codes.put(email, new IssuedCode(code, new AtomicInteger()));
     }
 
-    public Optional<String> find(String email) {
-        return Optional.ofNullable(codes.getIfPresent(email));
+    /**
+     * 코드가 맞으면 지우고 true. 맞든 틀리든 5번까지만 확인한다.
+     * <p>예: 5번 틀린 뒤 맞는 코드 → false, 맞힌 코드를 다시 → false
+     */
+    public boolean consume(String email, String code) {
+        IssuedCode issued = codes.getIfPresent(email);
+        if (issued == null || issued.attempts().incrementAndGet() > MAX_ATTEMPTS || !issued.code().equals(code)) {
+            return false;
+        }
+        return codes.asMap().remove(email, issued); // 동시에 맞혀도 한 번만 성공한다
     }
 
     public void markVerified(String email) {
