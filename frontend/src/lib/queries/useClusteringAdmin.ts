@@ -6,11 +6,6 @@ import {
   fetchEvalLabelHistory,
   fetchEvalLabels,
   fetchClusteringDailyChecks,
-  fetchClusteringDailyScores,
-  fetchClusteringDisagreements,
-  fetchClusteringJudgeVersions,
-  fetchHardPairGrades,
-  type ClusteringDisagreementsParams,
   type EvalLabelsParams,
 } from "@/api/clusteringAdminApi";
 
@@ -22,24 +17,6 @@ function retryUnlessClientError(failureCount: number, error: unknown) {
   const status = isAxiosError(error) ? error.response?.status : undefined;
   if (status !== undefined && status >= 400 && status < 500) return false;
   return failureCount < 3;
-}
-
-export function useClusteringDailyScores(from: string, to: string) {
-  return useQuery({
-    queryKey: ["admin", "clustering", "daily-scores", from, to],
-    queryFn: () => fetchClusteringDailyScores(from, to),
-    retry: retryUnlessClientError,
-  });
-}
-
-export function useClusteringDisagreements(params: ClusteringDisagreementsParams) {
-  const { from, to, kind = null, page = 0, size = 20, unlabeledOnly = false } = params;
-  return useQuery({
-    queryKey: ["admin", "clustering", "disagreements", from, to, kind, page, size, unlabeledOnly],
-    queryFn: () => fetchClusteringDisagreements({ from, to, kind, page, size, unlabeledOnly }),
-    placeholderData: keepPreviousData, // 페이지를 넘길 때 표가 깜빡이며 비지 않게
-    retry: retryUnlessClientError,
-  });
 }
 
 export function useClusteringDailyChecks(from: string, to: string) {
@@ -55,22 +32,6 @@ export function useClusteringDailyCheckAlerts(date: string) {
   return useQuery({
     queryKey: ["admin", "clustering", "daily-check-alerts", date],
     queryFn: () => fetchClusteringDailyCheckAlerts(date),
-    retry: retryUnlessClientError,
-  });
-}
-
-export function useHardPairGrades() {
-  return useQuery({
-    queryKey: ["admin", "clustering", "hard-pair-grades"],
-    queryFn: () => fetchHardPairGrades(),
-    retry: retryUnlessClientError,
-  });
-}
-
-export function useClusteringJudgeVersions() {
-  return useQuery({
-    queryKey: ["admin", "clustering", "judge-versions"],
-    queryFn: () => fetchClusteringJudgeVersions(),
     retry: retryUnlessClientError,
   });
 }

@@ -1,5 +1,3 @@
-import type { Ratio } from "@/api/clusteringAdminApi";
-
 // 관리자 클러스터링 화면의 표시 규칙 모음. 숫자는 서버가 계산한 값을 그대로 쓰고 여기서는 글자로만 바꾼다.
 
 const KST_DATE = new Intl.DateTimeFormat("en-US", { timeZone: "Asia/Seoul", year: "numeric", month: "2-digit", day: "2-digit" });
@@ -8,7 +6,7 @@ const KST_DATE = new Intl.DateTimeFormat("en-US", { timeZone: "Asia/Seoul", year
 export const MAX_RANGE_DAYS = 366;
 
 /**
- * 한국 시간 기준 날짜(yyyy-MM-dd). 일일 채점·검사 날짜가 KST 날짜라 브라우저 시간대와 무관하게 맞춘다.
+ * 한국 시간 기준 날짜(yyyy-MM-dd). 구조 검사 날짜가 KST 날짜라 브라우저 시간대와 무관하게 맞춘다.
  * 로케일 출력 형식(예: en-CA 의 yyyy-MM-dd)에 기대지 않고 연·월·일을 꺼내 직접 조립한다.
  */
 export function kstDate(date: Date): string {
@@ -35,16 +33,10 @@ export function clampStart(from: string, to: string): string {
   return from > to ? to : from < min ? min : from;
 }
 
-/** 기본 범위: 오늘(아직 채점 전) 제외 최근 30일. */
+/** 기본 범위: 오늘(아직 검사 전) 제외 최근 30일. */
 export function defaultRange(now = new Date()): { from: string; to: string } {
   const to = addDays(kstDate(now), -1);
   return { from: addDays(to, -29), to };
-}
-
-/** 비율은 항상 분자/분모와 함께 — 분모가 0 이면 계산할 수 없으므로 "-" 하나만 쓴다(0% 와 구별). */
-export function formatRatio(ratio: Ratio | null | undefined): string {
-  if (!ratio || ratio.percent === null) return "-";
-  return `${ratio.numerator}/${ratio.denominator} (${ratio.percent.toFixed(1)}%)`;
 }
 
 /** 서버 시각(yyyy-MM-ddTHH:mm:ss, KST)을 "MM-dd HH:mm" 으로. */
