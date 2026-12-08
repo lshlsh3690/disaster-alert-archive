@@ -71,7 +71,7 @@ class EventClusteringServiceAnimalTest {
         ReflectionTestUtils.setField(service, "maxRegionSpan", 10);
         ReflectionTestUtils.setField(service, "nationwideSidoSpan", 8);
         ReflectionTestUtils.setField(service, "personWindowHours", 336);
-        ReflectionTestUtils.setField(service, "llmFallbackDistanceCeil", 0.40);
+        ReflectionTestUtils.setField(service, "llmFallbackDistanceCeil", 0.361);
         ReflectionTestUtils.setField(service, "accidentTypesCsv", "기타,화재,산불,붕괴,교통사고");
         ReflectionTestUtils.setField(service, "animalKeywords", "탈출|출몰|멧돼지|들개|늑대");
         ReflectionTestUtils.setField(service, "globalTypesCsv", "태풍");
@@ -85,7 +85,7 @@ class EventClusteringServiceAnimalTest {
         ReflectionTestUtils.setField(service, "adjacentMaxEventAgeHours", 72);
         ReflectionTestUtils.setField(service, "crossRegionWindowHours", 336);
         ReflectionTestUtils.setField(service, "crossRegionTopK", 5);
-        ReflectionTestUtils.setField(service, "crossRegionSimilarityFloor", 0.6);
+        ReflectionTestUtils.setField(service, "crossRegionSimilarityFloor", 0.801);
         ReflectionTestUtils.setField(service, "crossRegionSpanCapAlerts", 30);
         ReflectionTestUtils.setField(service, "crossRegionSpanCapSido", 10);
 
@@ -123,17 +123,17 @@ class EventClusteringServiceAnimalTest {
 
     // 결정: 이동종(늑대 등)은 시도 단위 후보 쿼리로 찾는다. 인자는 하나라도 어긋나면 사고가 난다 -
     //       until 이 알림 시각이어야 판정 순간에 없던 미래 이벤트가 후보에 안 들어오고, selfEventId=-1 은 "제외할 자기 이벤트 없음",
-    //       maxDistance 0.4 = 1 - similarity-floor(0.6). LLM 이 후보 중 고르면 그 이벤트에 LLM 방식으로 병합하고,
+    //       maxDistance 0.199 = 1 - similarity-floor(0.801). LLM 이 후보 중 고르면 그 이벤트에 LLM 방식으로 병합하고,
     //       임베딩 경로(findTopCandidates)·LLM 폴백(pickSameGeneralIncident)은 타지 않는다.
     // Red: 늑대 알림이 기존 임베딩 경로를 타서 "Wanted but not invoked: findCrossRegionCandidatesSido" 로 실패한다.
     @Test
     @DisplayName("이동종(늑대): 시도 후보 쿼리를 정해진 인자로 부르고 LLM 이 고른 이벤트에 LLM 방식으로 병합, 임베딩·폴백 경로는 안 탄다")
     void movingSpecies_queriesSidoCandidatesAndMergesLlmPick() {
         DisasterAlert alert = alert(WOLF, true);
-        // 후보 두 건: 10번(거리 0.20), 11번(거리 0.30). LLM 이 두 번째(index 1)를 고르게 해 "첫 후보 자동 선택"이 아님을 확인한다.
+        // 후보 두 건: 10번(거리 0.10), 11번(거리 0.15). LLM 이 두 번째(index 1)를 고르게 해 "첫 후보 자동 선택"이 아님을 확인한다.
         when(disasterEventRepository.findCrossRegionCandidatesSido(anyString(), any(), any(), anyLong(), anyString(),
                 anyList(), anyDouble(), anyInt()))
-                .thenReturn(List.<Object[]>of(new Object[]{10L, 0.20}, new Object[]{11L, 0.30}));
+                .thenReturn(List.<Object[]>of(new Object[]{10L, 0.10}, new Object[]{11L, 0.15}));
         when(disasterEventRepository.findRepresentativeMessages(anyList()))
                 .thenReturn(List.<Object[]>of(new Object[]{10L, "대표 본문 10"}, new Object[]{11L, "대표 본문 11"}));
         when(llmDecisionService.pickSameIncident(anyString(), anyList())).thenReturn(1);
@@ -143,7 +143,7 @@ class EventClusteringServiceAnimalTest {
 
         // 시도 쿼리: 시도 코드 "44"(홍성군 앞 2자), 종 정규식 "늑대", since = 알림 시각 - 336h, until = 알림 시각.
         verify(disasterEventRepository).findCrossRegionCandidatesSido(eq(EMBEDDING), eq(now.minusHours(336)), eq(now),
-                eq(-1L), eq("늑대"), eq(List.of("44")), doubleThat(d -> Math.abs(d - 0.4) < 1e-9), eq(5));
+                eq(-1L), eq("늑대"), eq(List.of("44")), doubleThat(d -> Math.abs(d - 0.199) < 1e-9), eq(5));
         verify(disasterEventRepository, never()).findCrossRegionCandidatesSigungu(any(), any(), any(), any(), any(),
                 any(), anyDouble(), anyInt());
         // LLM 에는 후보 두 건이 거리순 그대로, 대표 본문과 함께 전달된다.
@@ -181,7 +181,7 @@ class EventClusteringServiceAnimalTest {
 
         // 시군구 코드 "44800"(홍성군 앞 5자), 종 정규식 "멧돼지".
         verify(disasterEventRepository).findCrossRegionCandidatesSigungu(eq(EMBEDDING), eq(now.minusHours(336)), eq(now),
-                eq(-1L), eq("멧돼지"), eq(List.of("44800")), doubleThat(d -> Math.abs(d - 0.4) < 1e-9), eq(5));
+                eq(-1L), eq("멧돼지"), eq(List.of("44800")), doubleThat(d -> Math.abs(d - 0.199) < 1e-9), eq(5));
         verify(disasterEventRepository, never()).findCrossRegionCandidatesSido(any(), any(), any(), any(), any(),
                 any(), anyDouble(), anyInt());
     }

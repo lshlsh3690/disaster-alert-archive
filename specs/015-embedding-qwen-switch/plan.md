@@ -90,7 +90,7 @@ P5 와 따로 두는 이유는 P5 를 revert 해도 이 설정이 남아야 하�
 ## P4. 채우기 스크립트와 실행
 
 - [ ] 의존: P2, P3
-- [ ] 파일: `infra/embedding/backfill.py`(신규), `backend/src/main/resources/embedding/instruction.txt`(신규), `infra/embedding/README.md`
+- [ ] 파일: 채우기 스크립트(저장소 밖), `backend/src/main/resources/embedding/instruction.txt`(P5 에서 추가)
 - [ ] 실행 위치: 운영 Postgres 는 호스트에 포트가 없으므로(`docker-compose.prod.yml`) 스크립트는 운영 compose 네트워크 안의 컨테이너에서 실행한다
 - [ ] 변경: `embedding_qwen3 IS NULL` 인 알림을 8건씩 llama.cpp 로 보내 저장한다. 중단해도 다시 실행하면 이어서 한다. 다른 컬럼은 쓰지 않는다
 - [ ] 보이는 결과: 본문이 있는 알림 전부에 새 벡터가 있다
@@ -98,6 +98,12 @@ P5 와 따로 두는 이유는 P5 를 revert 해도 이 설정이 남아야 하�
 - [ ] live: 운영 복사본 200건 → 012 의 llama 벡터와 거리 0.001 이하. 그 뒤 운영 실행(백업 확인, 사용자 승인)
 - [ ] live: 끝난 뒤 NULL 0건(본문 없는 것 제외), 무작위 100건을 다시 임베딩해 저장값과 일치
 - [ ] perf: 지표는 건당 시간과 실행 중 운영 API p95. 측정 기준은 건당 1.5초(약 25시간). 3초를 넘거나 p95 가 기준의 1.5배를 넘으면 중단
+
+**실행 결과** (2026-12-07)
+- 채우기 스크립트는 전환 때만 쓰는 것이라 저장소에 올리지 않는다(사용자 결정). 지시문 파일은 P5 에서 넣는다.
+- 운영 DB 를 `pg_dump` 로 뜨고 복원을 확인한 뒤 실행해 당시 알림 64,424건을 모두 채웠다. 건너뛴 알림 0건, 운영 llama 로 100건을 다시 계산한 최대 거리 0.0000020.
+- 운영 llama(CPU)는 초당 약 0.55건(약 31시간)이었다. IDE·브라우저를 닫고 맥북 GPU(Homebrew llama.cpp, 같은 모델 파일과 `-ub 1024`)로 바꾸니 초당 약 12건이었다. 두 벡터의 거리는 최대 0.000002 였다.
+- 그 뒤 수집된 알림은 새 벡터가 없다. P5 전환 순서에서 마저 채운다.
 
 ## P5. 백엔드 전환
 
@@ -119,15 +125,40 @@ P5 와 따로 두는 이유는 P5 를 revert 해도 이 설정이 남아야 하�
 **되돌리기 순서**
 1. 수집을 끈다(`.env` 의 설정을 바꾸고 `backend` 를 다시 만든다. 켤 때도 같다).
 2. P5 를 revert 해 배포한다.
-3. 전환 뒤 들어온 알림의 옛 컬럼을 `EventClusteringBackfillTool` 의 임베딩 전용 실행(`--backfill.embed-only=true`)으로 채운다(OpenAI, 유료 소액). 운영 컨테이너에서 실행하는 명령은 P5 에서 확인해 적는다. NULL 0건을 확인한다.
+3. 전환 뒤 들어온 알림의 옛 컬럼을 `EventClusteringBackfillTool` 의 임베딩 전용 실행(`--backfill.embed-only=true`)으로 채운다(OpenAI, 유료 소액). NULL 0건을 확인한다. 운영 서버의 레포 루트(`docker-compose.prod.yml`·`.env` 가 있는 곳)에서, 2의 배포가 끝난 이미지로 일회성 컨테이너를 띄운다:
+
+   ```bash
+   docker compose -f docker-compose.prod.yml run -d --rm --no-deps \
+     -e SPRING_PROFILES_ACTIVE=backfill \
+     --entrypoint sh backend -c 'java $JAVA_OPTS -jar app.jar --backfill.embed-only=true'
+   docker logs -f <위 명령이 출력한 컨테이너>   # 'embed-only 완료: 저장=N, 오류=0' 을 확인한 뒤
+   docker stop <컨테이너>
+   docker exec -it disaster-postgres psql -U <POSTGRES_USER> -d <POSTGRES_DB> \
+     -c "SELECT count(*) FROM disaster_alert WHERE embedding IS NULL AND message IS NOT NULL AND message <> '';"
+   ```
+
+   - `SPRING_PROFILES_ACTIVE` 에 `prod` 를 넣지 않는다. 넣으면 이 컨테이너에서도 수집·푸시 스케줄러가 돈다(`SchedulingConfig`).
+   - 끝나도 JVM 이 내려가지 않아 `docker stop` 으로 끝낸다. `--spring.main.web-application-type=none` 으로 웹 서버를 빼면 Spring Security 설정이 MVC 를 찾지 못해 기동이 실패한다(2026-12-07 로컬 확인). `backfill` 프로필은 포트 0 으로 뜬다.
+   - 운영 `disaster-backend` 안에서 `docker exec` 로 돌리지 않는다. 일회성 컨테이너라야 `docker stop` 으로 이 작업만 끝낼 수 있다.
+   - 확인한 것: `SPRING_PROFILES_ACTIVE=backfill java -jar app.jar --backfill.embed-only=true` 형태가 P5 코드로 로컬 복사본 DB·로컬 llama 에서 돌고 `embed-only 완료` 를 찍는다. 확인하지 않은 것: `docker compose run` 감싸기, 되돌린 코드(OpenAI 로 옛 컬럼 채우기)로 실행한 결과. 운영에서 처음 돌린다.
 4. 수집을 켠다. 채우는 동안 도착한 알림은 처리하지 않고 두었다가 이때 들어온다. 자정 전에 끝낸다.
 
 전환 중에 만들어진 이벤트 배정은 되돌리기로 바뀌지 않는다.
 
+**병합 전 검증 결과** (2026-12-07, 통과)
+- 라벨 272쌍(채점 224: 같은 사건 143, 다른 사건 81). 로컬 평가 사본 두 개를 지금 코드로 재클러스터링했다. 새 설정의 벡터는 012 의 sentence-transformers 벡터다(llama.cpp 와의 쌍 거리 차이 최대 0.00092).
+
+| 설정 | 과소병합 | 과병합 | 합 | 리포트 |
+|---|---|---|---|---|
+| 지금(`develop`, 3small 0.15/0.40) | 14 | 9 | 23 | [리포트](../../backend/evaluation/reports/2026-11_2026-12-07-p5-3small-current.md) |
+| 새(qwen 0.191/0.361) | 6 | 11 | 17 | [리포트](../../backend/evaluation/reports/2026-11_2026-12-07-p5-qwen-switch.md) |
+
+- 알림 1건 처리 시간(격리한 llama.cpp, CPU 4개·3GiB, 최근 사건 알림 100건): 중앙값 1.5초, p95 3.08초, 최대 4.55초. 오류 0건. DB 는 로컬 Postgres 라 운영 값과 다를 수 있다.
+
 ## P6. 옛 컬럼과 수집 끄기 설정 삭제
 
 - [ ] 의존: P5 배포 뒤 2주 이상 문제 없음
-- [ ] 파일: 새 마이그레이션, `backfill.py` 설명
+- [ ] 파일: 새 마이그레이션
 - [ ] 변경: `embedding` 컬럼과 그 인덱스를 지운다
 - [ ] 변경: P3b 의 수집 끄기 설정을 지운다(`DisasterFetchScheduler`, `application.yml`, `.env.example`, `CLAUDE.md`, `DisasterFetchSchedulerSwitchTest`, 운영 `.env` 의 `DISASTER_ALERT_FETCH_ENABLED`). P5 를 되돌릴 일이 없어진 뒤라 필요 없다
 - [ ] 보이는 결과: 되돌리기는 백업에서만 가능해진다

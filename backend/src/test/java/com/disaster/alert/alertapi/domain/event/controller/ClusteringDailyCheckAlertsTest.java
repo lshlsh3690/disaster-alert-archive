@@ -92,12 +92,12 @@ class ClusteringDailyCheckAlertsTest {
 
     /**
      * 알림 하나. unassigned=true 면 event_id 등 이벤트 열을 NULL 로 두고(미배정), false 면 위에서 만든 이벤트에 붙이고 합류 방식을 적는다.
-     * noEmbedding=true 면 embedding NULL. sn 은 외부 고유번호(UNIQUE)라 id 와 같은 큰 값을 쓴다.
+     * noEmbedding=true 면 embedding_qwen3 NULL. sn 은 외부 고유번호(UNIQUE)라 id 와 같은 큰 값을 쓴다.
      */
     private void insertAlert(long id, String kind, String createdAt, String type, String message,
                              boolean unassigned, boolean noEmbedding, String mergeMethod) {
         jdbc.update("INSERT INTO disaster_alert(disaster_alert_id, sn, message, created_at, disaster_type, alert_kind, "
-                        + "embedding, event_id, event_sequence_no, event_merge_method) "
+                        + "embedding_qwen3, event_id, event_sequence_no, event_merge_method) "
                         + "VALUES (?, ?, ?, CAST(? AS timestamp), ?, ?, CAST(? AS vector), ?, ?, ?)",
                 id, id, message, createdAt, type, kind,
                 noEmbedding ? null : vector(),
@@ -106,10 +106,10 @@ class ClusteringDailyCheckAlertsTest {
                 unassigned ? null : mergeMethod);
     }
 
-    /** 1536 차원 중 첫 칸만 1 인 pgvector 텍스트 - 값 자체는 상관없고 NULL 이 아니라는 점만 필요하다. */
+    /** 1024 차원 중 첫 칸만 1 인 pgvector 텍스트 - 값 자체는 상관없고 NULL 이 아니라는 점만 필요하다. */
     private static String vector() {
         StringBuilder sb = new StringBuilder("[");
-        for (int i = 0; i < 1536; i++) {
+        for (int i = 0; i < 1024; i++) {
             if (i > 0) sb.append(',');
             sb.append(i == 0 ? '1' : '0');
         }

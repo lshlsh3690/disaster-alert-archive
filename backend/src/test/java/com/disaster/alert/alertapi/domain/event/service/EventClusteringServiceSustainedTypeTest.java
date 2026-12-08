@@ -32,6 +32,7 @@ import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 /**
@@ -141,7 +142,7 @@ class EventClusteringServiceSustainedTypeTest {
     }
 
     private void verifyEmbeddingPathSkipped() {
-        verify(embeddingModel, never()).embed(anyString());
+        verifyNoInteractions(embeddingModel);
         verify(alertEmbeddingRepository, never()).findEmbeddingText(any());
         verify(disasterEventRepository, never())
                 .findTopCandidates(anyString(), any(String[].class), any(LocalDateTime.class), any(String[].class));

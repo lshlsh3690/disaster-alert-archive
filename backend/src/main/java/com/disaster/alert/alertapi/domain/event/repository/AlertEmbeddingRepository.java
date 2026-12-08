@@ -5,11 +5,12 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;
 
 /**
- * disaster_alert.embedding 컬럼 전용 native 접근.
+ * disaster_alert.embedding_qwen3 컬럼(Qwen3-Embedding-0.6B, 1024차원) 전용 native 접근.
+ * 옛 embedding 컬럼(text-embedding-3-small, 1536차원)은 되돌리기용으로 DB 에만 남아 있고 코드는 읽지 않는다.
  *
  * <p>임베딩 컬럼은 JPA 엔티티({@code DisasterAlert})에 매핑하지 않는다. 이유:
  * <ul>
- *   <li>pgvector 의 {@code VECTOR(1536)} 타입은 Hibernate 가 기본 인식 못 함 (별도 UserType 필요)</li>
+ *   <li>pgvector 의 {@code vector(1024)} 타입은 Hibernate 가 기본 인식 못 함 (별도 UserType 필요)</li>
  *   <li>읽기는 native distance 쿼리({@link DisasterEventRepository}) 로만 발생</li>
  *   <li>쓰기는 이 클래스의 명시적 UPDATE 로만 발생</li>
  * </ul>
@@ -27,7 +28,7 @@ public class AlertEmbeddingRepository {
      */
     public void updateEmbedding(Long alertId, String embedding) {
         jdbcTemplate.update(
-                "UPDATE disaster_alert SET embedding = CAST(? AS vector) WHERE disaster_alert_id = ?",
+                "UPDATE disaster_alert SET embedding_qwen3 = CAST(? AS vector) WHERE disaster_alert_id = ?",
                 embedding, alertId
         );
     }
@@ -35,11 +36,11 @@ public class AlertEmbeddingRepository {
     /**
      * 저장된 임베딩을 pgvector text 표현("[0.1,0.2,...]")으로 조회. 없으면 null.
      *
-     * <p>재클러스터링(임계값 튜닝) 시 OpenAI 재호출 없이 저장된 벡터를 그대로 후보 검색에 쓰기 위함.
+     * <p>재클러스터링(임계값 튜닝) 시 임베딩 서버 재호출 없이 저장된 벡터를 그대로 후보 검색에 쓰기 위함.
      */
     public String findEmbeddingText(Long alertId) {
         var result = jdbcTemplate.query(
-                "SELECT embedding::text FROM disaster_alert WHERE disaster_alert_id = ?",
+                "SELECT embedding_qwen3::text FROM disaster_alert WHERE disaster_alert_id = ?",
                 (rs, rowNum) -> rs.getString(1),
                 alertId
         );

@@ -68,7 +68,7 @@ docker compose -f docker-compose.dev.yml up postgres   # Postgres(pgvector/pgvec
 
 스키마는 Flyway로 관리합니다 (`backend/src/main/resources/db/migration/V*.sql`, `ddl-auto: validate`) — 이미 적용된 마이그레이션은 절대 수정하지 말고 새 `V{n}__description.sql`을 추가하세요. 법정동 번역 시딩과 여러 분기에 걸친 날씨 이력 백필용 시드 마이그레이션이 다수 존재합니다. `flyway.out-of-order: true`라 번호가 어긋난 미적용 마이그레이션도 실행됩니다.
 
-루트 `.env.example`은 백엔드용 템플릿이며 2026-08-12 기준 `application.yml`·`application-prod.yml`의 `${...}` 참조와 정확히 1:1로 맞춰져 있습니다 (프론트엔드는 `frontend/.env.local.example`). 환경변수를 추가/제거할 때 이 템플릿도 함께 갱신하고, 판단 기준은 항상 `application.yml`의 실제 참조로 삼으세요. Spring AI(임베딩·LLM 판정·번역)는 `OPENAI_API_KEY` 하나를 공유합니다. FCM 발송용 서비스 계정 키만은 환경변수가 아니라 클래스패스 파일(`backend/src/main/resources/firebase-service-account.json`)로 읽습니다 — `global/config/FirebaseConfig` 참고.
+루트 `.env.example`은 백엔드용 템플릿이며 2026-08-12 기준 `application.yml`·`application-prod.yml`의 `${...}` 참조와 정확히 1:1로 맞춰져 있습니다 (프론트엔드는 `frontend/.env.local.example`). 환경변수를 추가/제거할 때 이 템플릿도 함께 갱신하고, 판단 기준은 항상 `application.yml`의 실제 참조로 삼으세요. Spring AI 의 LLM 판정·번역은 `OPENAI_API_KEY` 하나를 공유하고, 임베딩은 OpenAI 키 없이 `LLAMA_BASE_URL`(기본 `http://llama:8080`)의 llama.cpp 로 갑니다. 로컬에서 직접 실행하는 백엔드는 `docker-compose.dev.yml` 의 `llama` 프로필 서버(`127.0.0.1:8082`)를 `LLAMA_BASE_URL=http://localhost:8082` 로 가리켜야 클러스터링이 임베딩을 얻습니다. FCM 발송용 서비스 계정 키만은 환경변수가 아니라 클래스패스 파일(`backend/src/main/resources/firebase-service-account.json`)로 읽습니다 — `global/config/FirebaseConfig` 참고.
 
 ## 아키텍처
 
@@ -88,7 +88,7 @@ docker compose -f docker-compose.dev.yml up postgres   # Postgres(pgvector/pgvec
 ### 이벤트 클러스터링 파이프라인 (가장 복잡한 서브시스템)
 
 원본 알림(`disasteralert`)은 임베딩 기반 클러스터링을 통해 `DisasterEvent`로 그룹핑됩니다. 관련 로직은 `domain/event/service/`에 모여 있습니다.
-- `EventClusteringService` — 메인 클러스터링 진입점. 지역(같은 시군구)으로 후보를 하드 필터링하고, 시간 윈도우 내에서 코사인 거리가 0.15 이하(유사도 0.85 이상)여야 기존 이벤트에 병합됩니다(설정 `clustering.merge-max-distance`, 기본 0.15 — 임베딩 모델을 비교할 때만 바꿉니다). 사고성 유형은 같은 시군구 후보에서 병합에 실패하면 `region_adjacency` 인접 시군구 후보(`clustering.adjacent-window-hours` 48h)를 임계값으로만 추가 검사합니다(LLM 폴백 없음).
+- `EventClusteringService` — 메인 클러스터링 진입점. 지역(같은 시군구)으로 후보를 하드 필터링하고, 시간 윈도우 내에서 코사인 거리가 `clustering.merge-max-distance`(0.191) 이하여야 기존 이벤트에 병합됩니다. 임베딩은 Qwen3-Embedding-0.6B(llama.cpp, 1024차원, `disaster_alert.embedding_qwen3`)이고, 본문 앞에 `backend/src/main/resources/embedding/instruction.txt` 지시문을 바이트 그대로 붙여 보냅니다 — 저장된 벡터가 이 파일 + 본문으로 만들어졌으므로 이 파일을 바꾸면 저장된 벡터를 모두 다시 만들어야 합니다. 거리 기준 셋(이 값·`llm-fallback.distance-ceil`·`cross-region.similarity-floor`)은 같은 문자라도 모델마다 거리가 달라 모델과 함께 바꿉니다(`specs/012-embedding-model-selection/decision.md`). 옛 `embedding` 컬럼(text-embedding-3-small, 1536차원)은 되돌리기용으로만 남아 있습니다(`specs/015-embedding-qwen-switch/plan.md`). 사고성 유형은 같은 시군구 후보에서 병합에 실패하면 `region_adjacency` 인접 시군구 후보(`clustering.adjacent-window-hours` 48h)를 임계값으로만 추가 검사합니다(LLM 폴백 없음).
 - 동물 탈출·출몰은 `EventClusteringService.clusterAnimal`(실종자 `clusterPerson` 바로 다음)이 판정 순간에 처리합니다 — 같은 종(`AnimalIdentity`) 알림이 든 직전 14일 이벤트 중 footprint 가 같거나 인접한 지역(토착종 시군구·이동종 시도)인 후보를 LLM 이 같은 개체인지 판정해 붙입니다. 2026-10-27 까지는 클러스터링 뒤 이벤트끼리 합치던 별도 패스(`EventCrossRegionService`)였으나, 원래 이벤트를 지워 평가에서 빠져 옮겼습니다(설정 키 `clustering.cross-region.*` 는 그대로).
 - `EventLLMDecisionService` — 위 서비스들이 borderline 병합 판정에 공용으로 사용하는 LLM 판정 호출부 (Spring AI + `gpt-4o-mini`). 호출당 비용이 들지만 on/off 플래그 없이 항상 동작하며, 사고성 유형 화이트리스트(`llm-fallback.accident-types`)·borderline 거리 구간(`llm-fallback.distance-ceil`)·이동 키워드(`mover-keywords`/`animal-keywords`) 게이트로 호출 대상을 좁힙니다.
 - `application.yml`의 `clustering.*` 블록 값들은 별도 `@ConfigurationProperties` 클래스 없이 `EventClusteringService`에 개별 `@Value` 필드로 흩어져 바인딩됩니다. 각 임계값/키워드 목록이 존재하는 이유(blob 방지, 유형별 머지 윈도우 등)가 한국어 주석으로 설명되어 있습니다. **클러스터링 임계값을 변경하기 전에 반드시 그 주석들을 먼저 읽으세요** — 대부분의 값은 임의가 아니라 실제 사건 데이터로 튜닝된 값입니다. (지속형 유형[폭염·한파·대설·강풍·가축질병]은 시군구 1개 알림이면 `sustained-types` 키 병합을 타고, 다지역(시군구 2개 이상) 알림은 지역 이벤트와 섞이지 않게 광역(broadcast) 경로로 갑니다(사고성 유형은 전파 허용이라 제외). 지속형 유형에만 임베딩 병합 하한을 0.65로 낮추던 `relaxed-threshold-types`·`relaxed-similarity-threshold`는 지속형 유형이 임베딩 경로에 오지 않아 실행되지 않는 분기라 2026-11-11 삭제했습니다.)
@@ -146,7 +146,7 @@ docker compose -f docker-compose.dev.yml up postgres   # Postgres(pgvector/pgvec
 
 VI/TH 는 2026-08-11 에 제거했습니다 — 법정동 명칭 시드가 EN/JA/ZH 뿐이라 본문만 모국어이고 지역명은 영어로 나오는 반쪽 상태였고, 오역을 검증할 수단도 없었습니다(한글 잔존·기호 개수 같은 기계적 검사는 오역이어도 전부 통과합니다). 이제 번역 대상 언어와 법정동 시드 언어가 **일치**합니다 — 새 언어를 추가할 때 이 둘을 함께 늘리지 않으면 그 불일치가 다시 생깁니다.
 
-모델은 `application.yml`의 `spring.ai.openai.chat` 기본값(`gpt-4o-mini`)이 아니라 `OpenAiTranslationClient.MODEL`이 per-call로 **`gpt-4o`를 오버라이드**합니다. 임베딩·LLM 판정은 그대로 `gpt-4o-mini`를 씁니다.
+모델은 `application.yml`의 `spring.ai.openai.chat` 기본값(`gpt-4o-mini`)이 아니라 `OpenAiTranslationClient.MODEL`이 per-call로 **`gpt-4o`를 오버라이드**합니다. LLM 판정은 그대로 `gpt-4o-mini`를 씁니다(임베딩은 OpenAI 가 아니라 llama.cpp).
 
 **`gpt-4o-mini`로 내리지 마세요 — 이미 시도했다가 되돌렸습니다.** 최초 상향 사유는 태국어 음차였고 TH 제거(2026-08-11)로 그 사유는 소멸했지만, mini 복귀를 실측하니 JA에서 발신기관 통용 한자 표기가 7/10 → 5/10으로(곡성군 `谷城郡`→`ゴクソン郡`), `폭염`→`猛暑`가 6/6 → 2/6으로(나머지는 `熱波`) 후퇴했고 지연시간도 줄지 않았습니다. 수치와 조건은 해당 상수의 javadoc에 있습니다.
 

@@ -105,7 +105,7 @@ class AssignmentReaderTest {
     }
 
     private void insertAlert(long id, String type, String createdAt, String embedding) {
-        jdbc.update("INSERT INTO disaster_alert(disaster_alert_id, sn, message, created_at, disaster_type, embedding) "
+        jdbc.update("INSERT INTO disaster_alert(disaster_alert_id, sn, message, created_at, disaster_type, embedding_qwen3) "
                         + "VALUES (?, ?, '테스트 본문', CAST(? AS timestamp), ?, CAST(? AS vector))",
                 id, id, createdAt, type, embedding);
     }
@@ -115,10 +115,10 @@ class AssignmentReaderTest {
                 alertId, districtCode);
     }
 
-    /** 1536 차원 중 hotIndex 번째만 1 인 pgvector 텍스트. */
+    /** 1024 차원 중 hotIndex 번째만 1 인 pgvector 텍스트. */
     private static String vector(int hotIndex) {
         StringBuilder sb = new StringBuilder("[");
-        for (int i = 0; i < 1536; i++) {
+        for (int i = 0; i < 1024; i++) {
             if (i > 0) sb.append(',');
             sb.append(i == hotIndex ? '1' : '0');
         }

@@ -19,10 +19,12 @@ import org.springframework.ai.embedding.EmbeddingModel;
 import org.springframework.test.util.ReflectionTestUtils;
 
 import java.time.LocalDateTime;
+import java.util.List;
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -69,7 +71,7 @@ class EventClusteringServiceAlertKindTest {
             alert.classifyAs(kind);
         }
         when(disasterAlertRepository.findById(1L)).thenReturn(Optional.of(alert));
-        when(embeddingModel.embed(anyString())).thenReturn(new float[]{0.1f, 0.2f});
+        when(embeddingModel.embed(anyList())).thenReturn(List.of(new float[]{0.1f, 0.2f}));
         when(disasterEventRepository.save(any(DisasterEvent.class))).thenAnswer(inv -> inv.getArgument(0));
         return alert;
     }

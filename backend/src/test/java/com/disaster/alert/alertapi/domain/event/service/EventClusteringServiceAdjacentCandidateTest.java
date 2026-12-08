@@ -194,7 +194,7 @@ class EventClusteringServiceAdjacentCandidateTest {
     }
 
     @Test
-    @DisplayName("c) 인접 후보 거리 0.30 > 임계 0.15: 병합하지 않고 신규 이벤트, 인접 후보로 LLM 호출 없음")
+    @DisplayName("c) 인접 후보 거리 0.30 > 임계 0.191: 병합하지 않고 신규 이벤트, 인접 후보로 LLM 호출 없음")
     void adjacentCandidateOverThreshold_createsNewEventWithoutLlm() {
         alert("화재", FIRE);
         sameRegionCandidates();
@@ -258,7 +258,7 @@ class EventClusteringServiceAdjacentCandidateTest {
     @DisplayName("g) 같은 시군구 borderline(LLM 대상) + 인접 임계 통과 후보: 인접 임계값 병합이 LLM 폴백보다 먼저(LLM 미호출)")
     void adjacentThresholdMerge_precedesLlmFallback() {
         alert("화재", FIRE);
-        sameRegionCandidates(0.30); // 0.15 < 0.30 <= 0.40 : LLM 폴백 대상
+        sameRegionCandidates(0.30); // 0.191 < 0.30 <= 0.40 : LLM 폴백 대상
         adjacentCandidates(0.10);
         candidateEvent(ADJACENT_EVENT_ID, "화재", now.minusHours(10));
 

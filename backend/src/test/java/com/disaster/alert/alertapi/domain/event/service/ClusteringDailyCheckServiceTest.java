@@ -147,7 +147,7 @@ class ClusteringDailyCheckServiceTest {
     }
 
     private void insertAlert(long id, String kind, String createdAt, String embedding) {
-        jdbc.update("INSERT INTO disaster_alert(disaster_alert_id, sn, message, created_at, disaster_type, alert_kind, embedding) "
+        jdbc.update("INSERT INTO disaster_alert(disaster_alert_id, sn, message, created_at, disaster_type, alert_kind, embedding_qwen3) "
                         + "VALUES (?, ?, '테스트 본문', CAST(? AS timestamp), '화재', ?, CAST(? AS vector))",
                 id, id, createdAt, kind, embedding);
     }
@@ -157,10 +157,10 @@ class ClusteringDailyCheckServiceTest {
                 EVENT_ID, alertId);
     }
 
-    /** 1536 차원 중 첫 칸만 1 인 pgvector 텍스트 - 값 자체는 상관없고 NULL 이 아니라는 점만 필요하다. */
+    /** 1024 차원 중 첫 칸만 1 인 pgvector 텍스트 - 값 자체는 상관없고 NULL 이 아니라는 점만 필요하다. */
     private static String vector() {
         StringBuilder sb = new StringBuilder("[");
-        for (int i = 0; i < 1536; i++) {
+        for (int i = 0; i < 1024; i++) {
             if (i > 0) sb.append(',');
             sb.append(i == 0 ? '1' : '0');
         }

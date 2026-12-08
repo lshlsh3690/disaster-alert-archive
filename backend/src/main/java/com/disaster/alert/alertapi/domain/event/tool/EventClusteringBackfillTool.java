@@ -22,7 +22,7 @@ import java.util.Map;
  *
  * <p><b>3가지 모드</b>
  * <ul>
- *   <li>기본: {@code embedding IS NULL} 알림을 1건씩 임베딩+클러스터링 (순차, 느림)</li>
+ *   <li>기본: 임베딩이 없는 미배정 알림을 1건씩 임베딩+클러스터링 (순차, 느림)</li>
  *   <li>{@code --backfill.embed-only=true}: 임베딩만 <b>배치</b>로 생성·저장 (빠름, 클러스터링 X)</li>
  *   <li>{@code --backfill.recluster=true}: 저장된 임베딩으로 재클러스터링 (임베딩 호출 X, 튜닝용).
  *       단 사고성 유형의 borderline 후보는 LLM 폴백(gpt-4o-mini)을 호출하므로 완전히 공짜는 아니다</li>
@@ -36,7 +36,8 @@ import java.util.Map;
  * <pre>
  * export SPRING_PROFILES_ACTIVE=backfill
  * cd backend && set -a && source ../.env.dev && set +a
- * # 1) 배치 임베딩 (전체, ~분 단위)
+ * export LLAMA_BASE_URL=http://localhost:8082   # docker-compose.dev.yml 의 llama(--profile llama)
+ * # 1) 배치 임베딩 (llama.cpp CPU 기준 8건에 약 13초, 6만 건이면 하루 남짓)
  * ./gradlew bootRun --args='--backfill.embed-only=true'
  * # 2) 이벤트 비우기 — 알림의 이벤트 배정(event_ 컬럼 5개)을 먼저 지우고, 이벤트를 참조하는 번역·위험도 표를 비운 뒤
  * #    이벤트를 DELETE 한다. disaster_alert.event_id 가 disaster_events 를 참조해 disaster_events 는 TRUNCATE 할 수 없다
@@ -63,11 +64,12 @@ public class EventClusteringBackfillTool implements ApplicationRunner {
     private final JdbcTemplate jdbcTemplate;
 
     /**
-     * 임베딩 배치 호출 크기 — 한 번에 보낼 입력 수(2026-11-27 200 → 500, 사용자 결정: 6만 건 채우기 호출 313 → 126번).
-     * OpenAI 는 요청당 입력 2,048개까지 받는다. TEI 로 채울 때는 컨테이너를 --max-client-batch-size 500 이상으로 띄워야 한다(backend/evaluation/README.md).
-     * 토큰 수·비용·임베딩 결과는 묶음 크기와 무관하다.
+     * 임베딩 배치 호출 크기 — 한 번에 보낼 입력 수. 묶음 하나를 임베딩하는 동안 DB 트랜잭션과 커넥션 1개가 열려 있다
+     * ({@link EventClusteringService#storeEmbeddings}).
+     * llama.cpp(CPU)는 8건에 보통 13초, 느릴 때 25초 걸려(specs/015 P4) 임베딩 읽기 시간 제한(60초) 안에 들고, 한 묶음이
+     * 실패해도 8건만 다시 채우면 된다. 500건이면 한 요청이 10분을 넘는다.
      */
-    private static final int EMBED_BATCH_SIZE = 500;
+    private static final int EMBED_BATCH_SIZE = 8;
 
     @Override
     public void run(ApplicationArguments args) {
@@ -161,12 +163,12 @@ public class EventClusteringBackfillTool implements ApplicationRunner {
     }
 
     /**
-     * 임베딩만 배치로 생성·저장 (클러스터링 X). embedding IS NULL 대상.
-     * {@link #EMBED_BATCH_SIZE}건씩 묶어 임베딩 호출 → 6만 건도 분 단위.
+     * 임베딩만 배치로 생성·저장 (클러스터링 X). embedding_qwen3 IS NULL 대상.
+     * {@link #EMBED_BATCH_SIZE}건씩 묶어 임베딩 호출한다. 묶음이 실패하면 그 묶음만 비어 남아 다시 실행하면 채운다.
      */
     private void runEmbedOnly(Integer limit) {
         String sql = "SELECT disaster_alert_id, message FROM disaster_alert "
-                + "WHERE embedding IS NULL AND message IS NOT NULL AND message <> '' "
+                + "WHERE embedding_qwen3 IS NULL AND message IS NOT NULL AND message <> '' "
                 + "ORDER BY created_at ASC"
                 + (limit == null ? "" : " LIMIT " + limit);
         List<Map<String, Object>> rows = jdbcTemplate.queryForList(sql);
@@ -196,12 +198,13 @@ public class EventClusteringBackfillTool implements ApplicationRunner {
     /**
      * created_at ASC 정렬 대상 ID 목록.
      *
-     * <p>recluster=false (기본): {@code embedding IS NULL} 만 — 임베딩 미생성 알림만 처리(재실행 안전).
-     * <p>recluster=true: {@code embedding IS NOT NULL} 전체 — 이미 임베딩된 알림을 다시 클러스터링
+     * <p>recluster=false (기본): 임베딩이 없고 이벤트에도 배정되지 않은 알림만(재실행 안전).
+     * 배정된 알림은 clusterNewAlert 가 바로 돌아가므로 벡터는 embed-only 로 채운다.
+     * <p>recluster=true: {@code embedding_qwen3 IS NOT NULL} 전체 — 이미 임베딩된 알림을 다시 클러스터링
      * (튜닝 시 이벤트 비우고 저장 벡터로 재구성).
      */
     private List<Long> fetchAlertIds(Integer limit, boolean recluster) {
-        String where = recluster ? "embedding IS NOT NULL" : "embedding IS NULL";
+        String where = recluster ? "embedding_qwen3 IS NOT NULL" : "embedding_qwen3 IS NULL AND event_id IS NULL";
         // created_at 이 같은 알림은 id 오름차순으로 처리한다 — 처리 순서가 실행마다 달라지면 같은 데이터로도 클러스터링 결과가 달라진다
         String sql = "SELECT disaster_alert_id FROM disaster_alert WHERE " + where
                 + " ORDER BY created_at ASC, disaster_alert_id ASC"

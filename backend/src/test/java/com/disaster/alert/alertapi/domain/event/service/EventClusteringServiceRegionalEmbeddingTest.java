@@ -25,6 +25,7 @@ import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.never;
@@ -36,7 +37,7 @@ import static org.mockito.Mockito.when;
  *
  * <p>지역 한정 유형은 유형+시군구+시간창 규칙으로 병합하고 바로 끝나서 임베딩을 한 번도 만들지 않았다.
  * 그 결과 00:30 구조 검사가 이 알림들을 "임베딩 없음"(장애 신호)으로 세고, 이 이벤트들이
- * 다른 유형 문자의 임베딩 후보(embedding IS NOT NULL)로도 잡히지 않았다.
+ * 다른 유형 문자의 임베딩 후보(embedding_qwen3 IS NOT NULL)로도 잡히지 않았다.
  * 묶는 판단은 지금처럼 규칙이 하고, 임베딩은 판단에 쓰지 않는다. 순수 Mockito 단위 테스트(DB 없음).
  */
 @ExtendWith(MockitoExtension.class)
@@ -80,7 +81,7 @@ class EventClusteringServiceRegionalEmbeddingTest {
 
         // 이 알림에는 저장된 임베딩이 아직 없다 - "임베딩 없음" 상태가 이 테스트의 출발점이다.
         when(alertEmbeddingRepository.findEmbeddingText(ALERT_ID)).thenReturn(null);
-        when(embeddingModel.embed(anyString())).thenReturn(new float[]{0.1f, 0.2f});
+        when(embeddingModel.embed(anyList())).thenReturn(List.of(new float[]{0.1f, 0.2f}));
 
         // 규칙이 같은 시군구의 진행 중 산불 이벤트(55번)를 병합 대상으로 고른다.
         targetEvent = DisasterEvent.builder().id(TARGET_EVENT_ID).primaryDisasterType("산불")
@@ -136,14 +137,14 @@ class EventClusteringServiceRegionalEmbeddingTest {
     @Test
     @DisplayName("임베딩 생성이 예외로 실패해도 규칙 병합은 그대로 이뤄진다")
     void embeddingFailure_doesNotBlockRuleMerge() {
-        // Given: OpenAI 임베딩 호출이 실패한다(네트워크 오류·한도 초과 등).
-        when(embeddingModel.embed(anyString())).thenThrow(new RuntimeException("embedding down"));
+        // Given: 임베딩 서버 호출이 실패한다(연결 실패·시간 초과·입력 초과 400 등).
+        when(embeddingModel.embed(anyList())).thenThrow(new RuntimeException("embedding down"));
 
         // When: 예외가 clusterNewAlert 밖으로 새어 나오면 안 된다.
         service.clusterNewAlert(ALERT_ID);
 
         // Then: 임베딩 시도는 했고(빈 테스트 방지), 실패했으니 저장은 없으며, 병합은 규칙대로 끝났다.
-        verify(embeddingModel).embed(anyString());
+        verify(embeddingModel).embed(anyList());
         verify(alertEmbeddingRepository, never()).updateEmbedding(eq(ALERT_ID), anyString());
         assertMergedByRuleIntoTarget();
     }

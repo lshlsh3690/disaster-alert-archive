@@ -88,7 +88,7 @@ public interface DisasterEventRepository extends JpaRepository<DisasterEvent, Lo
      * <ol>
      *   <li>이벤트 last_alert_at 이 sinceTime 이후 (7일 윈도우)</li>
      *   <li>이벤트의 알림 중 하나라도 새 알림과 시군구 교집합 (<b>지역 hard 필터</b>)</li>
-     *   <li>코사인 거리 (embedding &lt;=&gt; new_emb) 최소값 기준 정렬, 상위 3개</li>
+     *   <li>코사인 거리 (embedding_qwen3 &lt;=&gt; new_emb) 최소값 기준 정렬, 상위 3개</li>
      * </ol>
      *
      * <p>두 쿼리로 나눈다: 기간 안의 비광역 이벤트를 받고({@link #findRecentEventIds}), 그중 새 알림과 같은
@@ -135,11 +135,11 @@ public interface DisasterEventRepository extends JpaRepository<DisasterEvent, Lo
      */
     @Query(value = """
             SELECT a.event_id,
-                   MIN(a.embedding <=> CAST(:newEmbedding AS vector)) AS min_distance
+                   MIN(a.embedding_qwen3 <=> CAST(:newEmbedding AS vector)) AS min_distance
             FROM disaster_alert a
             JOIN disaster_alert_region r ON r.disaster_alert_id = a.disaster_alert_id
             WHERE a.event_id IN (:eventIds)
-              AND a.embedding IS NOT NULL
+              AND a.embedding_qwen3 IS NOT NULL
               AND LEFT(r.legal_district_code, 5) = ANY(CAST(:sigunguCodes AS varchar[]))
               AND (a.disaster_type IS NULL OR a.disaster_type <> ALL(CAST(:excludedAlertTypes AS varchar[])))
             GROUP BY a.event_id
@@ -178,12 +178,12 @@ public interface DisasterEventRepository extends JpaRepository<DisasterEvent, Lo
      */
     @Query(value = """
             SELECT a.event_id,
-                   MIN(a.embedding <=> CAST(:newEmbedding AS vector)) AS min_distance
+                   MIN(a.embedding_qwen3 <=> CAST(:newEmbedding AS vector)) AS min_distance
             FROM disaster_alert a
             JOIN disaster_alert_region r ON r.disaster_alert_id = a.disaster_alert_id
             JOIN region_adjacency ra     ON ra.neighbor_code = LEFT(r.legal_district_code, 5)
             WHERE a.event_id IN (:eventIds)
-              AND a.embedding IS NOT NULL
+              AND a.embedding_qwen3 IS NOT NULL
               AND ra.region_code = ANY(CAST(:sigunguCodes AS varchar[]))
               AND (a.disaster_type IS NULL OR a.disaster_type <> ALL(CAST(:excludedAlertTypes AS varchar[])))
             GROUP BY a.event_id
@@ -201,7 +201,7 @@ public interface DisasterEventRepository extends JpaRepository<DisasterEvent, Lo
      * 재난용.
      *
      * <p>{@link #findTopCandidates}와 달리 <b>임베딩(본문)을 보지 않는다</b> — 한 산불/호우 episode 가
-     * 같은 시군구에서 며칠 burst 로 쏟아질 때 본문 텍스트가 갈려(코사인&lt;0.85) 임베딩으로는 한 사건이
+     * 같은 시군구에서 며칠 burst 로 쏟아질 때 본문 텍스트가 갈려(바로 병합 거리 초과) 임베딩으로는 한 사건이
      * 수십 개로 파편화되기 때문. 유형 자체를 키로 삼되, 태풍({@link #findFirstByBroadcastTrue...})처럼
      * 전국으로 풀지 않고 <b>시군구 교집합</b>으로 묶어 전국 blob 을 차단한다.
      *
@@ -415,14 +415,14 @@ public interface DisasterEventRepository extends JpaRepository<DisasterEvent, Lo
      */
     @Query(value = """
             SELECT e.id AS event_id,
-                   MIN(da.embedding <=> CAST(:newEmbedding AS vector)) AS min_distance
+                   MIN(da.embedding_qwen3 <=> CAST(:newEmbedding AS vector)) AS min_distance
             FROM disaster_events e
             JOIN disaster_alert da ON da.event_id = e.id
             WHERE e.last_alert_at > :sinceTime
               AND e.first_alert_at <= :untilTime
               AND e.is_broadcast = false
               AND e.id <> :selfEventId
-              AND da.embedding IS NOT NULL
+              AND da.embedding_qwen3 IS NOT NULL
               AND EXISTS (
                   SELECT 1 FROM disaster_alert da2
                   WHERE da2.event_id = e.id
@@ -443,7 +443,7 @@ public interface DisasterEventRepository extends JpaRepository<DisasterEvent, Lo
                     )
               )
             GROUP BY e.id
-            HAVING MIN(da.embedding <=> CAST(:newEmbedding AS vector)) <= :maxDistance
+            HAVING MIN(da.embedding_qwen3 <=> CAST(:newEmbedding AS vector)) <= :maxDistance
             ORDER BY min_distance ASC
             LIMIT :limit
             """, nativeQuery = true)
@@ -471,14 +471,14 @@ public interface DisasterEventRepository extends JpaRepository<DisasterEvent, Lo
      */
     @Query(value = """
             SELECT e.id AS event_id,
-                   MIN(da.embedding <=> CAST(:newEmbedding AS vector)) AS min_distance
+                   MIN(da.embedding_qwen3 <=> CAST(:newEmbedding AS vector)) AS min_distance
             FROM disaster_events e
             JOIN disaster_alert da ON da.event_id = e.id
             WHERE e.last_alert_at > :sinceTime
               AND e.first_alert_at <= :untilTime
               AND e.is_broadcast = false
               AND e.id <> :selfEventId
-              AND da.embedding IS NOT NULL
+              AND da.embedding_qwen3 IS NOT NULL
               AND EXISTS (
                   SELECT 1 FROM disaster_alert da2
                   WHERE da2.event_id = e.id
@@ -499,7 +499,7 @@ public interface DisasterEventRepository extends JpaRepository<DisasterEvent, Lo
                     )
               )
             GROUP BY e.id
-            HAVING MIN(da.embedding <=> CAST(:newEmbedding AS vector)) <= :maxDistance
+            HAVING MIN(da.embedding_qwen3 <=> CAST(:newEmbedding AS vector)) <= :maxDistance
             ORDER BY min_distance ASC
             LIMIT :limit
             """, nativeQuery = true)

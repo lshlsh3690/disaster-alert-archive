@@ -51,7 +51,7 @@ class EventClusteringServiceAlwaysOnTest {
         ReflectionTestUtils.setField(service, "maxRegionSpan", 10);
         ReflectionTestUtils.setField(service, "nationwideSidoSpan", 8);
         ReflectionTestUtils.setField(service, "personWindowHours", 336);
-        ReflectionTestUtils.setField(service, "llmFallbackDistanceCeil", 0.40);
+        ReflectionTestUtils.setField(service, "llmFallbackDistanceCeil", 0.361);
         ReflectionTestUtils.setField(service, "accidentTypesCsv",
                 "기타,화재,산불,붕괴,교통사고,교통통제,교통,환경오염사고,정전,통신,테러,지진,지진해일,수도");
         ReflectionTestUtils.setField(service, "animalKeywords", "탈출|출몰|멧돼지|들개|늑대");

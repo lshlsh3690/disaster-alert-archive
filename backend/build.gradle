@@ -42,8 +42,7 @@ dependencies {
     annotationProcessor 'jakarta.persistence:jakarta.persistence-api'
     annotationProcessor 'jakarta.annotation:jakarta.annotation-api'
 
-    // Spring AI — OpenAI Embedding (text-embedding-3-small, dimensions=1536)
-    // 컨테이너 추가 없음. 기존 Spring Boot 프로세스 안에서 라이브러리로 동작.
+    // Spring AI — OpenAI 채팅(번역·LLM 판정)과, 같은 OpenAI 호환 API 로 부르는 llama.cpp 임베딩(Qwen3-Embedding-0.6B, 1024차원)
     implementation 'org.springframework.ai:spring-ai-starter-model-openai'
 
     // pgvector JDBC 타입 매핑 (com.pgvector.PGvector)

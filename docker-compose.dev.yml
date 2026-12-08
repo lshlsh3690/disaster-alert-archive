@@ -41,7 +41,7 @@ services:
       - .env.dev
 
   # ── 임베딩 서버(llama.cpp) ──────────────────────────────────────────────────────────────
-  # docker-compose.prod.yml 의 llama 와 같은 이미지·모델·옵션. 백엔드는 아직 쓰지 않는다(specs/015-embedding-qwen-switch/plan.md P2).
+  # docker-compose.prod.yml 의 llama 와 같은 이미지·모델·옵션. 직접 실행(bootRun)하는 백엔드는 LLAMA_BASE_URL=http://localhost:8082 로 쓴다.
   # 띄우기: LLAMA_MODEL_DIR=<모델 폴더 절대 경로> docker compose -f docker-compose.dev.yml --profile llama up -d llama
   # 운영 llama 가 127.0.0.1:8081 을 쓰므로 8082 로 연다. 운영 맥북에서 띄우면 운영 컨테이너와 Docker 메모리를 함께 쓴다.
   llama:

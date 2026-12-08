@@ -81,3 +81,7 @@ curl -s http://127.0.0.1:4000/key/generate -H "Authorization: Bearer sk-local-ll
 ```
 
 앱은 `--spring.ai.openai.base-url=http://localhost:4000 --spring.ai.openai.api-key=<가상 키>` 로 부른다.
+이 두 값은 채팅만 바꾼다. 임베딩은 `spring.ai.openai.embedding.base-url`(llama.cpp, specs/015)을 따로 쓰므로, 임베딩도 프록시로 보내려면
+`--spring.ai.openai.embedding.base-url=http://localhost:4000 --spring.ai.openai.embedding.api-key=<가상 키> --spring.ai.openai.embedding.options.model=<litellm-config.yaml 의 model_name>`
+을 함께 준다. 모델을 주지 않으면 Spring AI 기본값 `text-embedding-ada-002` 가 가는데, 이 이름은 `litellm-config.yaml` 에 없다.
+`litellm-config.yaml` 의 `Qwen/Qwen3-Embedding-0.6B` 가 가리키는 호스트 8081 은 지금 운영 llama(`disaster-llama`) 포트다. 실험은 다른 포트에 띄운 서버로 바꿔 쓴다.

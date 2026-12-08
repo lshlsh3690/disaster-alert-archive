@@ -87,7 +87,7 @@ services:
     volumes:
       - postgres_data:/var/lib/postgresql/data
 
-  # 임베딩 서버(Qwen3-Embedding-0.6B). 백엔드는 아직 쓰지 않는다(specs/015-embedding-qwen-switch/plan.md P2).
+  # 임베딩 서버(Qwen3-Embedding-0.6B). 백엔드가 LLAMA_BASE_URL(기본 http://llama:8080)로 부른다.
   # 이미지·모델 파일·실행 옵션은 specs/012-embedding-model-selection/decision.md "고정한 구성"과 같다.
   llama:
     image: ghcr.io/ggml-org/llama.cpp@sha256:6b0fd6310fcc703a1a28159848a4c34f4342b739c0bbe3d6ad681ed9b561faca

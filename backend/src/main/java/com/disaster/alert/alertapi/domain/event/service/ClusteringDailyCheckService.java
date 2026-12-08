@@ -41,17 +41,17 @@ public class ClusteringDailyCheckService {
     private static final String COUNT_NO_EMBEDDING = """
             SELECT COUNT(*) FROM disaster_alert
             WHERE created_at >= ? AND created_at < ? AND alert_kind = 'INCIDENT'
-              AND embedding IS NULL
+              AND embedding_qwen3 IS NULL
             """;
 
     // 펼친 목록 = 위 미배정 건수와 임베딩 없음 건수가 센 알림의 합집합. 정렬 끝에 id 를 둬 같은 시각 알림의 순서를 고정한다.
     private static final String SELECT_PROBLEM_ALERTS = """
             SELECT disaster_alert_id, created_at, disaster_type, message,
-                   (event_id IS NULL) AS unassigned, (embedding IS NULL) AS no_embedding,
+                   (event_id IS NULL) AS unassigned, (embedding_qwen3 IS NULL) AS no_embedding,
                    event_id, event_merge_method
             FROM disaster_alert
             WHERE created_at >= ? AND created_at < ? AND alert_kind = 'INCIDENT'
-              AND (event_id IS NULL OR embedding IS NULL)
+              AND (event_id IS NULL OR embedding_qwen3 IS NULL)
             ORDER BY created_at, disaster_alert_id
             """;
 

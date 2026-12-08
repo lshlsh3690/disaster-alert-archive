@@ -106,7 +106,7 @@ class DisasterEventRepositoryRegionalEmbeddingExclusionTest {
         // 이벤트: 기간(SINCE 이후)·비광역(is_broadcast 기본 false)이라 findRecentEventIds 후보에 든다
         jdbc.update("INSERT INTO disaster_events(id, event_title, first_alert_at, last_alert_at, alert_count) "
                 + "VALUES (?, '임베딩 제외 테스트 이벤트', '2001-03-04 10:00:00', '2001-03-04 10:00:00', 1)", EVENT_ID);
-        jdbc.update("INSERT INTO disaster_alert(disaster_alert_id, sn, message, created_at, disaster_type, embedding, "
+        jdbc.update("INSERT INTO disaster_alert(disaster_alert_id, sn, message, created_at, disaster_type, embedding_qwen3, "
                         + "event_id, event_sequence_no) "
                         + "VALUES (?, ?, '테스트 본문', '2001-03-04 10:00:00', ?, CAST(? AS vector), ?, 1)",
                 ALERT_ID, ALERT_ID, disasterType, embedding(), EVENT_ID);
@@ -121,10 +121,10 @@ class DisasterEventRepositoryRegionalEmbeddingExclusionTest {
         return rows.stream().map(r -> ((Number) r[0]).longValue()).toList();
     }
 
-    /** 첫 차원만 1 인 1536차원 벡터 문자열 — 같은 벡터끼리는 코사인 거리 0. */
+    /** 첫 차원만 1 인 1024차원 벡터 문자열 — 같은 벡터끼리는 코사인 거리 0. */
     private static String embedding() {
         StringBuilder sb = new StringBuilder("[1");
-        for (int i = 1; i < 1536; i++) {
+        for (int i = 1; i < 1024; i++) {
             sb.append(",0");
         }
         return sb.append("]").toString();

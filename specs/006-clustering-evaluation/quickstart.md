@@ -10,7 +10,7 @@
 
 1. **평가 사본**: 운영 스냅샷을 로컬 docker Postgres 에 복사한다(현재 기준선 사본 `disaster_alert_eval_v5`, 알림 62,554건).
 2. **분류 확인**: 사본의 `alert_kind` 가 채워져 있어야 한다. **평가는 반드시 분류가 채워진 사본에서 돌린다** — 비어 있으면 비사건도 클러스터링돼 산불 예방 안내가 산불 이벤트를 끝없이 이어 붙인다(research.md 3절 곁가지). 비었으면 `AlertKindBackfillTool`(프로필 `alert-kind-backfill`)로 채운다. 도구에 범위 지정 기능이 없어(`--alert-kind.limit`, `--alert-kind.threads` 뿐), 일부만 분류할 때는 대상 범위를 고르고 나머지를 `INCIDENT` 로 채우는 일을 도구를 돌리기 전에 SQL 로 한다.
-3. **재클러스터링**: 클러스터링 코드나 설정을 바꿨다면 사본을 다시 묶는다. 알림의 이벤트 배정(`disaster_alert` 의 `event_` 컬럼 5개)을 `NULL` 로 지우고, `disaster_events` 를 참조하는 `disaster_event_translation`·`event_region_impact`·`region_risk_index` 를 `TRUNCATE` 한 뒤, `disaster_events` 를 `DELETE` 한다. `disaster_alert.event_id` 가 `disaster_events` 를 참조해 `disaster_events` 는 `TRUNCATE` 할 수 없다(`TRUNCATE … CASCADE` 는 `disaster_alert` 까지 비우므로 절대 쓰지 않는다). 위험도 기능은 2026-11-05 에 삭제됐지만 그 두 테이블과 외래 키는 남아 있어 지금도 비워야 한다. 그다음 `EventClusteringBackfillTool --backfill.recluster=true` 를 돌린다. 명령은 `EventClusteringBackfillTool` javadoc 의 권장 절차와 [`backend/evaluation/README.md`](../../backend/evaluation/README.md). 로그를 파일로 남긴다(틀린 쌍을 들여다볼 때 쓴다). LLM 폴백은 켠 상태가 기준이고, borderline 사고성 건은 LLM 을 부르므로 비용이 든다(분류 1건·폴백 1회 각 약 $0.0003, `gpt-4o-mini`).
+3. **재클러스터링**: 클러스터링 코드나 설정을 바꿨다면 사본을 다시 묶는다. 재클러스터링은 `embedding_qwen3` 가 있는 알림만 처리하므로, 비어 있는 사본은 llama.cpp 를 띄우고 `--backfill.embed-only=true` 로 먼저 채운다(아래 "틀린 쌍을 들여다보는 법"의 후보 SQL 도 이 컬럼이 없는 알림을 뺀다). 알림의 이벤트 배정(`disaster_alert` 의 `event_` 컬럼 5개)을 `NULL` 로 지우고, `disaster_events` 를 참조하는 `disaster_event_translation`·`event_region_impact`·`region_risk_index` 를 `TRUNCATE` 한 뒤, `disaster_events` 를 `DELETE` 한다. `disaster_alert.event_id` 가 `disaster_events` 를 참조해 `disaster_events` 는 `TRUNCATE` 할 수 없다(`TRUNCATE … CASCADE` 는 `disaster_alert` 까지 비우므로 절대 쓰지 않는다). 위험도 기능은 2026-11-05 에 삭제됐지만 그 두 테이블과 외래 키는 남아 있어 지금도 비워야 한다. 그다음 `EventClusteringBackfillTool --backfill.recluster=true` 를 돌린다. 명령은 `EventClusteringBackfillTool` javadoc 의 권장 절차와 [`backend/evaluation/README.md`](../../backend/evaluation/README.md). 로그를 파일로 남긴다(틀린 쌍을 들여다볼 때 쓴다). LLM 폴백은 켠 상태가 기준이고, borderline 사고성 건은 LLM 을 부르므로 비용이 든다(분류 1건·폴백 1회 각 약 $0.0003, `gpt-4o-mini`).
 4. **평가**: 아래 "실행"으로 리포트를 만든다.
 5. **비교**: 튜닝 전 리포트와 diff 한다(아래 "튜닝 전후 비교").
 
@@ -95,7 +95,7 @@ set -a; . ../.env.dev; set +a
 - 유형: 두 알림의 재난 유형(다르면 "A/B").
 - 같은 시군구: 두 알림이 시군구(법정동 코드 앞 5자리)를 하나라도 공유하면 "예".
 - 간격(시간): 두 알림 발송 시각의 차.
-- 본문 거리: 두 알림 본문 임베딩의 코사인 거리(작을수록 비슷, 병합 기준은 0.15 이하). 임베딩이 없으면 "-".
+- 본문 거리: 두 알림 본문 임베딩(`embedding_qwen3`)의 코사인 거리(작을수록 비슷, 병합 기준은 `merge-max-distance` 0.191 이하). 임베딩이 없으면 "-". 임베딩을 Qwen3-Embedding-0.6B 로 바꾸기 전(specs/015) 리포트의 거리는 text-embedding-3-small 거리라 지금 값과 견주지 않는다.
 - 종류: `과소병합`(같은 사건인데 안 묶음) 또는 `과병합`(다른 사건인데 묶음). 2026-11-07 에 추가한 칸이라 그 전 리포트에는 없다. 2026-11-11 이전 리포트는 같은 뜻을 `놓침`·`잘못 묶음`으로 적었다.
 
 리포트를 볼 때는 전체 쌍 수 대비 계산에 쓰인 쌍 수("제외" 줄)를 함께 본다. 리포트는 `backend/evaluation/reports/` 에 둔다. 지표 변경 전 F1 기준점은 `2026-11_2026-11-11-recheck.md`(78.5점)이고, 호우 72h 튜닝 결과는 `2026-11_2026-11-12-rain72.md`(90.2점)다. 2026-11-09 이전 리포트는 지운 예전 셋으로 잰 기록이라 이 셋과 직접 비교하지 않는다(그중 `*_2026-10-19.md` 세 개가 이 도구로 잰 첫 기준점, 그 전 `before.md`·`after_v0.md` 등은 옛 형식).
@@ -116,16 +116,16 @@ set -a; . ../.env.dev; set +a
 SELECT event_id FROM disaster_alert WHERE disaster_alert_id = <먼저 알림 id>;
 
 -- 나중 알림 기준으로 같은 시군구·168h 안 후보를 거리순으로 재현
-WITH t AS (SELECT embedding, created_at FROM disaster_alert WHERE disaster_alert_id = <나중 알림 id>),
+WITH t AS (SELECT embedding_qwen3, created_at FROM disaster_alert WHERE disaster_alert_id = <나중 알림 id>),
      s AS (SELECT DISTINCT left(legal_district_code,5) c FROM disaster_alert_region WHERE disaster_alert_id = <나중 알림 id>)
-SELECT a.event_id, round(min(a.embedding <=> (SELECT embedding FROM t))::numeric,4) AS dist
+SELECT a.event_id, round(min(a.embedding_qwen3 <=> (SELECT embedding_qwen3 FROM t))::numeric,4) AS dist
 FROM disaster_alert a
 JOIN disaster_alert_region r ON r.disaster_alert_id = a.disaster_alert_id
 JOIN disaster_events e ON e.id = a.event_id
 WHERE e.is_broadcast = false
   AND left(r.legal_district_code,5) IN (SELECT c FROM s)
   AND a.created_at < (SELECT created_at FROM t)
-  AND a.embedding IS NOT NULL
+  AND a.embedding_qwen3 IS NOT NULL
   -- 이벤트의 마지막 알림(판정 시점 이전)이 168h 안인가 = 168h 안에 알림이 하나라도 있는가
   AND EXISTS (SELECT 1 FROM disaster_alert a2
               WHERE a2.event_id = a.event_id
