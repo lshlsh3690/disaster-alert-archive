@@ -66,16 +66,16 @@ public class AuthService {
         }
 
         String email = jwtTokenProvider.getClaims(refreshToken).getSubject();
-        if (!refreshTokenService.matches(email, refreshToken)) {
-            throw new CustomException(ErrorCode.INVALID_REFRESH_TOKEN);
-        }
-
         Member member = memberService.findByEmail(email);
 
         String newAccessToken = jwtTokenProvider.generateToken(member.getId(), member.getEmail(), member.getRole().name());
         String newRefreshToken = jwtTokenProvider.generateRefreshToken(member.getEmail());
 
-        refreshTokenService.save(member.getEmail(), newRefreshToken, Duration.ofSeconds(jwtTokenProvider.getRefreshTokenExpiration()));
+        // 로그아웃했거나 이미 교체된 토큰이면 여기서 거부된다
+        if (!refreshTokenService.rotate(email, refreshToken, newRefreshToken,
+                Duration.ofSeconds(jwtTokenProvider.getRefreshTokenExpiration()))) {
+            throw new CustomException(ErrorCode.INVALID_REFRESH_TOKEN);
+        }
 
         return ReissueResponse.of(newAccessToken, newRefreshToken);
     }

@@ -22,8 +22,6 @@ class AuthServiceTest {
     private AuthService authService;
 
     @Autowired
-    private RefreshTokenService refreshTokenService;
-    @Autowired
     private MemberService memberService;
 
     @Test
@@ -33,7 +31,7 @@ class AuthServiceTest {
         LoginRequest loginRequest = new LoginRequest("asdf3@naver.com", "asdf3");
         LoginResponse login = authService.login(loginRequest);
 
-        assertTrue(refreshTokenService.matches(login.getEmail(), login.getRefreshToken()), "Refresh Token이 저장되어야 합니다.");
+        assertTrue(login.getRefreshToken() != null, "Refresh Token이 발급되어야 합니다.");
 
         ReissueRequest reissueRequest = new ReissueRequest(login.getRefreshToken());
         ReissueResponse reissue = authService.reissue(reissueRequest.refreshToken());

@@ -25,10 +25,14 @@ public class RefreshTokenService {
         refreshTokenRepository.upsert(email, TokenHash.of(refreshToken), LocalDateTime.now().plus(ttl));
     }
 
-    /** 저장된 토큰과 같고 아직 만료 전이면 true. 로그아웃했거나 다른 토큰으로 바뀌었으면 false. */
-    @Transactional(readOnly = true)
-    public boolean matches(String email, String refreshToken) {
-        return refreshTokenRepository.existsValid(email, TokenHash.of(refreshToken), LocalDateTime.now());
+    /**
+     * 저장된 토큰이 current 이고 만료 전일 때만 next 로 바꾼다. 같은 current 로 동시에 불러도 한 번만 true 다.
+     * <p>예: rotate(email, A, B) → true, 이어서 rotate(email, A, C) → false
+     */
+    @Transactional
+    public boolean rotate(String email, String current, String next, Duration ttl) {
+        LocalDateTime now = LocalDateTime.now();
+        return refreshTokenRepository.replace(email, TokenHash.of(current), TokenHash.of(next), now.plus(ttl), now) == 1;
     }
 
     @Transactional

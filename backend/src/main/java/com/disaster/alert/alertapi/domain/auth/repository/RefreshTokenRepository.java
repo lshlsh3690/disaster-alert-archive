@@ -18,9 +18,13 @@ public interface RefreshTokenRepository extends JpaRepository<RefreshToken, Stri
     void upsert(@Param("email") String email, @Param("tokenHash") String tokenHash,
                 @Param("expiresAt") LocalDateTime expiresAt);
 
-    @Query("SELECT COUNT(r) > 0 FROM RefreshToken r WHERE r.email = :email AND r.tokenHash = :tokenHash AND r.expiresAt > :now")
-    boolean existsValid(@Param("email") String email, @Param("tokenHash") String tokenHash,
-                        @Param("now") LocalDateTime now);
+    // 비교와 교체를 한 문장으로 해야 같은 토큰의 동시 재발급 중 하나만 성공한다.
+    @Modifying(clearAutomatically = true)
+    @Query("UPDATE RefreshToken r SET r.tokenHash = :newHash, r.expiresAt = :expiresAt "
+            + "WHERE r.email = :email AND r.tokenHash = :currentHash AND r.expiresAt > :now")
+    int replace(@Param("email") String email, @Param("currentHash") String currentHash,
+                @Param("newHash") String newHash, @Param("expiresAt") LocalDateTime expiresAt,
+                @Param("now") LocalDateTime now);
 
     @Modifying(clearAutomatically = true)
     @Query("DELETE FROM RefreshToken r WHERE r.email = :email")

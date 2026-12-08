@@ -20,24 +20,23 @@ class AuthTokenStoreIntegrationTest {
     private RefreshTokenService refreshTokenService;
 
     @Test
-    void 저장한_토큰만_맞고_새로_저장하면_이전_토큰은_틀린다() {
+    void 저장된_토큰일_때만_교체되고_이전_토큰은_다시_못_쓴다() {
         refreshTokenService.save(EMAIL, "first", Duration.ofDays(7));
-        assertThat(refreshTokenService.matches(EMAIL, "first")).isTrue();
 
-        refreshTokenService.save(EMAIL, "second", Duration.ofDays(7));
+        assertThat(refreshTokenService.rotate(EMAIL, "first", "second", Duration.ofDays(7))).isTrue();
 
-        assertThat(refreshTokenService.matches(EMAIL, "first")).isFalse();
-        assertThat(refreshTokenService.matches(EMAIL, "second")).isTrue();
+        assertThat(refreshTokenService.rotate(EMAIL, "first", "third", Duration.ofDays(7))).isFalse();
+        assertThat(refreshTokenService.rotate(EMAIL, "second", "third", Duration.ofDays(7))).isTrue();
     }
 
     @Test
-    void 삭제하거나_만료된_토큰은_틀린다() {
+    void 삭제하거나_만료된_토큰은_교체되지_않는다() {
         refreshTokenService.save(EMAIL, "deleted", Duration.ofDays(7));
         refreshTokenService.delete(EMAIL);
-        assertThat(refreshTokenService.matches(EMAIL, "deleted")).isFalse();
+        assertThat(refreshTokenService.rotate(EMAIL, "deleted", "next", Duration.ofDays(7))).isFalse();
 
         refreshTokenService.save(EMAIL, "expired", Duration.ofSeconds(-1));
-        assertThat(refreshTokenService.matches(EMAIL, "expired")).isFalse();
+        assertThat(refreshTokenService.rotate(EMAIL, "expired", "next", Duration.ofDays(7))).isFalse();
         assertThat(refreshTokenService.deleteExpired()).isGreaterThanOrEqualTo(1);
     }
 }

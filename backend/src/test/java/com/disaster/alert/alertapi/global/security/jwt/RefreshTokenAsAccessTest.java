@@ -51,6 +51,12 @@ class RefreshTokenAsAccessTest {
         assertThat(SecurityContextHolder.getContext().getAuthentication()).isNull();
     }
 
+    @Test
+    void 같은_순간에_발급한_refresh_token_도_서로_다르다() {
+        assertThat(provider.generateRefreshToken("a@example.com"))
+                .isNotEqualTo(provider.generateRefreshToken("a@example.com"));
+    }
+
     private MockHttpServletResponse filterWithToken(String token) throws Exception {
         MockHttpServletRequest request = new MockHttpServletRequest("GET", "/api/v1/members/me");
         request.setCookies(new Cookie("accessToken", token));
