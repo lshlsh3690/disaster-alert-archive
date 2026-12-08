@@ -9,7 +9,7 @@ import java.time.Duration;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/** Refresh Token·블랙리스트의 Postgres 저장 동작. 각 테스트는 롤백된다. */
+/** Refresh Token 의 Postgres 저장 동작. 각 테스트는 롤백된다. */
 @IntegrationTest
 @Transactional
 class AuthTokenStoreIntegrationTest {
@@ -18,9 +18,6 @@ class AuthTokenStoreIntegrationTest {
 
     @Autowired
     private RefreshTokenService refreshTokenService;
-
-    @Autowired
-    private TokenBlacklistService tokenBlacklistService;
 
     @Test
     void 저장한_토큰만_맞고_새로_저장하면_이전_토큰은_틀린다() {
@@ -42,17 +39,5 @@ class AuthTokenStoreIntegrationTest {
         refreshTokenService.save(EMAIL, "expired", Duration.ofSeconds(-1));
         assertThat(refreshTokenService.matches(EMAIL, "expired")).isFalse();
         assertThat(refreshTokenService.deleteExpired()).isGreaterThanOrEqualTo(1);
-    }
-
-    @Test
-    void 블랙리스트는_두번_넣어도_되고_만료되면_풀린다() {
-        tokenBlacklistService.add("logged-out", Duration.ofDays(1));
-        tokenBlacklistService.add("logged-out", Duration.ofDays(1));
-        tokenBlacklistService.add("old", Duration.ofSeconds(-1));
-
-        assertThat(tokenBlacklistService.isBlacklisted("logged-out")).isTrue();
-        assertThat(tokenBlacklistService.isBlacklisted("never-added")).isFalse();
-        assertThat(tokenBlacklistService.isBlacklisted("old")).isFalse();
-        assertThat(tokenBlacklistService.deleteExpired()).isGreaterThanOrEqualTo(1);
     }
 }

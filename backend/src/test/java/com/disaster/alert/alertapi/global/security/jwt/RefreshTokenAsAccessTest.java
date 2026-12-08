@@ -1,6 +1,5 @@
 package com.disaster.alert.alertapi.global.security.jwt;
 
-import com.disaster.alert.alertapi.domain.auth.service.TokenBlacklistService;
 import com.disaster.alert.alertapi.domain.member.service.CustomUserDetailsService;
 import jakarta.servlet.http.Cookie;
 import org.junit.jupiter.api.BeforeEach;
@@ -32,7 +31,7 @@ class RefreshTokenAsAccessTest {
         CustomUserDetailsService users = mock(CustomUserDetailsService.class);
         when(users.loadUserByUsername(anyString()))
                 .thenReturn(User.withUsername("a@example.com").password("x").authorities("ROLE_USER").build());
-        filter = new JwtAuthenticationFilter(provider, users, mock(TokenBlacklistService.class));
+        filter = new JwtAuthenticationFilter(provider, users);
         SecurityContextHolder.clearContext();
     }
 

@@ -11,7 +11,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 class EmailCodeVerifyTest {
 
     private final EmailVerificationCodeStore store = new EmailVerificationCodeStore();
-    private final AuthService authService = new AuthService(null, null, null, null, null, store, null);
+    private final AuthService authService = new AuthService(null, null, null, null, store, null);
 
     @Test
     void 맞는_코드는_통과한다() {

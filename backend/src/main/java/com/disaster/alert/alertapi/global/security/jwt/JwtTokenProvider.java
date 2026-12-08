@@ -96,10 +96,4 @@ public class JwtTokenProvider {
     public boolean isAccessToken(String token) {
         return getClaims(token).get("memberId") != null;
     }
-
-    public long getRemainingExpiration(String token) {
-        Claims claims = getClaims(token);
-        Date expiration = claims.getExpiration();
-        return expiration.getTime() - System.currentTimeMillis();
-    }
 }

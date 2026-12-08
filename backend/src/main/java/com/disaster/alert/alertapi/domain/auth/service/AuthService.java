@@ -33,7 +33,6 @@ public class AuthService {
     private final MemberService memberService;
     private final JwtTokenProvider jwtTokenProvider;
     private final RefreshTokenService refreshTokenService;
-    private final TokenBlacklistService tokenBlacklistService;
     private final EmailVerificationCodeStore emailVerificationCodeStore;
     private final EmailService emailService;
 
@@ -76,7 +75,6 @@ public class AuthService {
         String newAccessToken = jwtTokenProvider.generateToken(member.getId(), member.getEmail(), member.getRole().name());
         String newRefreshToken = jwtTokenProvider.generateRefreshToken(member.getEmail());
 
-        tokenBlacklistService.add(refreshToken, Duration.ofMillis(jwtTokenProvider.getRemainingExpiration(refreshToken)));
         refreshTokenService.save(member.getEmail(), newRefreshToken, Duration.ofSeconds(jwtTokenProvider.getRefreshTokenExpiration()));
 
         return ReissueResponse.of(newAccessToken, newRefreshToken);
@@ -90,14 +88,13 @@ public class AuthService {
             return;
         }
 
-        // 토큰이 유효하지 않으면 블랙리스트/삭제 없이 그대로 종료
+        // 토큰이 유효하지 않으면 삭제 없이 그대로 종료
         if (!jwtTokenProvider.validateToken(refreshToken)) {
             SecurityContextHolder.clearContext();
             return;
         }
 
         String email = jwtTokenProvider.getClaims(refreshToken).getSubject();
-        tokenBlacklistService.add(refreshToken, Duration.ofMillis(jwtTokenProvider.getRemainingExpiration(refreshToken)));
         refreshTokenService.delete(email);
         SecurityContextHolder.clearContext();
     }
