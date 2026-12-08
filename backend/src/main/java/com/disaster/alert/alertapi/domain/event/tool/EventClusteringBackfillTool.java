@@ -22,7 +22,7 @@ import java.util.Map;
  *
  * <p><b>3가지 모드</b>
  * <ul>
- *   <li>기본: {@code embedding_qwen3 IS NULL} 알림을 1건씩 임베딩+클러스터링 (순차, 느림)</li>
+ *   <li>기본: 임베딩이 없는 미배정 알림을 1건씩 임베딩+클러스터링 (순차, 느림)</li>
  *   <li>{@code --backfill.embed-only=true}: 임베딩만 <b>배치</b>로 생성·저장 (빠름, 클러스터링 X)</li>
  *   <li>{@code --backfill.recluster=true}: 저장된 임베딩으로 재클러스터링 (임베딩 호출 X, 튜닝용).
  *       단 사고성 유형의 borderline 후보는 LLM 폴백(gpt-4o-mini)을 호출하므로 완전히 공짜는 아니다</li>
@@ -198,12 +198,13 @@ public class EventClusteringBackfillTool implements ApplicationRunner {
     /**
      * created_at ASC 정렬 대상 ID 목록.
      *
-     * <p>recluster=false (기본): {@code embedding_qwen3 IS NULL} 만 — 임베딩 미생성 알림만 처리(재실행 안전).
+     * <p>recluster=false (기본): 임베딩이 없고 이벤트에도 배정되지 않은 알림만(재실행 안전).
+     * 배정된 알림은 clusterNewAlert 가 바로 돌아가므로 벡터는 embed-only 로 채운다.
      * <p>recluster=true: {@code embedding_qwen3 IS NOT NULL} 전체 — 이미 임베딩된 알림을 다시 클러스터링
      * (튜닝 시 이벤트 비우고 저장 벡터로 재구성).
      */
     private List<Long> fetchAlertIds(Integer limit, boolean recluster) {
-        String where = recluster ? "embedding_qwen3 IS NOT NULL" : "embedding_qwen3 IS NULL";
+        String where = recluster ? "embedding_qwen3 IS NOT NULL" : "embedding_qwen3 IS NULL AND event_id IS NULL";
         // created_at 이 같은 알림은 id 오름차순으로 처리한다 — 처리 순서가 실행마다 달라지면 같은 데이터로도 클러스터링 결과가 달라진다
         String sql = "SELECT disaster_alert_id FROM disaster_alert WHERE " + where
                 + " ORDER BY created_at ASC, disaster_alert_id ASC"
