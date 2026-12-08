@@ -12,19 +12,6 @@ public record PairCountResult(int correctlyMerged, int missed, int overMerged, i
                               OptionalDouble underMergeRate, OptionalDouble overMergeRate,
                               List<WrongPair> wrongPairs) {
 
-    /**
-     * 과거 일일 점수를 쌍별 기록 없이 읽도록 기존 여섯 집계에서 맞게 나눔을 복원한다.
-     * 두 알림이 배정된 쌍의 집계이므로 미배정은 0이며, 형식 실패는 평가 분모에서만 제외한다.
-     */
-    public static PairCountResult fromDailyCounts(int pairCount, int correctlyMerged, int missed,
-                                                  int overMerged, int unsureCount, int formatFailureCount) {
-        // 1) 전체 판정 수에는 제외 쌍도 들어 있다. 여섯 범주의 나머지가 맞게 나눔이며 음수를 0으로 보정하지 않는다.
-        int separated = pairCount - correctlyMerged - missed - overMerged - unsureCount - formatFailureCount;
-        // 2) 오류 비율도 기존 개수에서 구한다. 쌍별 기록을 읽지 않았으므로 틀린 쌍 목록은 비워 둔다.
-        return new PairCountResult(correctlyMerged, missed, overMerged, separated, unsureCount, 0,
-                ratio(missed, correctlyMerged + missed), ratio(overMerged, correctlyMerged + overMerged), List.of());
-    }
-
     /** 다른 사건 쌍 중 따로 둔 비율(%). 다른 사건 쌍 자체가 없으면 empty다. */
     public OptionalDouble separation() {
         return ratio(correctlySeparated, differentEventPairs());
