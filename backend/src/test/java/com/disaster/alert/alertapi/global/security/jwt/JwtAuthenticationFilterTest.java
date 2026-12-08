@@ -30,6 +30,7 @@ class JwtAuthenticationFilterTest {
     @Test
     void 검증을_통과해도_블랙리스트_토큰은_401이고_인증하지_않는다() throws Exception {
         when(jwtTokenProvider.validateToken("logged-out")).thenReturn(true);
+        when(jwtTokenProvider.isAccessToken("logged-out")).thenReturn(true);
         when(blacklist.isBlacklisted("logged-out")).thenReturn(true);
 
         MockHttpServletResponse response = filterWithToken("logged-out");

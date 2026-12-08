@@ -89,6 +89,14 @@ public class JwtTokenProvider {
         return Jwts.parser().setSigningKey(secretKey).parseClaimsJws(token).getBody();
     }
 
+    /**
+     * 검증을 통과한 토큰이 access token 인지 본다. refresh token 에는 회원 ID 가 없다.
+     * <p>예: generateToken(...) 의 결과 → true, generateRefreshToken(...) 의 결과 → false
+     */
+    public boolean isAccessToken(String token) {
+        return getClaims(token).get("memberId") != null;
+    }
+
     public long getRemainingExpiration(String token) {
         Claims claims = getClaims(token);
         Date expiration = claims.getExpiration();
