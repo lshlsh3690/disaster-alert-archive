@@ -38,26 +38,28 @@ P1·P2·P3·P3b 는 `develop` 에서 각각 분기한다. P2·P3·P3b·P4 는 �
 
 ## P1. 헌법 개정
 
-- [ ] 의존: 없음
-- [ ] 파일: `.specify/memory/constitution.md`
-- [ ] 변경: "Spring AI 경유 OpenAI, 1536차원"을 "채팅은 OpenAI, 임베딩은 Spring AI 의 OpenAI 호환 규격으로 자체 llama.cpp(1024차원)"로 바꾸고 개정 사유·버전을 적는다
-- [ ] 보이는 결과: 헌법이 P5 의 구성과 모순되지 않는다
-- [ ] unit: 해당 없음(문서)
-- [ ] live: 해당 없음(문서)
-- [ ] perf: 해당 없음(문서)
+- [x] 의존: 없음
+- [x] 파일: `.specify/memory/constitution.md`
+- [x] 변경: "Spring AI 경유 OpenAI, 1536차원"을 "채팅은 OpenAI, 임베딩은 Spring AI 의 OpenAI 호환 규격으로 자체 llama.cpp(1024차원)"로 바꾸고 개정 사유·버전을 적는다
+- [x] 보이는 결과: 헌법이 P5 의 구성과 모순되지 않는다
+- [x] unit: 해당 없음(문서)
+- [x] live: 해당 없음(문서)
+- [x] perf: 해당 없음(문서)
 
 ## P2. llama.cpp 컨테이너
 
-- [ ] 의존: 없음
-- [ ] 파일: `docker-compose.prod.yml`(서비스 `llama`, 컨테이너 `disaster-llama`), `docker-compose.dev.yml`(서비스·컨테이너 `llama`, 프로필 `llama`), `.github/workflows/deploy.yml`, `.env.example`(`LLAMA_MODEL_DIR`)
-- [ ] 변경: 서비스 `llama` 추가. 포트는 운영 `127.0.0.1:8081`, 개발 `127.0.0.1:8082` 에만 연다(8080 은 로컬 개발 백엔드가 쓰고, 운영 맥북에서 둘이 함께 뜰 수 있다). 지금 배포는 `--no-deps backend frontend` 만 올리므로 그 다음에 `up -d --no-deps llama` 를 더한다(강제 재생성 없음)
-- [ ] 병합 전: 운영 `.env` 에 `LLAMA_MODEL_DIR`(모델 파일이 든 호스트 폴더)를 적는다. 없으면 배포의 llama 단계가 실패한다(backend/frontend 는 그 전에 배포된다)
-- [ ] 보이는 결과: 운영에 `llama` 컨테이너가 healthy 로 뜨고, 백엔드는 여전히 OpenAI 를 쓴다
-- [ ] unit: `docker compose config` 통과(`LLAMA_MODEL_DIR` 이 있을 때와 없을 때 모두)
+- [x] 의존: 없음
+- [x] 파일: `docker-compose.prod.yml`(서비스 `llama`, 컨테이너 `disaster-llama`), `docker-compose.dev.yml`(서비스·컨테이너 `llama`, 프로필 `llama`), `.github/workflows/deploy.yml`, `.env.example`(`LLAMA_MODEL_DIR`)
+- [x] 변경: 서비스 `llama` 추가. 포트는 운영 `127.0.0.1:8081`, 개발 `127.0.0.1:8082` 에만 연다(8080 은 로컬 개발 백엔드가 쓰고, 운영 맥북에서 둘이 함께 뜰 수 있다). 지금 배포는 `--no-deps backend frontend` 만 올리므로 그 다음에 `up -d --no-deps llama` 를 더한다(강제 재생성 없음)
+- [x] 병합 전: 운영 `.env` 에 `LLAMA_MODEL_DIR`(모델 파일이 든 호스트 폴더)를 적는다. 없으면 배포의 llama 단계가 실패한다(backend/frontend 는 그 전에 배포된다)
+- [x] 보이는 결과: 운영에 `llama` 컨테이너가 healthy 로 뜨고, 백엔드는 여전히 OpenAI 를 쓴다
+- [x] unit: `docker compose config` 통과(`LLAMA_MODEL_DIR` 이 있을 때와 없을 때 모두)
 - [ ] live: 운영 compose 네트워크에서 1건·8건·동시 8개를 보내 1024차원이 온다
-- [ ] live: **Spring AI 1.0.0 을 이 서버에 붙여** `embed(String)`·`embed(List)` 가 1024차원을 돌려준다
-- [ ] live: 컨테이너 안의 서버 프로세스가 끝나면 자동으로 다시 healthy
+- [x] live: **Spring AI 1.0.0 을 이 서버에 붙여** `embed(String)`·`embed(List)` 가 1024차원을 돌려준다
+- [x] live: 컨테이너 안의 서버 프로세스가 끝나면 자동으로 다시 healthy
 - [ ] perf: 지표는 운영 API 응답 시간 p95 와 컨테이너 메모리. 병합 전 기준을 먼저 잰다. p95 가 기준의 1.5배를 넘거나 메모리가 2.5GiB 를 넘으면 실패(병합 전 기준 2026-12-07 09:29, 프런트 컨테이너에서 백엔드로 읽기 요청을 순서대로 40번씩: `/api/v1/events?size=20` p50 12.3ms·p95 31.3ms, `size=1` p50 5.7ms·p95 7.9ms. 운영 컨테이너 메모리 합계 약 1.3GiB, Docker 가상머신 7.65GiB. 병합 전 시험의 llama 메모리 최대 1.67GiB)
+
+**체크하지 않은 두 항목**: 운영 네트워크에서 동시 요청 8개는 보내지 않았다(8건 묶음은 P4 채우기에서 확인). 병합 뒤 운영 API p95 를 잰 기록이 없다.
 
 **계획과 달라진 것** (2026-12-07 병합 전 시험. 운영과 겹치지 않게 따로 띄운 compose 프로젝트 `llama-test` 에서 했다)
 - `${LLAMA_MODEL_DIR:?}` 는 쓰지 않았다. compose 는 명령에 준 서비스만이 아니라 파일 전체를 치환해서, 값이 없으면 배포의 `build backend frontend` 와 개발의 `up postgres redis` 까지 실패한다. 대신 없는 경로 `/LLAMA_MODEL_DIR-not-set` 를 기본값으로 두고 `create_host_path: false` 로 붙여, llama 컨테이너만 `bind source path does not exist` 로 만들지 못한다.
@@ -67,37 +69,37 @@ P1·P2·P3·P3b 는 `develop` 에서 각각 분기한다. P2·P3·P3b·P4 는 �
 
 ## P3. 새 컬럼
 
-- [ ] 의존: 없음
-- [ ] 파일: `backend/src/main/resources/db/migration/V149__add_alert_embedding_qwen3.sql`(V148 은 열린 PR #363 이 쓴다. `flyway.out-of-order: true` 라 어느 쪽이 먼저 병합돼도 둘 다 적용된다)
-- [ ] 변경: `embedding_qwen3 vector(1024)` 컬럼. HNSW 인덱스는 만들지 않는다(2026-12-06 결정 — 우리 쿼리는 후보를 `event_id` 로 먼저 좁혀 `MIN` 으로 재서 기존 HNSW 인덱스도 쓰이지 않았다. 근거는 `docs/runbooks/hnsw-study.md` 6장. 전체에서 최근접을 찾는 쿼리가 생기면 그때 추가한다)
-- [ ] 보이는 결과: 컬럼이 비어 있고 기존 동작은 같다
-- [ ] unit: 빈 DB 와 V147 까지 적용한 DB 에서 Flyway 통과, JPA validate 통과
-- [ ] live: 운영 배포 뒤 컬럼 존재, 새 알림이 평소처럼 클러스터링됨
-- [ ] perf: 지표는 마이그레이션 시간. 운영 복사본에서 먼저 재고 10초를 넘으면 실패
+- [x] 의존: 없음
+- [x] 파일: `backend/src/main/resources/db/migration/V149__add_alert_embedding_qwen3.sql`(V148 은 열린 PR #363 이 쓴다. `flyway.out-of-order: true` 라 어느 쪽이 먼저 병합돼도 둘 다 적용된다)
+- [x] 변경: `embedding_qwen3 vector(1024)` 컬럼. HNSW 인덱스는 만들지 않는다(2026-12-06 결정 — 우리 쿼리는 후보를 `event_id` 로 먼저 좁혀 `MIN` 으로 재서 기존 HNSW 인덱스도 쓰이지 않았다. 근거는 `docs/runbooks/hnsw-study.md` 6장. 전체에서 최근접을 찾는 쿼리가 생기면 그때 추가한다)
+- [x] 보이는 결과: 컬럼이 비어 있고 기존 동작은 같다
+- [x] unit: 빈 DB 와 V147 까지 적용한 DB 에서 Flyway 통과, JPA validate 통과
+- [x] live: 운영 배포 뒤 컬럼 존재, 새 알림이 평소처럼 클러스터링됨
+- [x] perf: 지표는 마이그레이션 시간. 운영 복사본에서 먼저 재고 10초를 넘으면 실패
 
 ## P3b. 수집을 켜고 끄는 설정
 
 P5 와 따로 두는 이유는 P5 를 revert 해도 이 설정이 남아야 하기 때문이다. 전환에만 쓰는 임시 설정이라 **P6 에서 지운다**(2026-12-06 사용자 지시).
 
-- [ ] 의존: 없음
-- [ ] 파일: `DisasterFetchScheduler`, `application.yml`, `.env.example`, `CLAUDE.md`
-- [ ] 변경: `disaster-alert.fetch.enabled: ${DISASTER_ALERT_FETCH_ENABLED:true}`. 이 줄은 기본값 true 를 주려고 둔다. `.env` 에 값을 비워 두면 기본값이 쓰이지 않고 기동이 실패한다. 꺼져 있어도 관리자 수동 수집 API 는 "트리거 완료"로 응답하므로 `warn` 로그로 확인한다. false 면 수집 주기마다 아무것도 하지 않고 `warn` 로그를 남긴다
-- [ ] 보이는 결과: 기본값에서는 동작이 같다
-- [ ] unit: false 면 공공데이터 API 를 부르지 않고, 설정이 없으면 수집한다
-- [ ] live: 스케줄러는 `prod` 프로필에서만 돌아(`SchedulingConfig`) 로컬 기동으로는 두 값이 구분되지 않는다. 환경변수 이름이 설정에 연결되는지는 테스트로 보고, 운영 배포 뒤 수집이 계속되는지 확인한다. 끈 상태의 운영 확인은 P5 전환 순서에서 한다
-- [ ] perf: 해당 없음
+- [x] 의존: 없음
+- [x] 파일: `DisasterFetchScheduler`, `application.yml`, `.env.example`, `CLAUDE.md`
+- [x] 변경: `disaster-alert.fetch.enabled: ${DISASTER_ALERT_FETCH_ENABLED:true}`. 이 줄은 기본값 true 를 주려고 둔다. `.env` 에 값을 비워 두면 기본값이 쓰이지 않고 기동이 실패한다. 꺼져 있어도 관리자 수동 수집 API 는 "트리거 완료"로 응답하므로 `warn` 로그로 확인한다. false 면 수집 주기마다 아무것도 하지 않고 `warn` 로그를 남긴다
+- [x] 보이는 결과: 기본값에서는 동작이 같다
+- [x] unit: false 면 공공데이터 API 를 부르지 않고, 설정이 없으면 수집한다
+- [x] live: 스케줄러는 `prod` 프로필에서만 돌아(`SchedulingConfig`) 로컬 기동으로는 두 값이 구분되지 않는다. 환경변수 이름이 설정에 연결되는지는 테스트로 보고, 운영 배포 뒤 수집이 계속되는지 확인한다. 끈 상태의 운영 확인은 P5 전환 순서에서 한다
+- [x] perf: 해당 없음
 
 ## P4. 채우기 스크립트와 실행
 
-- [ ] 의존: P2, P3
-- [ ] 파일: 채우기 스크립트(저장소 밖), `backend/src/main/resources/embedding/instruction.txt`(P5 에서 추가)
-- [ ] 실행 위치: 운영 Postgres 는 호스트에 포트가 없으므로(`docker-compose.prod.yml`) 스크립트는 운영 compose 네트워크 안의 컨테이너에서 실행한다
-- [ ] 변경: `embedding_qwen3 IS NULL` 인 알림을 8건씩 llama.cpp 로 보내 저장한다. 중단해도 다시 실행하면 이어서 한다. 다른 컬럼은 쓰지 않는다
-- [ ] 보이는 결과: 본문이 있는 알림 전부에 새 벡터가 있다
-- [ ] unit: 가짜 서버로 이어하기, 응답 순서(index) 맞춤, 차원이 1024 가 아니면 중단
-- [ ] live: 운영 복사본 200건 → 012 의 llama 벡터와 거리 0.001 이하. 그 뒤 운영 실행(백업 확인, 사용자 승인)
-- [ ] live: 끝난 뒤 NULL 0건(본문 없는 것 제외), 무작위 100건을 다시 임베딩해 저장값과 일치
-- [ ] perf: 지표는 건당 시간과 실행 중 운영 API p95. 측정 기준은 건당 1.5초(약 25시간). 3초를 넘거나 p95 가 기준의 1.5배를 넘으면 중단
+- [x] 의존: P2, P3
+- [x] 파일: 채우기 스크립트(저장소 밖), `backend/src/main/resources/embedding/instruction.txt`(P5 에서 추가)
+- [x] 실행 위치: 운영 Postgres 는 호스트에 포트가 없으므로(`docker-compose.prod.yml`) 스크립트는 운영 compose 네트워크 안의 컨테이너에서 실행한다
+- [x] 변경: `embedding_qwen3 IS NULL` 인 알림을 8건씩 llama.cpp 로 보내 저장한다. 중단해도 다시 실행하면 이어서 한다. 다른 컬럼은 쓰지 않는다
+- [x] 보이는 결과: 본문이 있는 알림 전부에 새 벡터가 있다
+- [x] unit: 가짜 서버로 이어하기, 응답 순서(index) 맞춤, 차원이 1024 가 아니면 중단
+- [x] live: 운영 복사본 200건 → 012 의 llama 벡터와 거리 0.001 이하. 그 뒤 운영 실행(백업 확인, 사용자 승인)
+- [x] live: 끝난 뒤 NULL 0건(본문 없는 것 제외), 무작위 100건을 다시 임베딩해 저장값과 일치
+- [x] perf: 지표는 건당 시간과 실행 중 운영 API p95. 측정 기준은 건당 1.5초(약 25시간). 3초를 넘거나 p95 가 기준의 1.5배를 넘으면 중단
 
 **실행 결과** (2026-12-07)
 - 채우기 스크립트는 전환 때만 쓰는 것이라 저장소에 올리지 않는다(사용자 결정). 지시문 파일은 P5 에서 넣는다.
@@ -107,14 +109,14 @@ P5 와 따로 두는 이유는 P5 를 revert 해도 이 설정이 남아야 하�
 
 ## P5. 백엔드 전환
 
-- [ ] 의존: P1, P3b, P4 의 채우기 완료
-- [ ] 파일: `application.yml`(`clustering.merge-max-distance` 키는 지금 없어 추가한다), `EventClusteringService`(호출 223·567·587행을 지시문을 붙이는 메서드 하나로), `DisasterEventRepository`(거리 식 6곳과 `embedding IS NOT NULL` 조건 4곳. 조건을 옛 컬럼에 두면 전환 뒤 알림이 후보에서 빠진다), `AlertEmbeddingRepository`, `AssignmentReader`, `ClusteringDailyCheckService`, `EventClusteringBackfillTool`, 관련 테스트의 1536 고정값, `CLAUDE.md`, `.env.example`, `CLUSTERING_CRITERIA.md`
-- [ ] 변경: 새 컬럼·새 주소·새 거리 기준을 **한 PR 에서 함께** 바꾼다. 백필 묶음 500 → 8(500건은 10~13분, 그동안 `@Transactional` 이 열린다). Spring AI 요청 시간 제한을 확인해 명시한다
-- [ ] 보이는 결과: 새 알림이 llama.cpp 벡터와 새 기준으로 묶인다
-- [ ] unit: 지시문이 붙어 나가는지, 임베딩 서버 실패 때 수집이 계속되는지, 기존 클러스터링 테스트 통과
-- [ ] live: 운영 복사본을 이 브랜치로 재클러스터링해 라벨 쌍 272개의 과소+과병합 합이 현재 설정보다 늘지 않는다. 012 는 쌍 거리만 확인했고 같은 이벤트에 드는지는 보지 않았다
-- [ ] live: 아래 "전환 순서"대로 실행. 수집을 켠 뒤 첫 새 알림에 새 벡터와 이벤트가 있고, 01:00 채점과 00:30 검사가 정상
-- [ ] perf: 지표는 알림 1건 클러스터링 시간 p95. 병합 전 `develop` 에서 먼저 잰다. 5초를 넘으면 실패(수집은 1분마다 돌고 임베딩은 동기 호출)
+- [x] 의존: P1, P3b, P4 의 채우기 완료
+- [x] 파일: `application.yml`(`clustering.merge-max-distance` 키는 지금 없어 추가한다), `EventClusteringService`(호출 223·567·587행을 지시문을 붙이는 메서드 하나로), `DisasterEventRepository`(거리 식 6곳과 `embedding IS NOT NULL` 조건 4곳. 조건을 옛 컬럼에 두면 전환 뒤 알림이 후보에서 빠진다), `AlertEmbeddingRepository`, `AssignmentReader`, `ClusteringDailyCheckService`, `EventClusteringBackfillTool`, 관련 테스트의 1536 고정값, `CLAUDE.md`, `.env.example`, `CLUSTERING_CRITERIA.md`
+- [x] 변경: 새 컬럼·새 주소·새 거리 기준을 **한 PR 에서 함께** 바꾼다. 백필 묶음 500 → 8(500건은 10~13분, 그동안 `@Transactional` 이 열린다). Spring AI 요청 시간 제한을 확인해 명시한다
+- [x] 보이는 결과: 새 알림이 llama.cpp 벡터와 새 기준으로 묶인다
+- [x] unit: 지시문이 붙어 나가는지, 임베딩 서버 실패 때 수집이 계속되는지, 기존 클러스터링 테스트 통과
+- [x] live: 운영 복사본을 이 브랜치로 재클러스터링해 라벨 쌍 272개의 과소+과병합 합이 현재 설정보다 늘지 않는다. 012 는 쌍 거리만 확인했고 같은 이벤트에 드는지는 보지 않았다
+- [x] live: 아래 "전환 순서"대로 실행. 수집을 켠 뒤 첫 새 알림에 새 벡터와 이벤트가 있고, 01:00 채점과 00:30 검사가 정상
+- [x] perf: 지표는 알림 1건 클러스터링 시간 p95. 병합 전 `develop` 에서 먼저 잰다. 5초를 넘으면 실패(수집은 1분마다 돌고 임베딩은 동기 호출)
 
 **전환 순서** (새 백엔드는 새 컬럼이 다 채워지기 전에 알림을 처리하지 않는다)
 1. 채우기 스크립트를 실행해 밀린 것을 줄인다.
@@ -154,6 +156,12 @@ P5 와 따로 두는 이유는 P5 를 revert 해도 이 설정이 남아야 하�
 | 새(qwen 0.191/0.361) | 6 | 11 | 17 | [리포트](../../backend/evaluation/reports/2026-11_2026-12-07-p5-qwen-switch.md) |
 
 - 알림 1건 처리 시간(격리한 llama.cpp, CPU 4개·3GiB, 최근 사건 알림 100건): 중앙값 1.5초, p95 3.08초, 최대 4.55초. 오류 0건. DB 는 로컬 Postgres 라 운영 값과 다를 수 있다.
+
+**전환 결과** (2026-12-08)
+- PR #380 을 병합해 09:38 에 배포했다. 수집은 08:54~09:43 에 껐고 그 사이 새 재난문자는 없었다.
+- 전환 시점에 새 벡터가 빈 알림 0건(본문 있는 것, 전체 64,435건).
+- 2026-12-11 12:11 확인: 전환 뒤 사건 알림 26건이 모두 배정, 백엔드 ERROR 0건, 12-08~10 구조 검사의 미배정 0건. 벡터가 없는 1건은 실종자 경로(임베딩을 만들지 않는다).
+- p95 3.08초는 병합 전 이 브랜치로 로컬에서 잰 값이다. `develop` 코드의 기준값은 따로 재지 않았다.
 
 ## P6. 옛 컬럼과 수집 끄기 설정 삭제
 
