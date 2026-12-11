@@ -31,7 +31,8 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
     protected boolean shouldNotFilter(HttpServletRequest request) throws ServletException {
         if ("OPTIONS".equalsIgnoreCase(request.getMethod())) return true; // CORS preflight 요청은 필터링하지 않음
         String uri = request.getRequestURI();
-        if (uri.startsWith("/api/v1/auth/oauth/")) return true; // OAuth 관련 경로는 필터링하지 않음
+        // 로그인·재발급·로그아웃은 로그인이 풀린 상태에서 쓴다. 남은 access cookie 가 잘못됐다고 막지 않는다
+        if (uri.startsWith("/api/v1/auth/")) return true;
         return false;
     }
 
