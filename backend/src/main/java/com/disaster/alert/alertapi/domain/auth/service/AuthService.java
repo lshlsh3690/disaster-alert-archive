@@ -33,7 +33,6 @@ public class AuthService {
     private final MemberService memberService;
     private final JwtTokenProvider jwtTokenProvider;
     private final RefreshTokenService refreshTokenService;
-    private final TokenBlacklistService tokenBlacklistService;
     private final EmailVerificationCodeStore emailVerificationCodeStore;
     private final EmailService emailService;
 
@@ -67,17 +66,16 @@ public class AuthService {
         }
 
         String email = jwtTokenProvider.getClaims(refreshToken).getSubject();
-        if (!refreshTokenService.matches(email, refreshToken)) {
-            throw new CustomException(ErrorCode.INVALID_REFRESH_TOKEN);
-        }
-
         Member member = memberService.findByEmail(email);
 
         String newAccessToken = jwtTokenProvider.generateToken(member.getId(), member.getEmail(), member.getRole().name());
         String newRefreshToken = jwtTokenProvider.generateRefreshToken(member.getEmail());
 
-        tokenBlacklistService.add(refreshToken, Duration.ofMillis(jwtTokenProvider.getRemainingExpiration(refreshToken)));
-        refreshTokenService.save(member.getEmail(), newRefreshToken, Duration.ofSeconds(jwtTokenProvider.getRefreshTokenExpiration()));
+        // 로그아웃했거나 이미 교체된 토큰이면 여기서 거부된다
+        if (!refreshTokenService.rotate(email, refreshToken, newRefreshToken,
+                Duration.ofSeconds(jwtTokenProvider.getRefreshTokenExpiration()))) {
+            throw new CustomException(ErrorCode.INVALID_REFRESH_TOKEN);
+        }
 
         return ReissueResponse.of(newAccessToken, newRefreshToken);
     }
@@ -90,14 +88,13 @@ public class AuthService {
             return;
         }
 
-        // 토큰이 유효하지 않으면 블랙리스트/삭제 없이 그대로 종료
+        // 토큰이 유효하지 않으면 삭제 없이 그대로 종료
         if (!jwtTokenProvider.validateToken(refreshToken)) {
             SecurityContextHolder.clearContext();
             return;
         }
 
         String email = jwtTokenProvider.getClaims(refreshToken).getSubject();
-        tokenBlacklistService.add(refreshToken, Duration.ofMillis(jwtTokenProvider.getRemainingExpiration(refreshToken)));
         refreshTokenService.delete(email);
         SecurityContextHolder.clearContext();
     }
@@ -122,9 +119,24 @@ public class AuthService {
         }
     }
 
-    public void verifyEmailCode(String email, String code) {
-        if (!emailVerificationCodeStore.find(email).map(storedCode -> storedCode.equals(code)).orElse(false)) {
+    /**
+     * 그 이메일을 인증한 요청자만 가입시킨다. 가입이 실패하면 증명값은 남아 다시 시도할 수 있다.
+     * <p>예: 남이 인증한 이메일로 증명값 없이 가입 요청 → EMAIL_NOT_VERIFIED
+     */
+    public MemberDtos.Response signUp(MemberDtos.CreateRequest request, String proof) {
+        if (!emailVerificationCodeStore.isVerified(request.getEmail(), proof)) {
+            throw new CustomException(ErrorCode.EMAIL_NOT_VERIFIED);
+        }
+        MemberDtos.Response response = memberService.create(request);
+        emailVerificationCodeStore.clearVerified(request.getEmail());
+        return response;
+    }
+
+    /** 코드가 맞으면 가입 때 내야 하는 증명값을 돌려준다. */
+    public String verifyEmailCode(String email, String code) {
+        if (!emailVerificationCodeStore.consume(email, code)) {
             throw new CustomException(ErrorCode.INVALID_EMAIL_VERIFICATION_CODE);
         }
+        return emailVerificationCodeStore.markVerified(email);
     }
 }

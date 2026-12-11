@@ -11,7 +11,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 class EmailCodeVerifyTest {
 
     private final EmailVerificationCodeStore store = new EmailVerificationCodeStore();
-    private final AuthService authService = new AuthService(null, null, null, null, null, store, null);
+    private final AuthService authService = new AuthService(null, null, null, null, store, null);
 
     @Test
     void 맞는_코드는_통과한다() {
@@ -26,6 +26,24 @@ class EmailCodeVerifyTest {
 
         assertInvalidCode("a@example.com", null);
         assertInvalidCode("none@example.com", null);
+    }
+
+    @Test
+    void 다섯_번_틀리면_맞는_코드도_거부한다() {
+        store.save("a@example.com", "123456");
+        for (int i = 0; i < 5; i++) {
+            assertInvalidCode("a@example.com", "000000");
+        }
+
+        assertInvalidCode("a@example.com", "123456");
+    }
+
+    @Test
+    void 맞힌_코드는_다시_쓸_수_없다() {
+        store.save("a@example.com", "123456");
+        authService.verifyEmailCode("a@example.com", "123456");
+
+        assertInvalidCode("a@example.com", "123456");
     }
 
     private void assertInvalidCode(String email, String code) {

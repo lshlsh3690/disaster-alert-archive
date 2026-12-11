@@ -70,6 +70,9 @@ export default function useSignup(options: UseSignupMutationProps) {
           break;
         case "EMAIL_NOT_VERIFIED":
         case "A102":
+          // 서버의 인증 표시가 만료(30분)·재시작으로 없어졌다. 화면도 풀어야 다시 인증할 수 있다.
+          useSignupStore.getState().setIsEmailVerified(false);
+          useSignupStore.getState().setIsCodeSended(false);
           options.setError("email", { message });
           break;
         case "PASSWORD_MISMATCH":
