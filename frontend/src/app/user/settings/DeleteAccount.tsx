@@ -35,6 +35,7 @@ export default function DeleteAccount({ memberId, onWithdrawn }: { memberId: num
         type="button"
         aria-expanded={confirming}
         aria-controls="delete-account-confirm"
+        disabled={withdraw.isPending}
         className="w-full rounded-[var(--radius-card)] border border-[#f3c7c1] px-4 py-3 text-left transition-colors hover:bg-[var(--coral-soft)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--coral-soft)]"
         onClick={() => (confirming ? close() : setConfirming(true))}
       >

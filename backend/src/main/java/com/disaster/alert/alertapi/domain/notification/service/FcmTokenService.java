@@ -10,6 +10,7 @@ import com.disaster.alert.alertapi.domain.notification.repository.FcmTokenReposi
 import com.disaster.alert.alertapi.domain.notification.repository.GuestFcmRegionRepository;
 import jakarta.persistence.EntityManager;
 import lombok.RequiredArgsConstructor;
+import java.util.List;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -75,6 +76,9 @@ public class FcmTokenService {
      * <p>예: 회원 7 의 ANDROID·MOBILE_WEB 토큰 → 둘 다 삭제
      */
     public void deleteAllOf(Long memberId) {
-        fcmTokenRepository.deleteAll(fcmTokenRepository.findAllByMemberId(memberId));
+        List<FcmToken> tokens = fcmTokenRepository.findAllByMemberId(memberId);
+        // 게스트 지역 발송은 토큰 문자열만 보므로 매핑이 남으면 탈퇴 후에도 푸시가 간다
+        tokens.forEach(token -> guestFcmRegionRepository.deleteByFcmToken(token.getToken()));
+        fcmTokenRepository.deleteAll(tokens);
     }
 }

@@ -17,6 +17,8 @@ import com.disaster.alert.alertapi.domain.member.repository.MemberSocialReposito
 import com.disaster.alert.alertapi.domain.notification.dto.FcmTokenDtos;
 import com.disaster.alert.alertapi.domain.openapi.dto.OpenApiTokenDtos;
 import com.disaster.alert.alertapi.domain.openapi.service.OpenApiTokenService;
+import com.disaster.alert.alertapi.domain.notification.model.GuestFcmRegion;
+import com.disaster.alert.alertapi.domain.notification.repository.GuestFcmRegionRepository;
 import com.disaster.alert.alertapi.domain.notification.service.FcmTokenService;
 import com.disaster.alert.alertapi.global.testsupport.IntegrationTest;
 import jakarta.persistence.EntityManager;
@@ -51,6 +53,7 @@ class MemberWithdrawalIntegrationTest {
     @Autowired private EmailVerificationCodeStore emailVerificationCodeStore;
     @Autowired private EntityManager entityManager;
     @Autowired private OpenApiTokenService openApiTokenService;
+    @Autowired private GuestFcmRegionRepository guestFcmRegionRepository;
 
     private Member member;
 
@@ -63,6 +66,8 @@ class MemberWithdrawalIntegrationTest {
                 .member(member).provider("google").providerUserId("withdraw-it-sub").emailFromProvider(EMAIL).build());
         favoriteRegionRepository.save(MemberFavoriteRegion.of(member.getId(), REGION_CODE));
         openApiTokenService.create(member.getId(), new OpenApiTokenDtos.CreateRequest("withdraw-it", null));
+        // 회원 토큰으로 게스트 등록 API 를 부르면 같은 토큰의 지역 매핑이 생긴다
+        guestFcmRegionRepository.save(GuestFcmRegion.builder().fcmToken("withdraw-it-token").legalDistrictCode(REGION_CODE).build());
         entityManager.flush();
     }
 
@@ -83,6 +88,7 @@ class MemberWithdrawalIntegrationTest {
         assertThat(refreshTokenService.rotate(EMAIL, "refresh", "next", Duration.ofDays(7))).isFalse();
         // 리포지토리 조회는 탈퇴 회원을 조인에서 걸러 남은 행도 안 보이므로 SQL 로 센다
         assertThat(rows("fcm_token", "")).isZero();
+        assertThat(guestFcmRegionRepository.findAll()).noneMatch(r -> r.getFcmToken().equals("withdraw-it-token"));
         assertThat(rows("member_social", "")).isZero();
         assertThat(rows("member_favorite_region", "")).isZero();
         assertThat(rows("open_api_token", " and revoked_at is null")).isZero();

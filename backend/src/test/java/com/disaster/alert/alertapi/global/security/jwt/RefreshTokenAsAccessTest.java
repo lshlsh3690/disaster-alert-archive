@@ -1,6 +1,9 @@
 package com.disaster.alert.alertapi.global.security.jwt;
 
+import com.disaster.alert.alertapi.domain.member.model.Member;
+import com.disaster.alert.alertapi.domain.member.model.MemberRole;
 import com.disaster.alert.alertapi.domain.member.service.CustomUserDetailsService;
+import com.disaster.alert.alertapi.domain.member.service.MemberDetails;
 import jakarta.servlet.http.Cookie;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -8,7 +11,6 @@ import org.springframework.mock.web.MockFilterChain;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.mock.web.MockHttpServletResponse;
 import org.springframework.security.core.context.SecurityContextHolder;
-import org.springframework.security.core.userdetails.User;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.test.util.ReflectionTestUtils;
 
@@ -31,8 +33,7 @@ class RefreshTokenAsAccessTest {
         ReflectionTestUtils.setField(provider, "refreshTokenExpiration", 604800L);
         provider.init();
         users = mock(CustomUserDetailsService.class);
-        when(users.loadUserByUsername(anyString()))
-                .thenReturn(User.withUsername("a@example.com").password("x").authorities("ROLE_USER").build());
+        when(users.loadUserByUsername(anyString())).thenReturn(memberDetails(1L));
         filter = new JwtAuthenticationFilter(provider, users);
         SecurityContextHolder.clearContext();
     }
@@ -61,6 +62,23 @@ class RefreshTokenAsAccessTest {
 
         assertThat(response.getStatus()).isEqualTo(200);   // 공개 API 는 그대로, 보호 API 는 Spring Security 가 401
         assertThat(SecurityContextHolder.getContext().getAuthentication()).isNull();
+    }
+
+    @Test
+    void 같은_이메일로_재가입한_회원은_옛_access_token_으로_인증되지_않는다() throws Exception {
+        String old = provider.generateToken(1L, "a@example.com", "USER");
+        when(users.loadUserByUsername(anyString())).thenReturn(memberDetails(2L));   // 탈퇴 후 새로 만든 회원
+
+        MockHttpServletResponse response = filterWithToken(old);
+
+        assertThat(response.getStatus()).isEqualTo(200);
+        assertThat(SecurityContextHolder.getContext().getAuthentication()).isNull();
+    }
+
+    private static MemberDetails memberDetails(Long id) {
+        Member member = Member.create("a@example.com", "x", "회원", MemberRole.USER);
+        ReflectionTestUtils.setField(member, "id", id);
+        return new MemberDetails(member);
     }
 
     @Test

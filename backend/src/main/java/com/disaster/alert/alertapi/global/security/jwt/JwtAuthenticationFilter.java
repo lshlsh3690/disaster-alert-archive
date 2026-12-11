@@ -1,6 +1,7 @@
 package com.disaster.alert.alertapi.global.security.jwt;
 
 import com.disaster.alert.alertapi.domain.member.service.CustomUserDetailsService;
+import com.disaster.alert.alertapi.domain.member.service.MemberDetails;
 import io.jsonwebtoken.Claims;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
@@ -69,6 +70,14 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
             return;
         }
         log.info(userDetails.toString());
+
+        // 같은 이메일로 재가입한 새 회원을 옛 토큰으로 인증하지 않는다
+        Long memberId = ((MemberDetails) userDetails).getId();
+        if (claims.get("memberId", Number.class).longValue() != memberId) {
+            log.warn("토큰의 회원과 현재 회원이 다릅니다.");
+            filterChain.doFilter(request, response);
+            return;
+        }
 
         UsernamePasswordAuthenticationToken authentication =
                 new UsernamePasswordAuthenticationToken(
