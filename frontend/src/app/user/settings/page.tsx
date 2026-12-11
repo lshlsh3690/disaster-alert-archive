@@ -1,21 +1,31 @@
 // frontend/src/app/user/settings/page.tsx
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { useAuthStore } from "@/store/authStore";
 import NotificationSettings from "@/components/notification/NotificationSettings";
 import { useTranslation } from "react-i18next";
+import { clearDeviceSession } from "@/lib/session";
+import DeleteAccount from "./DeleteAccount";
 
 export default function AccountSettingsPage() {
   const { t } = useTranslation();
   const router = useRouter();
   const user = useAuthStore((s) => s.user);
   const isInitializing = useAuthStore((s) => s.isInitializing);
+  // 탈퇴 직후 로그인 정보를 지우면 아래 가드가 /login 으로 보내므로, 홈으로 가는 중임을 표시한다
+  const withdrawnRef = useRef(false);
 
   useEffect(() => {
-    if (!isInitializing && !user) router.push("/login");
+    if (!isInitializing && !user && !withdrawnRef.current) router.push("/login");
   }, [user, isInitializing, router]);
+
+  const handleWithdrawn = () => {
+    withdrawnRef.current = true;
+    clearDeviceSession();
+    router.replace("/");
+  };
 
   if (isInitializing || !user) return null;
 
@@ -50,14 +60,7 @@ export default function AccountSettingsPage() {
             <div className="font-medium text-[var(--ink)]">{t("userSettings.changePassword")}</div>
             <div className="mt-1 text-xs text-[var(--text-muted)]">{t("userSettings.changePasswordDesc")}</div>
           </button>
-          <button
-            type="button"
-            className="w-full rounded-[var(--radius-card)] border border-[#f3c7c1] px-4 py-3 text-left transition-colors hover:bg-[var(--coral-soft)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--coral-soft)]"
-            onClick={() => alert(t("userSettings.deleteAccountComingSoon"))}
-          >
-            <div className="font-medium text-[var(--coral)]">{t("userSettings.deleteAccount")}</div>
-            <div className="mt-1 text-xs text-[var(--text-muted)]">{t("userSettings.deleteAccountDesc")}</div>
-          </button>
+          {user.memberId !== null && <DeleteAccount memberId={user.memberId} onWithdrawn={handleWithdrawn} />}
         </section>
       </div>
     </main>

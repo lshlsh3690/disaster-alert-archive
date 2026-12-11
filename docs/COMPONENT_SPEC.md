@@ -58,8 +58,7 @@
 | `/signup` | `app/signup/page.tsx` + `SignupForm.tsx` | 이메일 인증 → 비밀번호 → 닉네임 중복확인 흐름 |
 | `/user/me` | `app/user/me/page.tsx` | 내 정보 조회 |
 | `/user/:id` | `app/user/[id]/page.tsx` | **미구현 스텁** |
-| `/user/delete` | `app/user/delete/page.tsx` | **미구현 스텁** — "탈퇴 버튼 구현 예정" |
-| `/user/settings` | `app/user/settings/page.tsx` | 프로필, 알림 설정(`NotificationSettings`), 비밀번호 변경/탈퇴는 "준비 중" 알림만 |
+| `/user/settings` | `app/user/settings/page.tsx` | 프로필, 알림 설정(`NotificationSettings`), 회원 탈퇴(`DeleteAccount.tsx`: 화면 안 확인 → 탈퇴 → 로그아웃 상태로 홈). 비밀번호 변경은 "준비 중" 알림만 |
 | `/user/settings/regions` | `app/user/settings/regions/page.tsx` | 관심지역 관리(최대 5개), 게스트 localStorage → 로그인 시 서버 동기화 |
 
 ### 1.7 기타
@@ -122,7 +121,6 @@
 - `/alerts/map` — "지도 컴포넌트(카카오맵)" 문구만 있는 회색 박스
 - `/community/:id` — 게시글 상세 미구현
 - `/user/:id` — 사용자 정보 페이지 미구현
-- `/user/delete` — 탈퇴 버튼 미구현
 - `/missing` — 실종자 정보 페이지 미구현 (PRD 5.8 기능 자체는 백엔드에 있으나 프론트 화면이 없음)
 
 ### 3.2 고아 컴포넌트 — 어디서도 import되지 않음 (삭제 후보)

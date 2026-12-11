@@ -17,6 +17,15 @@ export const sendNicknameDuplicationCheck = async (nickname: string) => {
 };
 
 /**
+ * 회원을 탈퇴시킨다. 본인이면 서버가 로그인 쿠키를 지우고, 그 회원의 모든 기기 푸시 토큰도 서버에서 지운다.
+ */
+export const withdrawMember = async (memberId: number): Promise<void> => {
+  await instance.delete(`${MEMBER_API_BASE}/${memberId}`, {
+    headers: { "X-Auth-Required": "true" },
+  });
+};
+
+/**
  * 현재 로그인된 사용자 정보를 가져온다.
  * 반환값: SuccessResponse<MemberInfo> 형태
  * { success, code, message, data: { memberId, nickname, email, role } }
