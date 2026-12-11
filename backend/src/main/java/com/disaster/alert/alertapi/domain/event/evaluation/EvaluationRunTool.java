@@ -94,7 +94,7 @@ public class EvaluationRunTool implements ApplicationRunner {
             return new Row(w.alertA(), w.alertB(), w.kind(), facts);
         }).toList();
 
-        // 4) 리포트는 균형 정확도·두 비율·보조 F1·판단 없는 기준선 순이며(기준선은 포매터가 개수에서 구한다),
+        // 4) 리포트는 균형 정확도·두 비율·보조 비율·판단 없는 기준선 순이며(기준선은 포매터가 개수에서 구한다),
         //    항상 로그로 쓰고 경로가 있으면 파일로도 쓴다.
         String report = ReportFormatter.format(dataset, LocalDateTime.now(), result, rows);
         //    알림 단위 점수는 쌍 리포트 맨 끝에 새 절로 붙인다 - 틀린 쌍 표의 위치가 흔들리지 않아 두 리포트를 diff 로 비교하기 쉽다
@@ -127,11 +127,9 @@ public class EvaluationRunTool implements ApplicationRunner {
 
     // 쉬운 말만 쓴다(영어 지표 이름 금지)
     private static String formatBCubedSection(BCubedResult r) {
-        String score = r.score().isPresent() ? String.format(Locale.ROOT, "%.1f점", r.score().getAsDouble()) : "-";
         return "\n## 알림 단위 점수\n"
-                + "- 점수 " + score + " — 맞게 묶은 비율과 빠짐없이 묶은 비율의 조화평균 (알림마다 구해 평균)\n"
-                + "- 맞게 묶은 비율 " + percent(r.precisionRate()) + "\n"
-                + "- 빠짐없이 묶은 비율 " + percent(r.completenessRate()) + "\n"
+                + "- 맞게 묶은 비율 " + percent(r.precisionRate()) + " (알림마다 구해 평균)\n"
+                + "- 빠짐없이 묶은 비율 " + percent(r.completenessRate()) + " (알림마다 구해 평균)\n"
                 + "- 점수 대상 " + r.scored() + "건(정답 파일에 있는 알림끼리만 비교, 미배정 " + r.unassigned() + "건은 혼자인 이벤트로 포함), 제외: 분류 불가 " + r.excludedUnsure()
                 + "건\n";
     }

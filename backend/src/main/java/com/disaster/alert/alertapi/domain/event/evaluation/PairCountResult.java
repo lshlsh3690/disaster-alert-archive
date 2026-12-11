@@ -53,17 +53,7 @@ public record PairCountResult(int correctlyMerged, int missed, int overMerged, i
         return ratio(correctlyMerged, sameEventPairs());
     }
 
-    /**
-     * 점수(0~100) = 맞게 묶은 비율과 빠짐없이 묶은 비율의 조화평균 = 2C ÷ (2C + 과소병합 + 과병합).
-     * 반올림된 두 비율을 다시 조합하지 않고 개수로 바로 계산해 반올림 오차가 겹치지 않게 한다.
-     * 조화평균을 쓰는 이유: 전부 묶어 맞게 묶은 비율만 높이거나 거의 안 묶어 빠짐없이 묶은 비율만 높여도, 낮은 쪽에 끌려 점수가 내려간다.
-     * 분모(2C + 과소병합 + 과병합)가 0 이면 평가할 쌍이 없다는 뜻이라 empty.
-     */
-    public OptionalDouble score() {
-        return ratio(2 * correctlyMerged, mergedPairs() + sameEventPairs());
-    }
-
-    /** 맞게 묶은 비율의 분모 = 시스템이 묶은 쌍 수(맞게 묶음 + 과병합). 화면이 분자/분모를 그대로 보일 때 쓴다. */
+    /** 맞게 묶은 비율의 분모 = 시스템이 묶은 쌍 수(맞게 묶음 + 과병합). 리포트가 분자/분모를 그대로 보일 때 쓴다. */
     public int mergedPairs() {
         return correctlyMerged + overMerged;
     }
