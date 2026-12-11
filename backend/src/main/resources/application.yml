@@ -53,7 +53,7 @@ server:
   port: 8080
 
 cookie:
-  secure: false
+  secure: false  # 로컬 http 개발용. 운영은 application-prod.yml 에서 true
   domain: ${COOKIE_DOMAIN:}  # 로컬은 비워둠, 운영은 env로 주입
 
 
