@@ -82,13 +82,26 @@ class RefreshTokenAsAccessTest {
     }
 
     @Test
+    void 로그인_재발급_로그아웃은_잘못된_access_cookie_가_있어도_통과한다() throws Exception {
+        for (String path : new String[]{"/api/v1/auth/login", "/api/v1/auth/reissue", "/api/v1/auth/logout"}) {
+            MockHttpServletResponse response = filterWithToken("POST", path, "not-a-valid-token");
+
+            assertThat(response.getStatus()).as(path).isEqualTo(200);
+        }
+    }
+
+    @Test
     void 같은_순간에_발급한_refresh_token_도_서로_다르다() {
         assertThat(provider.generateRefreshToken("a@example.com"))
                 .isNotEqualTo(provider.generateRefreshToken("a@example.com"));
     }
 
     private MockHttpServletResponse filterWithToken(String token) throws Exception {
-        MockHttpServletRequest request = new MockHttpServletRequest("GET", "/api/v1/members/me");
+        return filterWithToken("GET", "/api/v1/members/me", token);
+    }
+
+    private MockHttpServletResponse filterWithToken(String method, String path, String token) throws Exception {
+        MockHttpServletRequest request = new MockHttpServletRequest(method, path);
         request.setCookies(new Cookie("accessToken", token));
         MockHttpServletResponse response = new MockHttpServletResponse();
         filter.doFilter(request, response, new MockFilterChain());
