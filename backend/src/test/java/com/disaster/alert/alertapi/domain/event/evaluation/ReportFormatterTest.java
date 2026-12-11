@@ -17,48 +17,32 @@ class ReportFormatterTest {
     private static final LocalDateTime RUN_AT = LocalDateTime.of(2026, 10, 19, 9, 0);
 
     private static PairCountResult guideExample() {
-        // 가이드 예시(쌍 6개)의 결과: 맞게 묶음 2, 과소병합 2, 과병합 1, 맞게 나눔 1 → F1 57.1점
+        // 가이드 예시(쌍 6개)의 결과: 맞게 묶음 2, 과소병합 2, 과병합 1, 맞게 나눔 1
         return new PairCountResult(2, 2, 1, 1, 0, 0, OptionalDouble.of(50.0), OptionalDouble.of(100.0 / 3),
                 List.of());
     }
 
-    // 대표 지표는 균형 정확도를 먼저 보여 주고, 두 클래스의 근거 개수·보조 F1·판단 없는 기준선을 함께 적는다.
+    // 대표 지표는 균형 정확도를 먼저 보여 주고, 두 클래스의 근거 개수·보조 비율·판단 없는 기준선을 함께 적는다.
     // Red 단계에서는 기존 요약이 "점수"로 시작하므로 균형 정확도 첫 줄 단언에서 실패한다.
     @Test
-    void 요약은_균형_정확도를_먼저_보이고_두_비율과_보조_F1과_기준선을_담는다() {
+    void 요약은_균형_정확도를_먼저_보이고_두_비율과_보조_비율과_기준선을_담는다() {
         // Given: 맞게 묶음 39·과소병합 21·과병합 3·맞게 나눔 27로 같은 사건 60쌍, 다른 사건 30쌍이다.
-        // 모르겠음 6쌍은 분모에서 빼며, 기존 세 개수와 F1은 보조 항목에서도 확인한다.
+        // 모르겠음 6쌍은 분모에서 빼며, 묶은 쌍 수는 보조 항목에서 확인한다.
         PairCountResult result = new PairCountResult(39, 21, 3, 27, 6, 0,
                 OptionalDouble.of(21 * 100.0 / 60), OptionalDouble.of(3 * 100.0 / 42), List.of());
 
         // When: 요약과 틀린 쌍 표를 함께 만들되 대표 지표가 요약 첫 줄인지 확인한다.
         String report = ReportFormatter.format("cluster-eval-2026-10", RUN_AT, result, List.of());
 
-        // Then: BA=(65%+90%)/2=77.5%, 기존 F1=78/102=76.5점, 전부 묶음 F1=120/150=80점이다.
+        // Then: BA=(65%+90%)/2=77.5%, 맞게 묶은 비율=39/42=92.9%다. 조화평균 점수는 싣지 않는다.
         assertThat(report)
                 .contains("## 요약\n- 균형 정확도 77.5% — 빠짐없이 묶은 비율과 섞지 않은 비율의 평균")
                 .contains("- 빠짐없이 묶은 비율 65.0% — 같은 사건 60쌍 중 39쌍 묶음, 21쌍 과소병합 (과소병합율 35.0%)")
                 .contains("- 섞지 않은 비율 90.0% — 다른 사건 30쌍 중 27쌍 따로 둠, 3쌍 과병합")
-                .contains("- 보조: 맞게 묶은 비율 92.9% (묶은 42쌍 중 39쌍), F1 76.5점")
-                .contains("- 판단 없는 기준선: 전부 하나로 묶음 균형 정확도 50.0% · F1 80.0점 / 전부 따로 둠 50.0% · F1 0.0점")
-                .contains("- 제외: 모르겠음 6쌍, 이벤트 미배정 0쌍");
-    }
-
-    // 대표 지표가 바뀌어도 기존 F1의 조화평균 정의와 수치는 보조 줄에서 그대로 유지해야 한다.
-    // Red 단계의 기존 포매터는 보조 F1 줄이 없어 실패한다.
-    @Test
-    void 보조_F1은_산술평균이_아니라_조화평균을_유지한다() {
-        // Given: 맞게 묶음 10·과소병합 10·과병합 0 → 맞게 묶은 비율 100%, 빠짐없이 묶은 비율 50%다.
-        PairCountResult result = new PairCountResult(10, 10, 0, 10, 0, 0,
-                OptionalDouble.of(50.0), OptionalDouble.of(0.0), List.of());
-
-        // When: 대표 지표와 별도로 기존 F1이 보조 줄에 표시되는지 본다.
-        String report = ReportFormatter.format("ds", RUN_AT, result, List.of());
-
-        // Then: 산술평균 75.0점이 아니라 기존 F1=20/30=66.7점이어야 한다.
-        assertThat(report)
-                .contains("- 보조: 맞게 묶은 비율 100.0% (묶은 10쌍 중 10쌍), F1 66.7점")
-                .doesNotContain("75.0점");
+                .contains("- 보조: 맞게 묶은 비율 92.9% (묶은 42쌍 중 39쌍)\n")
+                .contains("- 판단 없는 기준선: 전부 하나로 묶음 균형 정확도 50.0% / 전부 따로 둠 50.0%\n")
+                .contains("- 제외: 모르겠음 6쌍, 이벤트 미배정 0쌍")
+                .doesNotContain("F1");
     }
 
     // 머리에는 어떤 데이터셋을 언제 돌렸는지만 적는다(옛 리포트와 직접 비교하지 않도록 이름과 시각이 필요).
@@ -87,8 +71,8 @@ class ReportFormatterTest {
                 .contains("## 요약\n- 균형 정확도 - — 빠짐없이 묶은 비율과 섞지 않은 비율의 평균")
                 .contains("- 빠짐없이 묶은 비율 - — 같은 사건 0쌍 중 0쌍 묶음, 0쌍 과소병합 (과소병합율 -)")
                 .contains("- 섞지 않은 비율 - — 다른 사건 0쌍 중 0쌍 따로 둠, 0쌍 과병합")
-                .contains("- 보조: 맞게 묶은 비율 - (묶은 0쌍 중 0쌍), F1 -")
-                .contains("- 판단 없는 기준선: 전부 하나로 묶음 균형 정확도 - · F1 - / 전부 따로 둠 - · F1 -")
+                .contains("- 보조: 맞게 묶은 비율 - (묶은 0쌍 중 0쌍)\n")
+                .contains("- 판단 없는 기준선: 전부 하나로 묶음 균형 정확도 - / 전부 따로 둠 -\n")
                 .doesNotContain("-점", "-%");
     }
 

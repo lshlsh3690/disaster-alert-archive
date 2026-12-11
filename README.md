@@ -43,7 +43,7 @@ AI 기반 이벤트 클러스터링으로 같은 사건의 알림을 하나로 �
 
 ### 재난문자 수집·클러스터링·검증 파이프라인
 
-수집한 재난문자를 사건별로 묶고, 그 결과를 매일 검증합니다. LLM 판사는 사람 라벨로 먼저 검증한 뒤에만 채점에 씁니다.
+수집한 재난문자를 사건별로 묶고, 누락은 매일 검사하며 묶은 품질은 사람 라벨로 평가합니다.
 
 ```mermaid
 flowchart LR
@@ -63,25 +63,17 @@ flowchart LR
         RR -- "다른 사건" --> N["새 이벤트"]
     end
 
-    subgraph PROD["운영 검증 (매일)"]
-        D["01:00 일일 채점<br/>전날 알림 쌍 → LLM 판사(gpt-4o-mini)"] --> O["날짜별 점수 + 판사 일치율<br/>불일치 쌍 목록"]
-    end
-
     subgraph OFF["오프라인 검증 (사람 라벨 · 평가 사본 DB)"]
         C["같은 사건 판정 기준<br/>CLUSTERING_CRITERIA.md"] -. "기준이 바뀌면" .-> RC["재확인 후보<br/>조건에 걸린 라벨만"] -. "사람이 다시 판정" .-> L["사람 라벨 272쌍 (정답)<br/>같은 유형 · 7일 이내 · 같은/이웃 시군구인<br/>사건 알림 쌍에서 유형별로 뽑은 표본"]
-        L --> J["판사 일치율 측정<br/>LLM 판사 vs 사람 라벨"]
+        L --> J["평가 도구<br/>과소병합 · 과병합"]
     end
 
-    M --- JN(( ))
-    N --- JN
-    JN --> D
     style EMB fill:none,stroke:none
     style HT fill:none,stroke:none,color:transparent
-    J -- "버전별 일치율 상수" ---> D
 ```
 
 - 같은 사건인지 가르는 기준은 [`CLUSTERING_CRITERIA.md`](specs/001-event-clustering-pipeline/CLUSTERING_CRITERIA.md), 경로별 상세 동작은 [`specs/001-event-clustering-pipeline/`](specs/001-event-clustering-pipeline/)에 있습니다.
-- 사람 라벨만 정답으로 씁니다. LLM 판사는 사람 라벨과의 일치율(현재 같은 사건 90.1% · 다른 사건 91.4%)을 잰 뒤에만 채점에 쓰고, 점수 옆에 그 일치율을 함께 남깁니다. 판사의 프롬프트나 모델을 바꾸면 272쌍으로 다시 잽니다. 상세는 [`specs/006-clustering-evaluation/`](specs/006-clustering-evaluation/)에 있습니다.
+- 사람 라벨만 정답으로 씁니다. 같은 사건인데 따로 둔 쌍(과소병합)과 다른 사건인데 묶은 쌍(과병합)을 셉니다. 상세는 [`specs/006-clustering-evaluation/`](specs/006-clustering-evaluation/)에 있습니다.
 
 ## 프로젝트 구조
 

@@ -12,7 +12,7 @@ import java.util.OptionalDouble;
 
 /**
  * (라벨, 배정 여부, 같은 이벤트 여부) 관측을 세어 네 정오 범주와 틀린 쌍 목록을 만든다.
- * 모르겠음·미배정 제외 규칙은 오프라인 평가와 운영 일일 채점에서 함께 쓴다.
+ * 모르겠음·미배정 쌍은 비율에서 뺀다.
  */
 @NoArgsConstructor(access = AccessLevel.PRIVATE)
 public final class PairCounter {

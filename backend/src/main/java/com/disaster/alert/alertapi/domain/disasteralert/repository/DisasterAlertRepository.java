@@ -63,7 +63,7 @@ public interface DisasterAlertRepository extends JpaRepository<DisasterAlert, Lo
     void updateAlertKind(@Param("id") Long id, @Param("kind") AlertKind kind);
 
     /**
-     * id 목록의 알림 요약(id·원문·발송 시각·유형)을 한 번에. 관리자 불일치 쌍 한 페이지(최대 알림 200건)의 원문을 N+1 없이 읽는 용도다.
+     * id 목록의 알림 요약(id·원문·발송 시각·유형)을 한 번에. 관리자 평가 셋 라벨 한 페이지(최대 알림 200건)의 원문을 N+1 없이 읽는 용도다.
      * 없는 id 는 결과에서 빠진다.
      */
     @Query("""

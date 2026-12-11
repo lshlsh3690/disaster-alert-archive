@@ -13,7 +13,7 @@ import java.util.OptionalDouble;
 
 /**
  * 평가 결과를 마크다운 리포트로 만든다. 요약 형식은 specs/013-balanced-accuracy-metric/contracts/report-and-api.md 1절.
- * 대표 균형 정확도와 보조 F1을 함께 표시하며, 기존 머리글과 틀린 쌍 표 형식은 유지한다.
+ * 대표 균형 정확도와 보조 맞게 묶은 비율을 함께 표시하며, 기존 머리글과 틀린 쌍 표 형식은 유지한다.
  */
 @NoArgsConstructor(access = AccessLevel.PRIVATE)
 public final class ReportFormatter {
@@ -65,14 +65,13 @@ public final class ReportFormatter {
         sb.append("- 섞지 않은 비율 ").append(percent(result.separation())).append(" — 다른 사건 ")
                 .append(result.differentEventPairs()).append("쌍 중 ").append(result.correctlySeparated())
                 .append("쌍 따로 둠, ").append(result.overMerged()).append("쌍 과병합\n");
-        // 2) 기존 F1과 맞게 묶은 비율은 보조로 남겨 지난 리포트의 수치와 이어 읽을 수 있게 한다.
+        // 2) 맞게 묶은 비율은 분모가 묶은 쌍이라 대표 지표와 따로 보조로 둔다.
         sb.append("- 보조: 맞게 묶은 비율 ").append(percent(result.purity())).append(" (묶은 ")
                 .append(result.mergedPairs()).append("쌍 중 ").append(result.correctlyMerged())
-                .append("쌍), F1 ").append(score(result.score())).append('\n');
+                .append("쌍)\n");
         sb.append("- 판단 없는 기준선: 전부 하나로 묶음 균형 정확도 ")
-                .append(percent(allMerged.balancedAccuracy())).append(" · F1 ").append(score(allMerged.score()))
-                .append(" / 전부 따로 둠 ").append(percent(allSeparated.balancedAccuracy()))
-                .append(" · F1 ").append(score(allSeparated.score())).append('\n');
+                .append(percent(allMerged.balancedAccuracy()))
+                .append(" / 전부 따로 둠 ").append(percent(allSeparated.balancedAccuracy())).append('\n');
         sb.append("- 제외: 모르겠음 ").append(result.excludedUnsure()).append("쌍, 이벤트 미배정 ")
                 .append(result.excludedUnassigned()).append("쌍\n");
     }
@@ -96,11 +95,6 @@ public final class ReportFormatter {
                 .append(" | ").append(f.gapHours())
                 .append(" | ").append(distance)
                 .append(" | ").append(kind).append(" |\n");
-    }
-
-    // 점수는 퍼센트 기호 대신 "점" 을 붙인다. 분모 0 이면 "-" 라 "-점" 이 되지 않게 단위는 값이 있을 때만 붙인다
-    private static String score(OptionalDouble score) {
-        return score.isPresent() ? String.format(Locale.ROOT, "%.1f점", score.getAsDouble()) : "-";
     }
 
     // Locale.ROOT: 실행 PC 가 콤마 소수점 Locale 이어도 점으로 쓴다. 분모 0 이면 "-"

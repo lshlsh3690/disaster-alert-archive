@@ -25,10 +25,9 @@ class BCubedScorerTest {
     //   1·2·3 -> (3/3, 3/4) = (1.0, 0.75)   X 는 전부 A 에서 왔지만 A 의 4 를 놓침
     //   4     -> (1/3, 1/4)                  Y={4,5,6} 중 같은 사건은 자기 자신뿐, A 는 4개 중 1개만 같은 이벤트
     //   5·6   -> (2/3, 2/2) = (0.667, 1.0)   Y 안에 4 가 섞였지만 B 는 전부 모음
-    // 평균: 맞게 묶은 비율 (3+1/3+4/3)/6 = 7/9 = 77.78%, 빠짐없이 묶은 비율 (2.25+0.25+2)/6 = 75%,
-    // 점수 = 조화평균 2·(7/9)(3/4)/((7/9)+(3/4)) = 42/55 = 76.36%.
+    // 평균: 맞게 묶은 비율 (3+1/3+4/3)/6 = 7/9 = 77.78%, 빠짐없이 묶은 비율 (2.25+0.25+2)/6 = 75%.
     @Test
-    void 손으로_푼_예시의_두_비율과_점수가_나온다() {
+    void 손으로_푼_예시의_두_비율이_나온다() {
         // 실행: 분류 불가·미배정 알림이 없는 가장 단순한 입력
         BCubedResult result = BCubedScorer.score(GOLD, Set.of(), SYSTEM);
 
@@ -36,7 +35,6 @@ class BCubedScorerTest {
         assertThat(result.scored()).isEqualTo(6);
         assertThat(result.precisionRate()).hasValueCloseTo(7.0 / 9 * 100, within(0.01));
         assertThat(result.completenessRate()).hasValueCloseTo(75.0, within(0.01));
-        assertThat(result.score()).hasValueCloseTo(42.0 / 55 * 100, within(0.01));
     }
 
     // 시스템이 이벤트에 못 넣은(미배정) 알림은 "혼자인 시스템 이벤트" 로 취급해 점수에 포함해야 한다.

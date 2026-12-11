@@ -29,22 +29,4 @@ class PairCountResultTest {
                 () -> assertThat(balancedAccuracy).hasValue(85.0),
                 () -> assertThat(moreSameAccuracy).hasValue(85.0));
     }
-
-    // 쌍별 이력이 없어도 기존 여섯 일일 집계값에서 맞게 나눔을 복원해야 과거 점수를 읽을 수 있다.
-    // Red 단계의 팩토리는 모든 개수를 0으로 돌려주므로 맞게 나눔 50쌍 단언에서 실패한다.
-    @Test
-    void 기존_일일_집계에서_맞게_나눈_50쌍을_복원한다() {
-        // Given: 전체 100쌍 중 맞게 묶음 30·과소병합 10·과병합 5·모르겠음 4·형식 실패 1이다.
-        int pairCount = 100;
-
-        // When: 쌍별 기록을 조회하지 않고 저장된 집계만 순수 팩토리에 전달한다.
-        PairCountResult result = PairCountResult.fromDailyCounts(pairCount, 30, 10, 5, 4, 1);
-
-        // Then: 이미 설명된 50쌍을 전체에서 빼면 남은 50쌍이 맞게 나눔이다. 기존 세 개수도 유지한다.
-        assertThat(result).isNotNull();
-        assertThat(result.correctlySeparated()).isEqualTo(50);
-        assertThat(result.correctlyMerged()).isEqualTo(30);
-        assertThat(result.missed()).isEqualTo(10);
-        assertThat(result.overMerged()).isEqualTo(5);
-    }
 }

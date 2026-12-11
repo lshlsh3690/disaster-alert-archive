@@ -46,6 +46,6 @@
 | 형식이 다른 회사(Claude 등)를 OpenAI 형식으로 번역해 부르면 고유 API 로 쓸 때와 결과가 달라질 수 있다 | 012 의 임베딩 후보는 모두 원래 OpenAI 형식이라 해당 없음. 다른 회사 모델을 비교할 때(예: LLM 판사·번역) — 번역 경로 대신 LiteLLM 의 고유 형식 통과(pass-through) 경로를 쓰고 앱은 그 회사의 Spring AI 모듈로 부른다(통과 경로의 범위·비용 기록은 **그때 문서와 실측으로 확인**). 비교 전에 같은 질문 20~30개를 고유 API 직접 호출과 프록시 경유로 보내 결과가 같은지 먼저 본다 |
 | Grafana·Prometheus 는 아직 없는 문제에 대한 대비이고, 알림 없는 대시보드는 열어 볼 때만 쓸모 있다 | 게이트웨이를 호출 경로에 둘 때의 트래픽 트러블슈팅 대비로 로컬에 설정만 해 둔 것(위 사용자 판단). 운영 도입 때 알림과 함께 다시 설계한다 |
 
-**운영 도입 때(추후)**: 프록시를 운영 호출 경로(수집 루프의 임베딩, LLM 폴백, 번역, 일일 채점)에 끼우면 프록시 장애가 곧 수집·클러스터링 장애가 된다. 그래서 운영은 LiteLLM 을 그대로 쓸지, 호출 경로 밖의 Langfuse 로 갈지를 다시 비교한다. 이때 위 "확인되지 않았다" 항목(Portkey 예산, Helicone 예산, Langfuse 의 새 AI Gateway)도 그 시점 문서로 다시 확인한다.
+**운영 도입 때(추후)**: 프록시를 운영 호출 경로(수집 루프의 임베딩, LLM 폴백, 번역)에 끼우면 프록시 장애가 곧 수집·클러스터링 장애가 된다. 그래서 운영은 LiteLLM 을 그대로 쓸지, 호출 경로 밖의 Langfuse 로 갈지를 다시 비교한다. 이때 위 "확인되지 않았다" 항목(Portkey 예산, Helicone 예산, Langfuse 의 새 AI Gateway)도 그 시점 문서로 다시 확인한다.
 
 **출처(2026-11-27 확인)**: LiteLLM Enterprise 기능 목록 https://docs.litellm.ai/docs/proxy/enterprise · LiteLLM Prometheus https://docs.litellm.ai/docs/proxy/prometheus · Portkey Gateway 2.0 https://portkey.ai/blog/gateway-2-0/ · Portkey 기능 비교 https://docs.portkey.ai/docs/product/product-feature-comparison · Helicone 셀프 배포 https://docs.helicone.ai/getting-started/self-deploy · Langfuse 셀프 호스팅 https://langfuse.com/self-hosting · Langfuse ClickHouse https://langfuse.com/resources/engineering/clickhouse-for-self-hosted-langfuse

@@ -4,7 +4,7 @@ import com.disaster.alert.alertapi.domain.common.exception.CustomException;
 import com.disaster.alert.alertapi.domain.common.exception.ErrorCode;
 import com.disaster.alert.alertapi.domain.disasteralert.dto.AlertSummaryDto;
 import com.disaster.alert.alertapi.domain.disasteralert.service.DisasterAlertService;
-import com.disaster.alert.alertapi.domain.event.dto.ClusteringDashboardDisagreementsResponse.AlertSummary;
+import com.disaster.alert.alertapi.domain.event.dto.EvalLabelsResponse.AlertSummary;
 import com.disaster.alert.alertapi.domain.event.dto.EvalLabelDatasetsResponse;
 import com.disaster.alert.alertapi.domain.event.dto.EvalLabelHistoryResponse;
 import com.disaster.alert.alertapi.domain.event.dto.EvalLabelResponse;
@@ -147,7 +147,7 @@ public class EvaluationLabelService {
                 r.getUpdatedAt(), summaryOf(r.getAlertAId(), summaries), summaryOf(r.getAlertBId(), summaries));
     }
 
-    // 알림을 못 찾으면 id 만 채운다(화면은 "원문 없음") — 불일치 쌍 목록과 같은 규칙
+    // 알림을 못 찾으면 id 만 채운다(화면은 "원문 없음")
     private static AlertSummary summaryOf(long alertId, Map<Long, AlertSummaryDto> summaries) {
         AlertSummaryDto s = summaries.get(alertId);
         return s == null

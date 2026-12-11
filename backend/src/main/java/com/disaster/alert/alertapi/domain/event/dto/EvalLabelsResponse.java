@@ -1,6 +1,5 @@
 package com.disaster.alert.alertapi.domain.event.dto;
 
-import com.disaster.alert.alertapi.domain.event.dto.ClusteringDashboardDisagreementsResponse.AlertSummary;
 import com.disaster.alert.alertapi.domain.event.evaluation.LabelJson.Label;
 import com.disaster.alert.alertapi.domain.event.model.EvaluationLabel.Relation;
 
@@ -22,5 +21,9 @@ public record EvalLabelsResponse(int page, int size, long totalElements, int tot
     /** 라벨 쌍 하나. 알림을 찾을 수 없으면 AlertSummary 는 id 만 채워진다(화면은 "원문 없음"). */
     public record Pair(long id, Relation relation, Label label, LocalDate criteriaDate,
                        LocalDateTime updatedAt, AlertSummary alertA, AlertSummary alertB) {
+    }
+
+    /** 알림 요약. 알림을 찾을 수 없으면 id 만 채우고 나머지는 null(화면은 "원문 없음"). */
+    public record AlertSummary(long id, LocalDateTime sentAt, String type, String message) {
     }
 }

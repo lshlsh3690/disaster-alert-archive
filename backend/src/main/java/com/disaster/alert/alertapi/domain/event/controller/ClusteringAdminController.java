@@ -2,22 +2,14 @@ package com.disaster.alert.alertapi.domain.event.controller;
 
 import com.disaster.alert.alertapi.domain.event.dto.ClusteringDashboardDailyCheckAlertsResponse;
 import com.disaster.alert.alertapi.domain.event.dto.ClusteringDashboardDailyChecksResponse;
-import com.disaster.alert.alertapi.domain.event.dto.ClusteringDashboardDailyScoresResponse;
-import com.disaster.alert.alertapi.domain.event.dto.ClusteringDashboardDisagreementsResponse;
-import com.disaster.alert.alertapi.domain.event.dto.ClusteringDashboardHardPairGradesResponse;
-import com.disaster.alert.alertapi.domain.event.dto.ClusteringDashboardJudgeVersionsResponse;
-import com.disaster.alert.alertapi.domain.event.dto.ClusteringPairLabelRequest;
-import com.disaster.alert.alertapi.domain.event.dto.ClusteringPairLabelResponse;
 import com.disaster.alert.alertapi.domain.event.dto.EvalLabelDatasetsResponse;
 import com.disaster.alert.alertapi.domain.event.dto.EvalLabelHistoryResponse;
 import com.disaster.alert.alertapi.domain.event.dto.EvalLabelResponse;
 import com.disaster.alert.alertapi.domain.event.dto.EvalLabelUpdateRequest;
 import com.disaster.alert.alertapi.domain.event.dto.EvalLabelsResponse;
 import com.disaster.alert.alertapi.domain.event.evaluation.LabelJson.Label;
-import com.disaster.alert.alertapi.domain.event.model.ClusteringDailyScorePair.Disagreement;
 import com.disaster.alert.alertapi.domain.event.service.ClusteringDailyCheckService;
 import com.disaster.alert.alertapi.domain.event.service.ClusteringDashboardService;
-import com.disaster.alert.alertapi.domain.event.service.ClusteringPairLabelService;
 import com.disaster.alert.alertapi.domain.event.service.EvaluationLabelService;
 import com.disaster.alert.alertapi.global.dto.ApiResponse;
 import jakarta.validation.Valid;
@@ -37,13 +29,10 @@ import org.springframework.web.bind.annotation.RestController;
 import java.time.LocalDate;
 
 /**
- * 클러스터링 운영 검증 관리자 API(조회 계약: specs/008 contracts/admin-clustering-api.md,
- * 불일치 쌍 사람 라벨링 계약: specs/009 contracts/labeling-api.md).
+ * 클러스터링 운영 검증 관리자 API — 일일 구조 검사 조회와 평가 셋 라벨 관리.
  *
  * <p><b>인증</b>: {@code SecurityConfig} 는 로그인만 요구하고, ADMIN 여부는 클래스 단위
  * {@code @PreAuthorize("hasRole('ADMIN')")} 가 판정한다(기존 {@code AdminController} 와 같은 방식).
- *
- * <p>Red 단계 뼈대 - 빈 응답을 돌려주는 service 를 부르기만 한다.
  */
 @RestController
 @RequestMapping("/api/v1/admin/clustering")
@@ -52,47 +41,8 @@ import java.time.LocalDate;
 public class ClusteringAdminController {
 
     private final ClusteringDashboardService dashboardService;
-    private final ClusteringPairLabelService pairLabelService;
     private final ClusteringDailyCheckService dailyCheckService;
     private final EvaluationLabelService evaluationLabelService;
-
-    /** 날짜별 일일 채점. from·to 는 yyyy-MM-dd(양 끝 포함). */
-    @GetMapping("/daily-scores")
-    public ResponseEntity<ApiResponse<ClusteringDashboardDailyScoresResponse>> dailyScores(
-            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
-            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to) {
-        return ResponseEntity.ok(ApiResponse.success(dashboardService.dailyScores(from, to)));
-    }
-
-    /**
-     * 불일치 쌍(과병합·과소병합). kind 생략 시 두 종류 모두, size 는 1~100(기본 20),
-     * unlabeledOnly=true 면 사람 라벨이 없는 쌍만(기본 false).
-     */
-    @GetMapping("/disagreements")
-    public ResponseEntity<ApiResponse<ClusteringDashboardDisagreementsResponse>> disagreements(
-            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
-            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to,
-            @RequestParam(required = false) Disagreement kind,
-            @RequestParam(defaultValue = "false") boolean unlabeledOnly,
-            @RequestParam(defaultValue = "0") int page,
-            @RequestParam(defaultValue = "20") int size) {
-        return ResponseEntity.ok(ApiResponse.success(
-                dashboardService.disagreements(from, to, kind, unlabeledOnly, page, size)));
-    }
-
-    /** 불일치 쌍에 사람 라벨을 저장한다(쌍마다 하나, 다시 저장하면 덮어쓴다). 회원 id 는 로그인 정보에서 온다. */
-    @PutMapping("/disagreement-labels")
-    public ResponseEntity<ApiResponse<ClusteringPairLabelResponse>> saveLabel(
-            @AuthenticationPrincipal(expression = "id") Long memberId,
-            @Valid @RequestBody ClusteringPairLabelRequest request) {
-        return ResponseEntity.ok(ApiResponse.success(pairLabelService.save(memberId, request)));
-    }
-
-    /** 어려운 쌍(지금 불일치 + 사람 라벨 있음)에 대한 판사 버전별 성적. */
-    @GetMapping("/hard-pair-grades")
-    public ResponseEntity<ApiResponse<ClusteringDashboardHardPairGradesResponse>> hardPairGrades() {
-        return ResponseEntity.ok(ApiResponse.success(dashboardService.hardPairGrades()));
-    }
 
     /** 날짜별 구조 검사(미배정·임베딩 없음). */
     @GetMapping("/daily-checks")
@@ -138,11 +88,5 @@ public class ClusteringAdminController {
             @PathVariable long id,
             @Valid @RequestBody EvalLabelUpdateRequest request) {
         return ResponseEntity.ok(ApiResponse.success(evaluationLabelService.update(memberId, id, request)));
-    }
-
-    /** 판사 버전 이력. */
-    @GetMapping("/judge-versions")
-    public ResponseEntity<ApiResponse<ClusteringDashboardJudgeVersionsResponse>> judgeVersions() {
-        return ResponseEntity.ok(ApiResponse.success(dashboardService.judgeVersions()));
     }
 }

@@ -1,5 +1,9 @@
 # 클러스터링 평가 — 실행하고 읽는 법
 
+> **2026-12-08**: LLM 판사(일일 채점, 판사 일치율 측정, 불일치 쌍 라벨)와 관련 코드·화면을 삭제했습니다. 이 문서의 해당 내용은 당시 기록입니다. 남은 것은 일일 구조 검사, 평가 셋 라벨, 평가 도구입니다.
+>
+> **2026-12-11**: F1(조화평균 점수) 계산과 출력을 삭제했습니다. 이 문서의 F1 서술은 당시 기록입니다. 대표 지표는 균형 정확도입니다.
+
 이벤트 클러스터링이 잘 묶었는지를 사람이 라벨한 알림 쌍으로 재는 도구(`EvaluationRunTool`)의 설명서다. 계산은 일부러 단순하게 두었다. 무엇을 정답으로 보는지는 [spec.md](spec.md), 왜 이렇게 재는지와 지금까지의 측정 결과는 [research.md](research.md)를 본다.
 
 ## 하는 일 한 줄
@@ -21,9 +25,9 @@ set -a; . ../.env.dev; set +a
 ./gradlew bootRun --args='--spring.profiles.active=eval --spring.datasource.url=jdbc:postgresql://localhost:5432/disaster_alert_eval_v5 --eval.dataset=cluster-eval-2026-11 --eval.report=<리포트 경로>'
 ```
 - `--spring.datasource.url`(사실상 필수): 평가 사본. 빼면 `.env.dev` 의 개발 DB 에 붙어 엉뚱한 배정을 읽는다. 포트는 `eval` 프로필에서 0(빈 포트)으로 정해져 있어 실행 중인 다른 서버와 겹치지 않는다(`application.yml` 맨 끝, 2026-11-27 부터 `--server.port=0` 불필요).
-- `--eval.dataset`(필수, 또는 `--eval.pair-labels-as-of`): 평가 셋 이름. 그 DB 에 라벨이 없으면 실패한다.
+- `--eval.dataset`(필수): 평가 셋 이름. 그 DB 에 라벨이 없으면 실패한다.
 - `--eval.report`(선택): 마크다운 리포트 경로. 없으면 로그로만 출력한다.
-- `--eval.bcubed`(선택): B-cubed 정답 JSON 경로(예: `evaluation/datasets/bcubed-2026-05.labels.json`). 주면 리포트 맨 끝에 `## 알림 단위 점수` 절이 붙고, 안 주면 그 절이 없다. `unreviewed` 가 남았거나 형식이 틀리면 DB 를 건드리기 전에 즉시 실패한다. 이 옵션을 줘도 라벨 출처 옵션(`--eval.dataset` 또는 `--eval.pair-labels-as-of` 중 하나)은 계속 필수다.
+- `--eval.bcubed`(선택): B-cubed 정답 JSON 경로(예: `evaluation/datasets/bcubed-2026-05.labels.json`). 주면 리포트 맨 끝에 `## 알림 단위 점수` 절이 붙고, 안 주면 그 절이 없다. `unreviewed` 가 남았거나 형식이 틀리면 DB 를 건드리기 전에 즉시 실패한다. 이 옵션을 줘도 `--eval.dataset` 은 계속 필수다.
 - 리포트 머리에는 데이터셋 이름과 실행 시각만 적고, 끝나면 애플리케이션이 종료된다.
 - 라벨이 DB 에 없으면(0쌍) 채점을 시작하기 전에 실패한다.
 
