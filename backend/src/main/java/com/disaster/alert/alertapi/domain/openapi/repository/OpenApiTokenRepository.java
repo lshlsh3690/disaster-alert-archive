@@ -5,6 +5,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 
+import java.util.List;
 import java.util.Optional;
 
 /**
@@ -18,4 +19,7 @@ public interface OpenApiTokenRepository extends JpaRepository<OpenApiToken, Long
 
     /** 회원이 발급받은 서비스키 목록을 최신 발급순으로 페이징 조회한다. */
     Page<OpenApiToken> findAllByMemberIdOrderByCreatedAtDesc(Long memberId, Pageable pageable);
+
+    /** 회원이 발급받고 아직 폐기하지 않은 서비스키를 모두 조회한다. */
+    List<OpenApiToken> findAllByMemberIdAndRevokedAtIsNull(Long memberId);
 }

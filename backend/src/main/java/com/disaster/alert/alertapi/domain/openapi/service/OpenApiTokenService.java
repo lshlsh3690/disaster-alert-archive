@@ -96,6 +96,15 @@ public class OpenApiTokenService {
     }
 
     /**
+     * 회원의 서비스키를 모두 폐기한다. 이미 폐기한 키의 폐기 시각은 그대로 둔다.
+     * <p>예: 회원 7 의 키 2개(1개는 이미 폐기) → 남은 1개만 폐기
+     */
+    @Transactional
+    public void revokeAllOf(Long memberId) {
+        openApiTokenRepository.findAllByMemberIdAndRevokedAtIsNull(memberId).forEach(OpenApiToken::revoke);
+    }
+
+    /**
      * 외부 API 요청에 포함된 서비스키의 유효성만 확인한다.
      *
      * <p>필터에서 호출되며, 원본 토큰을 해시한 뒤 저장된 해시와 비교한다.

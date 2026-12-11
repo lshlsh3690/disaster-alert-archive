@@ -69,4 +69,12 @@ public class FcmTokenService {
             fcmTokenRepository.delete(existing);
         });
     }
+
+    /**
+     * 회원의 모든 기기 토큰을 지워 그 회원에게 더는 푸시가 가지 않게 한다.
+     * <p>예: 회원 7 의 ANDROID·MOBILE_WEB 토큰 → 둘 다 삭제
+     */
+    public void deleteAllOf(Long memberId) {
+        fcmTokenRepository.deleteAll(fcmTokenRepository.findAllByMemberId(memberId));
+    }
 }

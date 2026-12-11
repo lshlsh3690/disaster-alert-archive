@@ -60,7 +60,15 @@ public class Member {
     public void changeInfo(String nickname) {
         this.nickname = nickname;
     }
-    public void delete() {
+
+    /**
+     * 탈퇴 처리한다. 이메일·닉네임을 id 로 만든 익명 값으로, 비밀번호를 어떤 입력과도 맞지 않는 값으로 바꾼다.
+     * <p>예: id 42, hong@example.com, 홍길동 → withdrawn-42@deleted.invalid, withdrawn-42, 비밀번호 WITHDRAWN
+     */
+    public void withdraw() {
+        this.email = "withdrawn-" + id + "@deleted.invalid";   // .invalid 는 실제로 쓰일 수 없는 도메인이라 다시 가입하는 이메일과 겹치지 않는다
+        this.nickname = "withdrawn-" + id;
+        this.password = "WITHDRAWN";                           // BCrypt 해시 형식이 아니라 어떤 비밀번호와도 맞지 않는다
         this.isDeleted = true;
     }
 }

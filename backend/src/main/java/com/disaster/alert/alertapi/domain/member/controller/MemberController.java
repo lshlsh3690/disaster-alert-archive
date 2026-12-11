@@ -6,8 +6,11 @@ import com.disaster.alert.alertapi.domain.member.dto.MemberResponse;
 import com.disaster.alert.alertapi.domain.member.dto.MemberUpdateRequest;
 import com.disaster.alert.alertapi.domain.member.service.MemberDetails;
 import com.disaster.alert.alertapi.domain.member.service.MemberService;
+import com.disaster.alert.alertapi.global.util.CookieUtil;
+import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -18,6 +21,12 @@ import org.springframework.web.bind.annotation.*;
 @RequestMapping("/api/v1/members")
 public class MemberController {
     private final MemberService memberService;
+
+    @Value("${cookie.secure:true}")
+    private boolean isSecureCookie;
+
+    @Value("${cookie.domain:}")
+    private String cookieDomain;
 
     @PreAuthorize("hasAnyRole('USER', 'ADMIN')")
     @GetMapping("/me")
@@ -42,10 +51,19 @@ public class MemberController {
         return ResponseEntity.ok(response);
     }
 
+    /**
+     * 회원을 탈퇴시킨다. 본인 요청이면 로그인 쿠키도 지운다.
+     * <p>예: 7번이 DELETE /members/7 → 204 + 쿠키 만료, 관리자 1번이 DELETE /members/7 → 204, 관리자 쿠키는 그대로
+     */
     @PreAuthorize("#id == principal.id or hasRole('ADMIN')")
     @DeleteMapping("/{id}")
-    public ResponseEntity<Void> delete(@PathVariable Long id) {
-        memberService.deleteMember(id);
+    public ResponseEntity<Void> delete(@PathVariable Long id,
+                                       @AuthenticationPrincipal MemberDetails requester,
+                                       HttpServletResponse response) {
+        memberService.withdraw(id);
+        if (id.equals(requester.getId())) {
+            CookieUtil.expireAuthCookies(response, isSecureCookie, cookieDomain);
+        }
         return ResponseEntity.noContent().build();
     }
 }

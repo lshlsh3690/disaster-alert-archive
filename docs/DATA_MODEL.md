@@ -14,7 +14,7 @@
 | password | VARCHAR | NOT NULL |
 | nickname | VARCHAR | NOT NULL |
 | role | VARCHAR | ENUM(`USER`,`ADMIN`) |
-| is_deleted | BOOLEAN | 기본 false — 소프트 삭제, JPA 조회 시 `is_deleted=false` 자동 필터(`@Where`) |
+| is_deleted | BOOLEAN | 기본 false — 소프트 삭제, JPA 조회 시 `is_deleted=false` 자동 필터(`@Where`). 탈퇴하면 true 가 되고 email·nickname·password 가 익명 값으로 바뀐다(`Member.withdraw`) |
 | created_at / updated_at | TIMESTAMP | |
 
 **`member_social`** — 소셜 로그인 연동 정보

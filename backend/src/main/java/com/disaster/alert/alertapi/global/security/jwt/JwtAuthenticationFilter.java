@@ -12,6 +12,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.core.userdetails.UserDetails;
+import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
 
@@ -58,7 +59,15 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         Claims claims = jwtTokenProvider.getClaims(token);
         String email = claims.getSubject();
 
-        UserDetails userDetails = userDetailsService.loadUserByUsername(email);
+        UserDetails userDetails;
+        try {
+            userDetails = userDetailsService.loadUserByUsername(email);
+        } catch (UsernameNotFoundException e) {
+            // 탈퇴한 회원의 다른 기기에 남은 access token — 비로그인으로 넘겨 공개 API 는 쓸 수 있게 한다
+            log.warn("없는 회원의 토큰입니다.");
+            filterChain.doFilter(request, response);
+            return;
+        }
         log.info(userDetails.toString());
 
         UsernamePasswordAuthenticationToken authentication =

@@ -9,6 +9,7 @@ import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.mock.web.MockHttpServletResponse;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.core.userdetails.User;
+import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.test.util.ReflectionTestUtils;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -21,6 +22,7 @@ class RefreshTokenAsAccessTest {
 
     private final JwtTokenProvider provider = new JwtTokenProvider();
     private JwtAuthenticationFilter filter;
+    private CustomUserDetailsService users;
 
     @BeforeEach
     void setUp() {
@@ -28,7 +30,7 @@ class RefreshTokenAsAccessTest {
         ReflectionTestUtils.setField(provider, "accessTokenExpiration", 3600L);
         ReflectionTestUtils.setField(provider, "refreshTokenExpiration", 604800L);
         provider.init();
-        CustomUserDetailsService users = mock(CustomUserDetailsService.class);
+        users = mock(CustomUserDetailsService.class);
         when(users.loadUserByUsername(anyString()))
                 .thenReturn(User.withUsername("a@example.com").password("x").authorities("ROLE_USER").build());
         filter = new JwtAuthenticationFilter(provider, users);
@@ -48,6 +50,16 @@ class RefreshTokenAsAccessTest {
         MockHttpServletResponse response = filterWithToken(provider.generateRefreshToken("a@example.com"));
 
         assertThat(response.getStatus()).isEqualTo(401);
+        assertThat(SecurityContextHolder.getContext().getAuthentication()).isNull();
+    }
+
+    @Test
+    void 탈퇴해_없어진_회원의_토큰은_비로그인_요청으로_다룬다() throws Exception {
+        when(users.loadUserByUsername(anyString())).thenThrow(new UsernameNotFoundException("없음"));
+
+        MockHttpServletResponse response = filterWithToken(provider.generateToken(1L, "a@example.com", "USER"));
+
+        assertThat(response.getStatus()).isEqualTo(200);   // 공개 API 는 그대로, 보호 API 는 Spring Security 가 401
         assertThat(SecurityContextHolder.getContext().getAuthentication()).isNull();
     }
 
