@@ -16,7 +16,7 @@ const instance = axios.create({
 
 // 전역 플래그 & 대기열
 let isRefreshing = false;
-let waitQueue: Array<() => void> = [];
+let waitQueue: Array<{ resolve: () => void; reject: (reason: unknown) => void }> = [];
 
 // 유틸: 재발급/로그인 요청 판별
 const isReissueRequest = (config?: InternalAxiosRequestConfig) =>
@@ -56,7 +56,7 @@ instance.interceptors.response.use(
       }
       if (isRefreshing) {
         // 이미 재발급 중이면 대기 → 완료 후 원요청 1회 재시도
-        await new Promise<void>((resolve) => waitQueue.push(resolve));
+        await new Promise<void>((resolve, reject) => waitQueue.push({ resolve, reject }));
         original._retry = true;
         return instance(original);
       }
@@ -68,14 +68,15 @@ instance.interceptors.response.use(
         await reissue();
 
         // 대기중이던 요청 깨우기
-        waitQueue.forEach((resolve) => resolve());
+        waitQueue.forEach((waiting) => waiting.resolve());
         waitQueue = [];
 
         // 원요청 1회만 재시도
         original._retry = true;
         return instance(original);
       } catch (e) {
-        // 재발급 실패: 큐 정리 후 그대로 실패시켜 상위에서 로그아웃/알림 처리
+        // 재발급 실패: 대기 중인 요청도 함께 실패시킨다(버리면 영원히 끝나지 않는다)
+        waitQueue.forEach((waiting) => waiting.reject(e));
         waitQueue = [];
         return Promise.reject(e);
       } finally {

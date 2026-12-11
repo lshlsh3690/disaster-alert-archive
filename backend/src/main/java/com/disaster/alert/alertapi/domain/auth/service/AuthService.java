@@ -120,11 +120,11 @@ public class AuthService {
     }
 
     /**
-     * 이메일 인증을 마친 요청만 가입시킨다. 가입이 실패하면 인증 표시는 남아 다시 시도할 수 있다.
-     * <p>예: 코드 확인 없이 가입 요청 → EMAIL_NOT_VERIFIED
+     * 그 이메일을 인증한 요청자만 가입시킨다. 가입이 실패하면 증명값은 남아 다시 시도할 수 있다.
+     * <p>예: 남이 인증한 이메일로 증명값 없이 가입 요청 → EMAIL_NOT_VERIFIED
      */
-    public MemberDtos.Response signUp(MemberDtos.CreateRequest request) {
-        if (!emailVerificationCodeStore.isVerified(request.getEmail())) {
+    public MemberDtos.Response signUp(MemberDtos.CreateRequest request, String proof) {
+        if (!emailVerificationCodeStore.isVerified(request.getEmail(), proof)) {
             throw new CustomException(ErrorCode.EMAIL_NOT_VERIFIED);
         }
         MemberDtos.Response response = memberService.create(request);
@@ -132,10 +132,11 @@ public class AuthService {
         return response;
     }
 
-    public void verifyEmailCode(String email, String code) {
+    /** 코드가 맞으면 가입 때 내야 하는 증명값을 돌려준다. */
+    public String verifyEmailCode(String email, String code) {
         if (!emailVerificationCodeStore.consume(email, code)) {
             throw new CustomException(ErrorCode.INVALID_EMAIL_VERIFICATION_CODE);
         }
-        emailVerificationCodeStore.markVerified(email);
+        return emailVerificationCodeStore.markVerified(email);
     }
 }

@@ -30,9 +30,10 @@ class AuthServiceTest {
     @DisplayName("리프레쉬 토큰 재발급 성공 테스트")
     void reissue() {
         String email = "reissue-test@example.com";
-        emailVerificationCodeStore.markVerified(email);
+        emailVerificationCodeStore.save(email, "123456");
+        String proof = authService.verifyEmailCode(email, "123456");
         authService.signUp(MemberDtos.CreateRequest.builder()
-                .email(email).password("reissue1234").confirmPassword("reissue1234").nickname("재발급테스트").build());
+                .email(email).password("reissue1234").confirmPassword("reissue1234").nickname("재발급테스트").build(), proof);
         LoginRequest loginRequest = new LoginRequest(email, "reissue1234");
         LoginResponse login = authService.login(loginRequest);
 
@@ -54,14 +55,15 @@ class AuthServiceTest {
         String nickname = "tester";
         String name = "홍길동";
 
-        emailVerificationCodeStore.markVerified(email);
+        emailVerificationCodeStore.save(email, "123456");
+        String proof = authService.verifyEmailCode(email, "123456");
 
         MemberDtos.Response response = authService.signUp(MemberDtos.CreateRequest.builder()
                 .email(email)
                 .password(password)
                 .nickname(nickname)
                 .confirmPassword(password)
-                .build());
+                .build(), proof);
 
         // then
         assertThat(response).isNotNull();
@@ -86,7 +88,7 @@ class AuthServiceTest {
                 .build();
 
         // when & then
-        assertThatThrownBy(() -> authService.signUp(request))
+        assertThatThrownBy(() -> authService.signUp(request, null))
                 .isInstanceOf(CustomException.class)
                 .hasMessageContaining("이메일 인증이 완료되지 않았습니다.");
     }

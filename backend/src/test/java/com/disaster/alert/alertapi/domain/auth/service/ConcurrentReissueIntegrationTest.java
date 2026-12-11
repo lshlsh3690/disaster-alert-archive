@@ -1,5 +1,7 @@
 package com.disaster.alert.alertapi.domain.auth.service;
 
+import com.disaster.alert.alertapi.domain.common.exception.CustomException;
+import com.disaster.alert.alertapi.domain.common.exception.ErrorCode;
 import com.disaster.alert.alertapi.domain.member.model.Member;
 import com.disaster.alert.alertapi.domain.member.model.MemberRole;
 import com.disaster.alert.alertapi.domain.member.repository.MemberRepository;
@@ -56,18 +58,23 @@ class ConcurrentReissueIntegrationTest {
                 try {
                     authService.reissue(refreshToken);
                     return true;
-                } catch (Exception e) {
-                    return false;
+                } catch (CustomException e) {
+                    if (e.getErrorCode() != ErrorCode.INVALID_REFRESH_TOKEN) throw e;
+                    return false; // 경쟁에서 진 요청. 다른 예외는 get() 에서 테스트를 실패시킨다
                 }
             }));
         }
         start.countDown();
 
         int succeeded = 0;
-        for (Future<Boolean> result : results) {
-            if (result.get(30, TimeUnit.SECONDS)) succeeded++;
+        try {
+            for (Future<Boolean> result : results) {
+                if (result.get(30, TimeUnit.SECONDS)) succeeded++;
+            }
+        } finally {
+            pool.shutdownNow(); // 남은 작업이 cleanUp 이 지우는 회원·토큰을 계속 쓰지 않게 한다
+            assertThat(pool.awaitTermination(30, TimeUnit.SECONDS)).isTrue();
         }
-        pool.shutdown();
 
         assertThat(succeeded).isEqualTo(1);
     }

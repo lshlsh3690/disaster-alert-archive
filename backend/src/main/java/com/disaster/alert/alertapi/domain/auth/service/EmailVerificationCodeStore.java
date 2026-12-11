@@ -6,10 +6,11 @@ import com.github.benmanes.caffeine.cache.Ticker;
 import org.springframework.stereotype.Component;
 
 import java.time.Duration;
+import java.util.UUID;
 import java.util.concurrent.atomic.AtomicInteger;
 
 /**
- * 이메일 인증 코드(3분)와 인증을 마쳤다는 표시(30분)를 JVM 메모리에 둔다.
+ * 이메일 인증 코드(3분)와 인증을 마친 요청자에게 준 증명값(30분)을 JVM 메모리에 둔다.
  *
  * <p>재시작하면 대기 중이던 코드가 사라지지만 사용자가 코드를 다시 받으면 된다.
  * 백엔드를 여러 대로 늘리면 인스턴스마다 따로 쌓이므로 그때는 공유 저장소가 필요하다.
@@ -20,7 +21,7 @@ public class EmailVerificationCodeStore {
     static final Duration TTL = Duration.ofMinutes(3);
 
     /** 코드를 맞힌 뒤 나머지 가입 양식을 채울 시간. */
-    static final Duration VERIFIED_TTL = Duration.ofMinutes(30);
+    public static final Duration VERIFIED_TTL = Duration.ofMinutes(30);
 
     /** 인증 메일 발송은 로그인 없이 호출돼서 상한이 없으면 힙이 계속 늘 수 있다. */
     private static final long MAX_ENTRIES = 10_000;
@@ -32,7 +33,7 @@ public class EmailVerificationCodeStore {
     }
 
     private final Cache<String, IssuedCode> codes;
-    private final Cache<String, Boolean> verified;
+    private final Cache<String, String> verified; // 이메일 → 증명값
 
     public EmailVerificationCodeStore() {
         this(Ticker.systemTicker());
@@ -71,15 +72,21 @@ public class EmailVerificationCodeStore {
         return codes.asMap().remove(email, issued); // 동시에 맞혀도 한 번만 성공한다
     }
 
-    public void markVerified(String email) {
-        verified.put(email.trim(), true);
+    /**
+     * 이메일 인증을 마쳤음을 기록하고, 인증한 요청자만 갖는 증명값을 돌려준다.
+     * <p>예: p = markVerified("a@x.com") → isVerified("a@x.com", p) 는 true, 다른 값은 false
+     */
+    public String markVerified(String email) {
+        String proof = UUID.randomUUID().toString();
+        verified.put(email.trim(), proof);
+        return proof;
     }
 
-    public boolean isVerified(String email) {
-        return verified.getIfPresent(email.trim()) != null;
+    public boolean isVerified(String email, String proof) {
+        return proof != null && proof.equals(verified.getIfPresent(email.trim()));
     }
 
-    /** 가입에 쓴 인증 표시를 지운다. */
+    /** 가입에 쓴 증명값을 지운다. */
     public void clearVerified(String email) {
         verified.invalidate(email.trim());
     }
