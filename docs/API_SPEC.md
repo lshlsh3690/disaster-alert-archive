@@ -53,7 +53,7 @@
 | GET | `/me` | 내 정보 조회 | 필요 |
 | GET | `/check-nickname` | 닉네임 중복 확인 | 공개 |
 | PATCH | `/{id}` | 회원 정보 수정 | 필요 |
-| DELETE | `/{id}` | 회원 탈퇴 | 필요 |
+| DELETE | `/{id}` | 회원 탈퇴. 행을 지우지 않고 익명화하며, 본인 요청이면 로그인 쿠키를 만료시킨다 | 필요 |
 | GET | `/me/favorite-regions` | 관심 지역 목록 조회 | 필요 |
 | POST | `/me/favorite-regions` | 관심 지역 등록 | 필요 |
 | DELETE | `/me/favorite-regions/{legalDistrictCode}` | 관심 지역 삭제 | 필요 |

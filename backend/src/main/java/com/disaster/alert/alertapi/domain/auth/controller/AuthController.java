@@ -87,9 +87,7 @@ public class AuthController {
     public ResponseEntity<ApiResponse<Void>> logout(@CookieValue(value = "refreshToken", required = false) String refreshToken,
                                        HttpServletResponse response) {
         authService.logout(refreshToken);
-        var expired = Duration.ZERO;
-        response.addHeader("Set-Cookie", CookieUtil.buildCookie("accessToken",  "", expired, isSecureCookie,cookieDomain).toString());
-        response.addHeader("Set-Cookie", CookieUtil.buildCookie("refreshToken", "", expired, isSecureCookie,cookieDomain).toString());
+        CookieUtil.expireAuthCookies(response, isSecureCookie, cookieDomain);
         return ResponseEntity.ok(ApiResponse.empty());
     }
 

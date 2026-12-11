@@ -7,6 +7,8 @@ import java.util.Optional;
 
 public interface MemberSocialRepository extends JpaRepository<MemberSocial, Long> {
     Optional<MemberSocial> findByProviderAndProviderUserId(String provider, String providerUserId);
+
+    void deleteByMemberId(Long memberId);
 }
 
 

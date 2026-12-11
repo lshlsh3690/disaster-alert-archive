@@ -14,3 +14,7 @@ management:
     web:
       exposure:
         include: health
+
+# 운영은 https(Cloudflare Tunnel)라 인증 쿠키에 Secure 를 붙인다. base 의 false 는 로컬 http 개발용이다.
+cookie:
+  secure: true

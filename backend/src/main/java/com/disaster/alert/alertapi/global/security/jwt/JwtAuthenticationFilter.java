@@ -1,6 +1,7 @@
 package com.disaster.alert.alertapi.global.security.jwt;
 
 import com.disaster.alert.alertapi.domain.member.service.CustomUserDetailsService;
+import com.disaster.alert.alertapi.domain.member.service.MemberDetails;
 import io.jsonwebtoken.Claims;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
@@ -12,6 +13,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.core.userdetails.UserDetails;
+import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
 
@@ -29,7 +31,8 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
     protected boolean shouldNotFilter(HttpServletRequest request) throws ServletException {
         if ("OPTIONS".equalsIgnoreCase(request.getMethod())) return true; // CORS preflight 요청은 필터링하지 않음
         String uri = request.getRequestURI();
-        if (uri.startsWith("/api/v1/auth/oauth/")) return true; // OAuth 관련 경로는 필터링하지 않음
+        // 로그인·재발급·로그아웃은 로그인이 풀린 상태에서 쓴다. 남은 access cookie 가 잘못됐다고 막지 않는다
+        if (uri.startsWith("/api/v1/auth/")) return true;
         return false;
     }
 
@@ -58,8 +61,24 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         Claims claims = jwtTokenProvider.getClaims(token);
         String email = claims.getSubject();
 
-        UserDetails userDetails = userDetailsService.loadUserByUsername(email);
+        UserDetails userDetails;
+        try {
+            userDetails = userDetailsService.loadUserByUsername(email);
+        } catch (UsernameNotFoundException e) {
+            // 탈퇴한 회원의 다른 기기에 남은 access token — 비로그인으로 넘겨 공개 API 는 쓸 수 있게 한다
+            log.warn("없는 회원의 토큰입니다.");
+            filterChain.doFilter(request, response);
+            return;
+        }
         log.info(userDetails.toString());
+
+        // 같은 이메일로 재가입한 새 회원을 옛 토큰으로 인증하지 않는다
+        Long memberId = ((MemberDetails) userDetails).getId();
+        if (claims.get("memberId", Number.class).longValue() != memberId) {
+            log.warn("토큰의 회원과 현재 회원이 다릅니다.");
+            filterChain.doFilter(request, response);
+            return;
+        }
 
         UsernamePasswordAuthenticationToken authentication =
                 new UsernamePasswordAuthenticationToken(

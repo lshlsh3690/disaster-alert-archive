@@ -28,12 +28,16 @@ public class CommunityDtos {
         private LocalDateTime createdAt;
         private LocalDateTime updatedAt;
 
-        public static Response from(CommunityPost p) {
+        /**
+         * 글을 응답으로 바꾼다. 작성자 닉네임은 호출한 쪽이 넘긴다 — 탈퇴한 회원은 @Where 에 걸려 연관으로 불러올 수 없다.
+         * <p>예: 탈퇴한 회원 7 의 글, null → authorId 7, authorNickname null(화면에는 "익명")
+         */
+        public static Response from(CommunityPost p, String authorNickname) {
             return Response.builder()
                     .id(p.getId())
                     .category(p.getCategory())
-                    .authorId(p.getAuthor() != null ? p.getAuthor().getId() : null)
-                    .authorNickname(p.getAuthor() != null ? p.getAuthor().getNickname() : null)
+                    .authorId(p.getAuthor().getId())
+                    .authorNickname(authorNickname)
                     .title(p.getTitle())
                     .content(p.getContent())
                     .createdAt(p.getCreatedAt())

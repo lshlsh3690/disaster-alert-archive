@@ -5,7 +5,7 @@ const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? "https://www.disaster-alert
 // 검색 결과에 나올 이유가 없는 개인 화면·관리 화면·API.
 // robots.txt 는 크롤러 이름별 그룹을 "*" 그룹과 합치지 않는다 — 이름을 지정한 크롤러는
 // 자기 그룹 규칙만 따르므로, 허용하는 검색엔진 그룹마다 이 목록을 직접 넣어야 차단이 걸린다.
-const PRIVATE_PATHS = ["/user/me", "/user/settings", "/user/delete", "/notifications", "/admin", "/api"];
+const PRIVATE_PATHS = ["/user/me", "/user/settings", "/notifications", "/admin", "/api"];
 
 // 검색엔진 + AI 검색(GEO). AI 검색 답변에 출처 링크로 인용돼 유입이 생기는 크롤러만 연다.
 // AI 회사는 학습·검색 색인·사용자 요청 열람 크롤러를 이름으로 나눠 두었으므로 학습용만 따로 막을 수 있다.

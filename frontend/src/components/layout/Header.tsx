@@ -8,6 +8,7 @@ import { useLanguageStore } from "@/store/languageStore";
 import { useEffect, useRef, useState } from "react";
 import { logoutApi } from "@/api/authApi";
 import { deleteFcmToken } from "@/api/fcmTokenApi";
+import { clearDeviceSession } from "@/lib/session";
 import { useRouter } from "next/navigation";
 import { useInitAuth } from "@/hooks/useInitAuth";
 import { LANGUAGES, LangCode } from "@/constants/language";
@@ -22,7 +23,6 @@ export default function Header() {
   useInitAuth();
 
   const isLoggedIn = useAuthStore((state) => state.user !== null);
-  const logout = useAuthStore((state) => state.logout);
   const nickname = useAuthStore((state) => state.user?.nickname);
   // 관리자 전용 링크(클러스터링 검증 화면). 관리자만 보는 화면이라 문구는 한국어만 둔다
   const isAdmin = useAuthStore((state) => state.user?.role === "ADMIN");
@@ -64,8 +64,7 @@ export default function Header() {
     cleanup
       .then(() => logoutApi())
       .then(() => {
-        logout();
-        localStorage.removeItem("fcm-token");
+        clearDeviceSession();
         setOpen(false);
         router.push("/");
       })

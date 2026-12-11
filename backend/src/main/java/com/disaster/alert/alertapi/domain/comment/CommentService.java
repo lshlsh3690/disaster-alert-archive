@@ -7,6 +7,7 @@ import com.disaster.alert.alertapi.domain.disasteralert.model.DisasterAlert;
 import com.disaster.alert.alertapi.domain.disasteralert.repository.DisasterAlertRepository;
 import com.disaster.alert.alertapi.domain.member.model.Member;
 import com.disaster.alert.alertapi.domain.member.model.MemberRole;
+import com.disaster.alert.alertapi.domain.member.service.MemberService;
 import com.disaster.alert.alertapi.domain.useralert.model.UserDisasterAlert;
 import com.disaster.alert.alertapi.domain.useralert.repository.UserDisasterAlertRepository;
 import jakarta.persistence.EntityManager;
@@ -16,6 +17,10 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
+
 @Service
 @RequiredArgsConstructor
 @Transactional
@@ -24,6 +29,7 @@ public class CommentService {
     private final DisasterAlertRepository disasterAlertRepository;
     private final UserDisasterAlertRepository userDisasterAlertRepository;
     private final EntityManager entityManager;
+    private final MemberService memberService;
 
     public CommentDtos.Response create(Long memberId, CommentDtos.CreateRequest req) {
         String source = req.getSource() == null ? null : req.getSource().trim().toUpperCase();
@@ -73,13 +79,12 @@ public class CommentService {
         Page<Comment> page = "OFFICIAL".equals(normalized)
                 ? commentRepository.findByDisasterAlert_IdAndIsDeletedFalse(targetId, pageable)
                 : commentRepository.findByUserDisasterAlert_IdAndIsDeletedFalse(targetId, pageable);
-        return page.map(this::toResponse);
+        return toResponses(page);
     }
 
     @Transactional(readOnly = true)
     public Page<CommentDtos.Response> latest(Pageable pageable) {
-        Page<Comment> page = commentRepository.findByIsDeletedFalse(pageable);
-        return page.map(this::toResponse);
+        return toResponses(commentRepository.findByIsDeletedFalse(pageable));
     }
 
     public CommentDtos.Response update(Long id, CommentDtos.UpdateRequest req, Long requesterId, MemberRole requesterRole) {
@@ -113,12 +118,27 @@ public class CommentService {
         } catch (Exception ignored) {}
     }
 
+    private Page<CommentDtos.Response> toResponses(Page<Comment> page) {
+        Map<Long, String> nicknames = memberService.findNicknames(
+                page.stream().map(c -> c.getAuthor().getId()).collect(Collectors.toSet()));
+        return page.map(c -> toResponse(c, nicknames));
+    }
+
     private CommentDtos.Response toResponse(Comment c) {
+        return toResponse(c, memberService.findNicknames(List.of(c.getAuthor().getId())));
+    }
+
+    /**
+     * 댓글을 응답으로 바꾼다. 작성자 닉네임은 엔티티 연관이 아니라 nicknames 에서 찾는다 — 탈퇴한 회원은 @Where 에 걸려 연관으로 불러올 수 없다.
+     * <p>예: 탈퇴한 회원 7 의 댓글, nicknames {} → authorId 7, authorNickname null(화면에는 "익명")
+     */
+    private CommentDtos.Response toResponse(Comment c, Map<Long, String> nicknames) {
+        Long authorId = c.getAuthor().getId();
         return CommentDtos.Response.builder()
                 .id(c.getId())
                 .content(c.getContent())
-                .authorId(c.getAuthor() != null ? c.getAuthor().getId() : null)
-                .authorNickname(c.getAuthor() != null ? c.getAuthor().getNickname() : null)
+                .authorId(authorId)
+                .authorNickname(nicknames.get(authorId))
                 .createdAt(c.getCreatedAt())
                 .updatedAt(c.getUpdatedAt())
                 .edited(c.getUpdatedAt() != null && c.getCreatedAt() != null && c.getUpdatedAt().isAfter(c.getCreatedAt()))
