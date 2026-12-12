@@ -127,8 +127,8 @@ DELETE 를 한 번 더 실행해** mock 번역을 지운다.
 set -a && source .env.dev && set +a && export DB_HOST=localhost
 : "${POSTGRES_USER:?POSTGRES_USER 가 비어 있다 — .env.dev 를 확인}" "${POSTGRES_DB:?POSTGRES_DB 가 비어 있다 — .env.dev 를 확인}"
 
-# 1) postgres/redis 기동 (이미 떠 있으면 생략)
-docker compose -f docker-compose.dev.yml up -d postgres redis
+# 1) postgres 기동 (이미 떠 있으면 생략)
+docker compose -f docker-compose.dev.yml up -d postgres
 
 # 2) OpenAI mock — 호출 수를 세고 지연을 준다. 기록된 결과는 400ms 조건이므로 명시한다
 #    (기본값은 300ms)

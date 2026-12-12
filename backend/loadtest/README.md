@@ -8,8 +8,8 @@
 ## 사전 준비 (1회)
 
 ```bash
-# postgres(pg15)+redis 기동, 운영과 동일하게 병렬 워커 0으로
-docker compose -f docker-compose.dev.yml up -d postgres redis
+# postgres 기동, 운영과 동일하게 병렬 워커 0으로
+docker compose -f docker-compose.dev.yml up -d postgres
 docker exec postgres psql -U $POSTGRES_USER -d postgres -c "ALTER SYSTEM SET max_parallel_workers_per_gather = 0;"
 docker restart postgres
 

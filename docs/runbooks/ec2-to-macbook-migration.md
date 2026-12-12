@@ -2,7 +2,7 @@
 
 ## 배경 / 목적
 
-EC2 서버 비용을 없애기 위해 백엔드(+Postgres+Redis)와 프론트엔드(현재 Vercel)를 모두 사용자의 맥북 위 `docker-compose.prod.yml` 하나로 합치고, 외부 접속은 Cloudflare Tunnel로 연다. **이관 자체(터널/DNS 설정, self-hosted 러너 설치, pg_dump/pg_restore, EC2/Vercel 해지)는 사용자가 직접 실행**한다 — Claude Code 세션은 저장소 파일만 다루고 운영 인프라에 접근할 수 없다.
+EC2 서버 비용을 없애기 위해 백엔드(+Postgres)와 프론트엔드(현재 Vercel)를 모두 사용자의 맥북 위 `docker-compose.prod.yml` 하나로 합치고, 외부 접속은 Cloudflare Tunnel로 연다. **이관 자체(터널/DNS 설정, self-hosted 러너 설치, pg_dump/pg_restore, EC2/Vercel 해지)는 사용자가 직접 실행**한다 — Claude Code 세션은 저장소 파일만 다루고 운영 인프라에 접근할 수 없다.
 
 진행 순서는 **① 사전 준비 → ② 예비 검증(다운타임 없음) → ③ 컷오버(짧은 다운타임) → ④ 사후 검증 → ⑤ 구자원 제거**다. ①~④를 이 문서가 다루고, ⑤는 검증 기간이 끝난 뒤 별도로 진행한다.
 
@@ -63,7 +63,7 @@ git checkout develop
 cp .env.example .env   # 값 채우기
 ```
 
-`DB_HOST`/`REDIS_HOST`는 컨테이너 이름이 아니라 **compose 서비스명**(`postgres`/`redis`)으로 둔다. `COOKIE_DOMAIN`, OAuth 리다이렉트 URI 등 도메인 관련 값은 EC2에서 쓰던 값 그대로 옮기면 된다(도메인 자체는 안 바뀜). 이렇게 미리 만들어둔 폴더는 `actions/checkout`이 같은 저장소로 인식해서 그 자리에서 fetch/checkout만 하므로, 다음에 실제 push로 배포가 트리거돼도 이 `.env`는 그대로 남는다(`clean: false` 설정 덕분).
+`DB_HOST`는 컨테이너 이름이 아니라 **compose 서비스명**(`postgres`)으로 둔다. `COOKIE_DOMAIN`, OAuth 리다이렉트 URI 등 도메인 관련 값은 EC2에서 쓰던 값 그대로 옮기면 된다(도메인 자체는 안 바뀜). 이렇게 미리 만들어둔 폴더는 `actions/checkout`이 같은 저장소로 인식해서 그 자리에서 fetch/checkout만 하므로, 다음에 실제 push로 배포가 트리거돼도 이 `.env`는 그대로 남는다(`clean: false` 설정 덕분).
 
 `deploy.yml`의 checkout 스텝은 `clean: false`로 설정돼 있어 매 배포마다 워크스페이스를 청소하지 않는다 — `actions/checkout` 기본값(`clean: true`)은 `git clean -ffdx`를 돌려서 `.gitignore`된 파일(`.env` 포함)까지 지워버리는데, 그러면 최초 1회 채워둔 `.env`가 두 번째 배포 때 사라져 backend/postgres가 기동 실패한다 — 그래서 꺼둔 것이다. 즉 **최초 1회만 사람이 채워두면 이후 배포마다 그대로 유지된다.**
 
@@ -146,7 +146,7 @@ EC2 정리 이후 SSH로 로그를 못 보게 되는 문제를 해결하기 위�
    - Subdomain `logs`, Domain `disaster-alert-archive.co.kr`, Service URL `http://dozzle:8080`
 3. 맥북에서 `docker compose -f docker-compose.prod.yml up -d dozzle`
 
-`https://logs.disaster-alert-archive.co.kr` 접속 시 Cloudflare Access 로그인(이메일 인증) → 통과하면 Dozzle 웹 UI에서 모든 컨테이너(backend/frontend/postgres/redis/cloudflared)의 실시간 로그를 볼 수 있다.
+`https://logs.disaster-alert-archive.co.kr` 접속 시 Cloudflare Access 로그인(이메일 인증) → 통과하면 Dozzle 웹 UI에서 `docker-compose.prod.yml` 의 모든 컨테이너의 실시간 로그를 볼 수 있다.
 
 ## 구자원 제거 (검증 기간 종료 후, 별도 작업)
 

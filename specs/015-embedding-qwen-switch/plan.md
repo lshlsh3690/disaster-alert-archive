@@ -62,7 +62,7 @@ P1·P2·P3·P3b 는 `develop` 에서 각각 분기한다. P2·P3·P3b·P4 는 �
 **체크하지 않은 두 항목**: 운영 네트워크에서 동시 요청 8개는 보내지 않았다(8건 묶음은 P4 채우기에서 확인). 병합 뒤 운영 API p95 를 잰 기록이 없다.
 
 **계획과 달라진 것** (2026-12-07 병합 전 시험. 운영과 겹치지 않게 따로 띄운 compose 프로젝트 `llama-test` 에서 했다)
-- `${LLAMA_MODEL_DIR:?}` 는 쓰지 않았다. compose 는 명령에 준 서비스만이 아니라 파일 전체를 치환해서, 값이 없으면 배포의 `build backend frontend` 와 개발의 `up postgres redis` 까지 실패한다. 대신 없는 경로 `/LLAMA_MODEL_DIR-not-set` 를 기본값으로 두고 `create_host_path: false` 로 붙여, llama 컨테이너만 `bind source path does not exist` 로 만들지 못한다.
+- `${LLAMA_MODEL_DIR:?}` 는 쓰지 않았다. compose 는 명령에 준 서비스만이 아니라 파일 전체를 치환해서, 값이 없으면 배포의 `build backend frontend` 와 개발의 `up postgres` 까지 실패한다. 대신 없는 경로 `/LLAMA_MODEL_DIR-not-set` 를 기본값으로 두고 `create_host_path: false` 로 붙여, llama 컨테이너만 `bind source path does not exist` 로 만들지 못한다.
 - `docker kill` 은 Docker 가 수동 정지로 쳐서 `restart: unless-stopped` 도 autoheal 도 다시 띄우지 않는다(exited 137 로 2분 넘게 남았다). 서버 프로세스가 스스로 끝나면(`SIGTERM` 으로 시험) 1초 안에 다시 뜨고 약 12초 뒤 healthy 다. 메모리 초과로 죽는 경우와 autoheal 이 unhealthy 컨테이너를 재시작하는 경우는 시험하지 않았다.
 - 라벨 알림의 벡터를 012 기준 벡터와 견주는 항목은 P2 에서 뺐다. 기준 벡터(`~/code/012-confirmation/embed/vec/qwen/`)는 있지만 본문은 DB 에서 읽어야 한다. P4 의 운영 복사본 200건 비교가 같은 것을 본다. 이미지 digest·모델 파일 SHA-256·실행 옵션은 012 가 기준 벡터와 견준 "고정한 구성"과 같다.
 - Spring AI 1.0.0 은 가짜 서버가 아닌 실제 서버에서도 1024차원을 받았다. `embedding.api-key: none` 이면 `Authorization: Bearer none` 이 가고 공통 `api-key` 는 가지 않았다. 본문은 `{"input":[...],"model":"text-embedding-ada-002"}` 이고 `dimensions` 는 없다. 모델 이름을 설정하지 않으면 이 기본값이 가는데 llama.cpp 는 무시한다.

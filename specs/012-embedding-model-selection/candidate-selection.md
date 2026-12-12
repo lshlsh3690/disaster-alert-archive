@@ -56,7 +56,7 @@ MTEB 의 과제 중 이 두 능력에 가장 가까운 것이 아래 세 가지�
 
 ## 3. 거른 순서
 
-1. **크기**: 10억 파라미터 이하. 운영 서버(맥북)에서 Postgres·Redis·앱과 함께 돌고, 새 알림마다 수집 루프 안에서 동기로 임베딩하기 때문이다. 이 조건에서 빠진 상위권 모델: Qwen3-Embedding-8B·4B, F2LLM-v2-14B·8B·4B·1.7B, NGA-KR/ko-embed-midm(23억), bge-multilingual-gemma2(약 90억).
+1. **크기**: 10억 파라미터 이하. 운영 서버(맥북)에서 Postgres·앱과 함께 돌고, 새 알림마다 수집 루프 안에서 동기로 임베딩하기 때문이다. 이 조건에서 빠진 상위권 모델: Qwen3-Embedding-8B·4B, F2LLM-v2-14B·8B·4B·1.7B, NGA-KR/ko-embed-midm(23억), bge-multilingual-gemma2(약 90억).
 2. **라이선스**: 상업 이용 가능(MIT·Apache-2.0). `jinaai/jina-embeddings-v5` 계열은 NLI·STS 점수가 가장 좋았지만(text-nano: KorNLI 83.1, KorSTS 87.2) CC-BY-NC-4.0(비상업)이라 뺐다.
 3. **한국어**: 다국어 또는 한국어 추가 학습 모델. 영어 전용 모델(예: `BAAI/bge-*-en-v1.5`, KorSTS 30~47)은 뺐다.
 4. **점수가 있는가**: NLI·STS 칸이 비어 있으면 같은 기준으로 비교할 수 없어 표에서 뺐다(예: `BAAI/bge-m3` 원본은 PawsX 50.6 과 검색 과제만 있음). OpenAI 두 모델은 칸이 거의 비어 있지만, 기준선과 같은 회사 상위 모델이라 리더보드 점수와 상관없이 넣었다.
