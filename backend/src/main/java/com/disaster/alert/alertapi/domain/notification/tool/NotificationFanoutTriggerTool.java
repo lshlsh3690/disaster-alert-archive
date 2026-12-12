@@ -28,6 +28,7 @@ import java.util.List;
  * docker exec -i postgres psql -U $POSTGRES_USER -d $POSTGRES_DB &lt; backend/loadtest/seed/seed_notification_data.sql
  * export SPRING_PROFILES_ACTIVE=fanout-trigger
  * cd backend &amp;&amp; set -a &amp;&amp; source ../.env &amp;&amp; set +a
+ * grep -E '^DB_HOST|^POSTGRES_DB' ../.env   # 연결될 DB 확인 — 운영 값이 든 .env 로는 실행하지 않는다(개발 .env 는 DB_HOST=localhost)
  * ./gradlew bootRun --args='--fcm.dry-run=true'
  * # 로그에서 "회원 팬아웃 완료 - alertId: ..., time=Xms" 확인
  * </pre>

@@ -36,6 +36,7 @@ import java.util.Map;
  * <pre>
  * export SPRING_PROFILES_ACTIVE=backfill
  * cd backend && set -a && source ../.env && set +a
+ * grep -E '^DB_HOST|^POSTGRES_DB' ../.env   # 연결될 DB 확인 — 운영 값이 든 .env 로는 실행하지 않는다(개발 .env 는 DB_HOST=localhost)
  * export LLAMA_BASE_URL=http://localhost:8082   # docker-compose.dev.yml 의 llama(--profile llama)
  * # 1) 배치 임베딩 (llama.cpp CPU 기준 8건에 약 13초, 6만 건이면 하루 남짓)
  * ./gradlew bootRun --args='--backfill.embed-only=true'
