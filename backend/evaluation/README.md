@@ -23,12 +23,12 @@ Git Bash 기준이다. 아래 명령은 모두 이 준비를 마친 `backend/` �
 docker compose -f docker-compose.dev.yml up -d postgres   # 레포 루트에서
 
 cd backend
-set -a; . ../.env.dev; set +a
+set -a; . ../.env; set +a
 EVAL_DB_NAME=disaster_alert_eval_v5
 EVAL_DB=jdbc:postgresql://localhost:5432/$EVAL_DB_NAME
 ```
 
-**`--spring.datasource.url` 을 빼면 `.env.dev` 의 개발 DB 에 붙는다.** 평가와 재클러스터링은 반드시 평가 사본을 지정한다. 포트는 도구 프로필(`eval`·`backfill` 등)에서 0(빈 포트)으로 정해져 있어 띄워 둔 서버와 겹치지 않는다(`application.yml` 맨 끝).
+**`--spring.datasource.url` 을 빼면 `.env` 의 개발 DB 에 붙는다.** 평가와 재클러스터링은 반드시 평가 사본을 지정한다. 포트는 도구 프로필(`eval`·`backfill` 등)에서 0(빈 포트)으로 정해져 있어 띄워 둔 서버와 겹치지 않는다(`application.yml` 맨 끝).
 
 ### 평가 사본 준비
 
@@ -116,7 +116,7 @@ docker exec -i postgres psql -U postgres -d "$EVAL_DB_NAME" -c \
 
 **준비**
 
-- 프록시·Prometheus·Grafana: `docker compose --env-file .env.dev -f docker-compose.dev.yml --profile llm-usage up -d litellm prometheus grafana`(레포 루트, [infra/llm-usage/README.md](../../infra/llm-usage/README.md)). 실행 중에는 이 compose 를 다시 올리지 않는다 — 프록시가 재생성되면 진행 중인 요청이 끊긴다.
+- 프록시·Prometheus·Grafana: `docker compose --env-file .env -f docker-compose.dev.yml --profile llm-usage up -d litellm prometheus grafana`(레포 루트, [infra/llm-usage/README.md](../../infra/llm-usage/README.md)). 실행 중에는 이 compose 를 다시 올리지 않는다 — 프록시가 재생성되면 진행 중인 요청이 끊긴다.
 - 가상 키: 실행마다 하나, 그 실행의 임베딩 모델과 `gpt-4o-mini`(LLM 판정)만 허용하고 예산 상한을 건다(012 는 `sk-012-run-<별칭>`, infra README 의 가상 키 절).
 - 공개 모델이면 TEI 컨테이너를 띄운다. 지시문(`--default-prompt`)은 줄바꿈이 든 문자열 그대로 준다. 운영 맥북에서는 Docker 밖 TEI 를 띄우지 않는다([012 결정 기록](../../specs/012-embedding-model-selection/decision.md) "맥북 측정").
 
@@ -273,4 +273,4 @@ BACKFILL_FROM_DATE=20260830 ./gradlew bootRun --args="--spring.profiles.active=a
 
 한 번에 최대 5만 건(1,000건씩 50페이지)만 조회하고, 응답이 비거나 파싱에 실패해도 멈춘 뒤 완료 로그를 남긴다. 끝나면 진행 로그의 `누적 조회 N/M` 에서 N 과 M 이 같은지 확인한다. 다르면 시작 날짜를 늦춰 다시 돌린다.
 
-> 위 두 도구는 `--spring.datasource.url` 이 없으면 `.env.dev` 의 DB 에 저장한다. 다른 DB 에 넣으려면 그 옵션을 함께 준다.
+> 위 두 도구는 `--spring.datasource.url` 이 없으면 `.env` 의 DB 에 저장한다. 다른 DB 에 넣으려면 그 옵션을 함께 준다.

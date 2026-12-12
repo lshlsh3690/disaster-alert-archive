@@ -122,10 +122,10 @@ DELETE 를 한 번 더 실행해** mock 번역을 지운다.
 
 ```bash
 # 0) 각 셸에서 환경변수 로드 — 백엔드를 띄우는 셸, 캐시 삭제(psql)를 하는 셸 모두.
-#    bootRun 은 .env.dev 의 datasource 값이 필요하고, 캐시 삭제 명령은 $POSTGRES_USER/$POSTGRES_DB 를 쓴다.
+#    bootRun 은 .env 의 datasource 값이 필요하고, 캐시 삭제 명령은 $POSTGRES_USER/$POSTGRES_DB 를 쓴다.
 #    (backend/loadtest/README.md 의 "사전 준비" 와 같은 방식)
-set -a && source .env.dev && set +a && export DB_HOST=localhost
-: "${POSTGRES_USER:?POSTGRES_USER 가 비어 있다 — .env.dev 를 확인}" "${POSTGRES_DB:?POSTGRES_DB 가 비어 있다 — .env.dev 를 확인}"
+set -a && source .env && set +a && export DB_HOST=localhost
+: "${POSTGRES_USER:?POSTGRES_USER 가 비어 있다 — .env 를 확인}" "${POSTGRES_DB:?POSTGRES_DB 가 비어 있다 — .env 를 확인}"
 
 # 1) postgres/redis 기동 (이미 떠 있으면 생략)
 docker compose -f docker-compose.dev.yml up -d postgres redis
@@ -161,7 +161,7 @@ cd "$WT_BEFORE/backend" && ./gradlew bootRun --args='...'   # 위 3) 과 같은 
 ## 회차마다
 
 ```bash
-# 1) 캐시를 비운다 (위 조건 1). 0) 에서 .env.dev 를 로드한 셸에서 실행한다.
+# 1) 캐시를 비운다 (위 조건 1). 0) 에서 .env 를 로드한 셸에서 실행한다.
 #    language_code 는 k6 의 LANG 을 대문자로 한 값이다 (기본 ja -> 'JA')
 docker exec postgres psql -U $POSTGRES_USER -d $POSTGRES_DB -c \
   "DELETE FROM disaster_alert_translation WHERE disaster_alert_id = <ALERT_ID> AND language_code = 'JA';"

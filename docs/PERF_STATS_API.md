@@ -83,7 +83,7 @@
 docker compose -f docker-compose.dev.yml up -d postgres redis
 docker exec postgres psql -U $POSTGRES_USER -d postgres -c "ALTER SYSTEM SET max_parallel_workers_per_gather = 0;"
 docker restart postgres
-cd backend && set -a && source ../.env.dev && set +a && export DB_HOST=localhost
+cd backend && set -a && source ../.env && set +a && export DB_HOST=localhost
 ./gradlew bootRun   # "Started BackendApplication" 확인 후 그대로 두거나 재기동
 
 # 1) 시드 (최초 1회, 증량하려면 재실행)
@@ -279,7 +279,7 @@ Postgres 내부 Sort 노드가 로케일 인식 문자열 비교(`strcoll`)를 6
 docker compose -f docker-compose.dev.yml up -d postgres redis
 docker exec postgres psql -U $POSTGRES_USER -d postgres -c "ALTER SYSTEM SET max_parallel_workers_per_gather = 0;"
 docker restart postgres
-cd backend && set -a && source ../.env.dev && set +a && export DB_HOST=localhost
+cd backend && set -a && source ../.env && set +a && export DB_HOST=localhost
 ./gradlew bootRun   # "Started BackendApplication" 확인 후 그대로 두거나 재기동
 
 # 1) 시드 (최초 1회, 증량하려면 재실행)

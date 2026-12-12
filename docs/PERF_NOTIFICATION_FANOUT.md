@@ -244,7 +244,7 @@ docker restart postgres
 docker exec -i postgres psql -U $POSTGRES_USER -d $POSTGRES_DB < backend/loadtest/seed/seed_notification_data.sql
 
 # 2) fanout-trigger 프로필 + dry-run 기동
-cd backend && set -a && source ../.env.dev && set +a && export DB_HOST=localhost
+cd backend && set -a && source ../.env && set +a && export DB_HOST=localhost
 export SPRING_PROFILES_ACTIVE=fanout-trigger
 ./gradlew bootRun --args='--fcm.dry-run=true'
 
@@ -258,5 +258,5 @@ export SPRING_PROFILES_ACTIVE=fanout-trigger
   다시 팬아웃**한다. 팬아웃 대상 = 핫 지역에 등록된 회원 전체라서, 시드를 N번 실행하면 대상이
   N × 10,000명이 된다(5만 명 측정 = 시드 5회).
 - 변경 전 코드와 비교하려면 별도 worktree에서 같은 DB로 측정한다(`.env`는 gitignore라 복사 필요).
-- 앱이 `.env.dev`의 DB를 쓰므로 측정 대상 DB(`POSTGRES_DB`)를 확인할 것. 실행마다
+- 앱이 `.env`의 DB를 쓰므로 측정 대상 DB(`POSTGRES_DB`)를 확인할 것. 실행마다
   `user_notification_log`에 대상 인원만큼 행이 쌓인다(로컬 DB 전용).

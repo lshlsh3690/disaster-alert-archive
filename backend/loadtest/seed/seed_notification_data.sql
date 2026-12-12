@@ -15,7 +15,7 @@
 -- 실행:
 --   docker exec -i postgres psql -U $POSTGRES_USER -d $POSTGRES_DB \
 --     < backend/loadtest/seed/seed_notification_data.sql
--- (.env.dev를 source해서 POSTGRES_USER/POSTGRES_DB를 미리 export해둘 것)
+-- (.env를 source해서 POSTGRES_USER/POSTGRES_DB를 미리 export해둘 것)
 --
 -- 측정 방법: SPRING_PROFILES_ACTIVE=fanout-trigger로 기동하면 NotificationFanoutTriggerTool
 --   (domain/notification/tool/)이 이 스크립트가 만든 최신 alertId를 자동으로 찾아

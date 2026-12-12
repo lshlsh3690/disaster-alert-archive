@@ -27,7 +27,7 @@ import java.util.List;
  * <pre>
  * docker exec -i postgres psql -U $POSTGRES_USER -d $POSTGRES_DB &lt; backend/loadtest/seed/seed_notification_data.sql
  * export SPRING_PROFILES_ACTIVE=fanout-trigger
- * cd backend &amp;&amp; set -a &amp;&amp; source ../.env.dev &amp;&amp; set +a
+ * cd backend &amp;&amp; set -a &amp;&amp; source ../.env &amp;&amp; set +a
  * ./gradlew bootRun --args='--fcm.dry-run=true'
  * # 로그에서 "회원 팬아웃 완료 - alertId: ..., time=Xms" 확인
  * </pre>

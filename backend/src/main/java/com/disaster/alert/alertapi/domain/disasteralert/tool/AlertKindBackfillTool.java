@@ -31,7 +31,7 @@ import java.util.concurrent.atomic.AtomicInteger;
  *
  * <p><b>실행 예</b> (알림 1건당 gpt-4o-mini 1회 호출, 실측 약 $0.0003/건)
  * <pre>
- * cd backend && set -a && source ../.env.dev && set +a
+ * cd backend && set -a && source ../.env && set +a
  * ./gradlew bootRun --args='--spring.profiles.active=alert-kind-backfill --alert-kind.limit=100'   # 먼저 소량
  * ./gradlew bootRun --args='--spring.profiles.active=alert-kind-backfill'                         # 나머지 전부
  * </pre>

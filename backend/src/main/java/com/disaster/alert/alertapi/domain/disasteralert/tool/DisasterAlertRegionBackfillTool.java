@@ -27,7 +27,7 @@ import java.util.List;
  * <p><b>사용법</b>
  * <pre>
  * export SPRING_PROFILES_ACTIVE=region-backfill
- * cd backend && set -a && source ../.env.dev && set +a
+ * cd backend && set -a && source ../.env && set +a
  * ./gradlew bootRun
  * </pre>
  */

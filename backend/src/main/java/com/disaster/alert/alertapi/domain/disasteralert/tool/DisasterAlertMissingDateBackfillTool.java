@@ -35,7 +35,7 @@ import java.util.List;
  * <pre>
  * export SPRING_PROFILES_ACTIVE=alert-missing-backfill
  * export BACKFILL_FROM_DATE=20260830
- * cd backend && set -a && source ../.env.dev && set +a
+ * cd backend && set -a && source ../.env && set +a
  * ./gradlew bootRun
  * </pre>
  */
