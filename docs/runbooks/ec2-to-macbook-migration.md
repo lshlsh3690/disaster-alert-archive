@@ -72,8 +72,8 @@ cp .env.example .env   # 값 채우기
 EC2는 계속 운영 중인 상태로 데이터만 스냅샷 떠서 맥북에서 정상 기동되는지 먼저 확인한다.
 
 ```bash
-# 맥북에서, postgres/redis/cloudflared만 먼저 기동 (backend/frontend는 아직 붙이지 않음)
-docker compose -f docker-compose.prod.yml up -d postgres redis cloudflared
+# 맥북에서, postgres/cloudflared만 먼저 기동 (backend/frontend는 아직 붙이지 않음)
+docker compose -f docker-compose.prod.yml up -d postgres cloudflared
 docker compose -f docker-compose.prod.yml logs -f postgres   # "database system is ready to accept connections" 확인
 
 # EC2에서 실행 — 운영 DB 덤프 (소스가 EC2의 disaster-postgres 컨테이너)

@@ -1,6 +1,6 @@
 <!--
 Sync Impact Report (최신 개정. 개정 이력 전체는 파일 맨 아래 절들에 누적)
-- Version change: 1.5.1 → 1.5.2
+- Version change: 1.5.1 → 1.6.0
 - Modified principles: 없음
 - Modified sections: 기술 스택 제약 — 백엔드·인프라 줄에서 제거한 Redis 삭제
 - Added sections: 없음
@@ -111,7 +111,7 @@ PATCH는 표현 수정이나 오탈자 교정에 해당한다. 코드 리뷰(및
 원칙들과의 정합성을 확인해야 하며, 원칙을 벗어난 복잡성은 반드시 근거를 문서화해야 한다.
 런타임 개발 가이드는 `CLAUDE.md`를 따른다.
 
-**Version**: 1.5.2 | **Ratified**: 2026-07-03 | **Last Amended**: 2026-12-12
+**Version**: 1.6.0 | **Ratified**: 2026-07-03 | **Last Amended**: 2026-12-12
 
 ---
 
@@ -219,11 +219,17 @@ OpenAI 임베딩을 쓴다"는 문장이 사실과 달라졌다.
 
 **영향**: 없음.
 
-## Sync Impact Report — 1.5.1 → 1.5.2 (2026-12-12)
+## Sync Impact Report — 1.5.1 → 1.6.0 (2026-12-12)
 
 **사유**: 2026-12-08 에 Redis 를 제거했다(Refresh Token 은 Postgres, 이메일 인증 코드·`/stats` 캐시는 JVM 메모리).
 기술 스택 제약이 아직 Redis 를 쓰는 것처럼 적혀 있었다.
 
-**버전**: PATCH — 원칙은 그대로이고 지난 구성을 적은 두 줄만 고쳤다.
+**버전**: MINOR — 원칙 I~VII 는 그대로이고, 기술 스택 제약에서 Redis 를 뺐다. 1.4.0 → 1.5.0 이 스택 구성 변경을
+MINOR 로 기록한 것과 맞춘다.
 
-**영향**: 없음.
+**영향**: 없는 `redis` 서비스를 띄우라고 안내하던 두 곳(`specs/007-disaster-archive/quickstart.md`,
+`docs/runbooks/ec2-to-macbook-migration.md` 의 기동 명령)을 이 개정에서 함께 고쳤다.
+
+**후속 정리(미해결)**: 같은 `up postgres redis` 명령이 `specs/008-clustering-admin-dashboard/quickstart.md`,
+`specs/009-clustering-pair-labeling/quickstart.md`, `specs/014-judge-agreement-db/quickstart.md` 에 남아 있다.
+`docs/PERF_*.md` 3개는 Redis 로 잰 당시 측정 기록이라 보존한다.
