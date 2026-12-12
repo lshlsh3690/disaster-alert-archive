@@ -13,8 +13,8 @@ Spring Boot 3.4.4 / Java 17 REST API. 행정안전부 재난문자를 수집해 
 # 1) 레포 루트에서 인프라 기동 (Postgres 만, --profile docker 불필요)
 docker compose -f docker-compose.dev.yml up postgres
 
-# 2) 레포 루트의 .env.example 을 .env.dev 로 복사해 값을 채운다
-cp .env.example .env.dev
+# 2) 레포 루트의 .env.example 을 .env 로 복사해 값을 채운다
+cp .env.example .env
 
 # 3) 백엔드 실행
 cd backend

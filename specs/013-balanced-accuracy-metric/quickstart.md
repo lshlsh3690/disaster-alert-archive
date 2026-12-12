@@ -8,7 +8,7 @@
 
 ## 준비
 
-- 로컬 Postgres와 평가 사본 `disaster_alert_eval_v6`, `.env.dev`. 공통 준비는 `backend/evaluation/README.md`를 따른다.
+- 로컬 Postgres와 평가 사본 `disaster_alert_eval_v6`, `.env`. 공통 준비는 `backend/evaluation/README.md`를 따른다.
 - 평가 DB와 라벨은 변경 전후 두 실행에서 동일하게 유지한다. 평가만 수행하며 재클러스터링하지 않는다.
 - 운영 기록 검증은 일일 채점 이력이 있는 로컬 운영 사본에서 읽기 전용으로 한다. DB 스키마 변경·백필·판사 재호출은 없다.
 

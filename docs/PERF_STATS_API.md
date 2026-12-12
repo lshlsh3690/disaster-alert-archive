@@ -86,7 +86,7 @@
 docker compose -f docker-compose.dev.yml up -d postgres redis
 docker exec postgres psql -U $POSTGRES_USER -d postgres -c "ALTER SYSTEM SET max_parallel_workers_per_gather = 0;"
 docker restart postgres
-cd backend && set -a && source ../.env.dev && set +a && export DB_HOST=localhost
+cd backend && set -a && source ../.env && set +a && export DB_HOST=localhost
 ./gradlew bootRun   # "Started BackendApplication" 확인 후 그대로 두거나 재기동
 
 # 1) 시드 (최초 1회, 증량하려면 재실행)
@@ -139,7 +139,7 @@ Postgres 버퍼 워밍업이 섞여 들어가(rep1→rep3에서 미스 자체가
 
 - GENERATED를 택한 이유: `LegalDistrictService.saveAllLegalDistricts()`가 Flyway 밖에서
   CSV로 `legal_district`에 신규 행을 계속 추가하는 애플리케이션 쓰기 경로가 있어, 일반
-  컬럼+수동 백필이면 드리프트 위험이 있음(실제 코드로 확인).
+  컬럼+수동 백필이면 드리프트 위험이 있음(실제 코드로 확인). 이 CSV 쓰기 경로는 2026-12-12 삭제했다.
 - 검증: 마이그레이션 직후 신규 컬럼과 기존 표현식을 전건 대조해 0건 불일치 확인. 코드 변경
   전/후 API 응답 JSON을 실제로 덤프해 `diff`로 바이트 단위 동일함을 확인(로직 변경 아님을 증명).
 
@@ -282,7 +282,7 @@ Postgres 내부 Sort 노드가 로케일 인식 문자열 비교(`strcoll`)를 6
 docker compose -f docker-compose.dev.yml up -d postgres redis
 docker exec postgres psql -U $POSTGRES_USER -d postgres -c "ALTER SYSTEM SET max_parallel_workers_per_gather = 0;"
 docker restart postgres
-cd backend && set -a && source ../.env.dev && set +a && export DB_HOST=localhost
+cd backend && set -a && source ../.env && set +a && export DB_HOST=localhost
 ./gradlew bootRun   # "Started BackendApplication" 확인 후 그대로 두거나 재기동
 
 # 1) 시드 (최초 1회, 증량하려면 재실행)

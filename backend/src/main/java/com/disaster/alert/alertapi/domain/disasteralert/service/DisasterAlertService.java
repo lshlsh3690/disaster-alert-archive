@@ -26,7 +26,7 @@ import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.cache.annotation.CacheEvict;
+import com.disaster.alert.alertapi.domain.disasteralert.constant.EvictAllStatsCaches;
 import org.springframework.cache.annotation.Cacheable;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.Page;
@@ -78,15 +78,7 @@ public class DisasterAlertService {
     // 새로 저장된 재난문자가 있을 때만(#result가 비어있지 않을 때만) /stats 캐시 전체 무효화.
     // 1분 스케줄러가 매번 돌아도 신규 alert가 없으면(대부분의 사이클) 캐시를 건드리지 않는다.
     @Transactional
-    @CacheEvict(cacheNames = {
-            StatsCacheNames.SUMMARY, StatsCacheNames.SIDO, StatsCacheNames.SIGUNGU, StatsCacheNames.SIGUNGU_BREAKDOWN,
-            StatsCacheNames.REGION_CODE,
-            StatsCacheNames.DAILY, StatsCacheNames.HOURLY, StatsCacheNames.MONTHLY_TYPE, StatsCacheNames.DAILY_TYPE,
-            StatsCacheNames.WEATHER_CORRELATION, StatsCacheNames.WEATHER_BY_TYPE,
-            StatsCacheNames.WEATHER_BY_SIDO, StatsCacheNames.WEATHER_BY_SIGUNGU,
-            StatsCacheNames.WEATHER_HOURLY_CORRELATION, StatsCacheNames.WEATHER_HOURLY_BY_TYPE,
-            StatsCacheNames.WEATHER_HOURLY_BY_SIDO, StatsCacheNames.WEATHER_HOURLY_BY_SIGUNGU
-    }, allEntries = true, condition = "!#result.isEmpty()")
+    @EvictAllStatsCaches(condition = "!#result.isEmpty()")  // 캐시를 전부 비우는 설정.
     public List<Long> saveData(String raw) {
         if (raw == null || raw.isBlank()) {
             log.warn("saveData: 원시 응답이 null/blank 입니다. 저장을 건너뜁니다.");
@@ -390,15 +382,7 @@ public class DisasterAlertService {
      * @return 새로 법정동이 매핑된 alert 수
      */
     @Transactional
-    @CacheEvict(cacheNames = {
-            StatsCacheNames.SUMMARY, StatsCacheNames.SIDO, StatsCacheNames.SIGUNGU, StatsCacheNames.SIGUNGU_BREAKDOWN,
-            StatsCacheNames.REGION_CODE,
-            StatsCacheNames.DAILY, StatsCacheNames.HOURLY, StatsCacheNames.MONTHLY_TYPE, StatsCacheNames.DAILY_TYPE,
-            StatsCacheNames.WEATHER_CORRELATION, StatsCacheNames.WEATHER_BY_TYPE,
-            StatsCacheNames.WEATHER_BY_SIDO, StatsCacheNames.WEATHER_BY_SIGUNGU,
-            StatsCacheNames.WEATHER_HOURLY_CORRELATION, StatsCacheNames.WEATHER_HOURLY_BY_TYPE,
-            StatsCacheNames.WEATHER_HOURLY_BY_SIDO, StatsCacheNames.WEATHER_HOURLY_BY_SIGUNGU
-    }, allEntries = true, condition = "#result > 0")
+    @EvictAllStatsCaches(condition = "#result > 0")  // 새로 매핑된 알림이 있을 때만
     public int remapMissingRegions(List<Long> alertIds) {
         List<DisasterAlert> targets = disasterAlertRepository.findAllById(alertIds).stream()
                 .filter(alert -> alert.getDisasterAlertRegions().isEmpty())

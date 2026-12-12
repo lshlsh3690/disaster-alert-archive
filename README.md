@@ -94,7 +94,7 @@ disaster-alert-archive/
 docker compose -f docker-compose.dev.yml up postgres
 
 # 백엔드 (http://localhost:8080, Swagger: /swagger-ui.html)
-cp .env.example .env.dev          # 값 채우기
+cp .env.example .env          # 값 채우기
 cd backend && ./gradlew bootRun
 
 # 프론트엔드 (http://localhost:3000)

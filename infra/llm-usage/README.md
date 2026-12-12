@@ -15,13 +15,13 @@ Prometheus·Grafana 는 게이트웨이를 호출 경로에 둘 때 생길 트�
 
 ## 띄우기
 
-저장소 루트에서. `DATABASE_URL` 을 `.env.dev` 의 `POSTGRES_USER`·`POSTGRES_PASSWORD` 로 만들기 때문에 `--env-file` 이 필요하다.
+저장소 루트에서. `DATABASE_URL` 을 `.env` 의 `POSTGRES_USER`·`POSTGRES_PASSWORD` 로 만들기 때문에 `--env-file` 이 필요하다.
 
 ```bash
 # 처음 한 번: 기록용 데이터베이스를 앱 DB 와 따로 만든다(LiteLLM 이 첫 기동 때 자기 표를 만든다)
 docker exec postgres sh -c 'psql -U "$POSTGRES_USER" -d postgres -c "create database litellm"'
 
-docker compose --env-file .env.dev -f docker-compose.dev.yml --profile llm-usage up -d litellm prometheus grafana
+docker compose --env-file .env -f docker-compose.dev.yml --profile llm-usage up -d litellm prometheus grafana
 ```
 
 TEI 후보를 쓸 때는 TEI 컨테이너도 떠 있어야 한다([backend/evaluation/README.md](../../backend/evaluation/README.md) "다른 임베딩 모델로 재클러스터링"). 평소처럼 `up postgres` 만 하면 이 셋은 뜨지 않는다.
@@ -32,7 +32,7 @@ TEI 후보를 쓸 때는 TEI 컨테이너도 떠 있어야 한다([backend/evalu
 | LiteLLM 관리 화면 | http://127.0.0.1:4000/ui | admin / `sk-local-llm-usage` |
 | Prometheus | http://127.0.0.1:9090 | 없음 |
 
-포트는 모두 `127.0.0.1` 에만 열린다. 프록시 키 `sk-local-llm-usage` 는 로컬 전용이며, 진짜 OpenAI 키는 프록시 컨테이너만 가진다(`.env.dev` 의 `OPENAI_API_KEY`).
+포트는 모두 `127.0.0.1` 에만 열린다. 프록시 키 `sk-local-llm-usage` 는 로컬 전용이며, 진짜 OpenAI 키는 프록시 컨테이너만 가진다(`.env` 의 `OPENAI_API_KEY`).
 
 ## 모델 추가
 

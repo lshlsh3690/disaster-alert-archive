@@ -10,7 +10,7 @@
 -- 실행:
 --   docker exec -i postgres psql -U $POSTGRES_USER -d $POSTGRES_DB \
 --     < backend/loadtest/seed/seed_stats_data.sql
--- (.env.dev를 source해서 POSTGRES_USER/POSTGRES_DB를 미리 export해둘 것)
+-- (.env를 source해서 POSTGRES_USER/POSTGRES_DB를 미리 export해둘 것)
 
 BEGIN;
 

@@ -25,7 +25,7 @@ services:
     networks:
       - disaster-net
     env_file:
-      - .env.dev
+      - .env
 
   postgres:
     image: pgvector/pgvector:pg16
@@ -38,7 +38,7 @@ services:
     networks:
       - disaster-net
     env_file:
-      - .env.dev
+      - .env
 
   # ── 임베딩 서버(llama.cpp) ──────────────────────────────────────────────────────────────
   # docker-compose.prod.yml 의 llama 와 같은 이미지·모델·옵션. 직접 실행(bootRun)하는 백엔드는 LLAMA_BASE_URL=http://localhost:8082 로 쓴다.
@@ -69,8 +69,8 @@ services:
 
   # ── LLM 사용량 기록(로컬 전용, 운영 아님) ─────────────────────────────────────────────
   # 모델 비교 실험의 호출을 LiteLLM 프록시로 모아 모델별 토큰·비용을 Grafana 로 본다. 설명은 infra/llm-usage/README.md.
-  # 띄우기: docker compose --env-file .env.dev -f docker-compose.dev.yml --profile llm-usage up -d litellm prometheus grafana
-  # (DATABASE_URL 을 .env.dev 의 POSTGRES_USER·POSTGRES_PASSWORD 로 만들므로 --env-file 이 필요하다)
+  # 띄우기: docker compose --env-file .env -f docker-compose.dev.yml --profile llm-usage up -d litellm prometheus grafana
+  # (DATABASE_URL 을 .env 의 POSTGRES_USER·POSTGRES_PASSWORD 로 만들므로 --env-file 이 필요하다)
   litellm:
     profiles:
       - llm-usage

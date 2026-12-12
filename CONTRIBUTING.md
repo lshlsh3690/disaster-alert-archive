@@ -40,7 +40,7 @@ Disaster Alert Archive 에 관심 가져 주셔서 감사합니다. 버그 제�
 docker compose -f docker-compose.dev.yml up postgres
 
 # 백엔드
-cp .env.example .env.dev        # 값 채우기
+cp .env.example .env        # 값 채우기
 cd backend && ./gradlew bootRun
 
 # 프론트엔드

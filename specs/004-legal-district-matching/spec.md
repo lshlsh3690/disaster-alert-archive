@@ -108,7 +108,7 @@
 ### 기능 요구사항
 
 - **FR-001**: 시스템은 법정동 코드를 `legal_district(code VARCHAR(10) PK, name, is_active, is_active_string)` 테이블로 관리해야 한다(MUST) (`backend/src/main/java/com/disaster/alert/alertapi/domain/legaldistrict/model/LegalDistrict.java:6-24`; `backend/src/main/resources/db/migration/V1__create_schema.sql:4-10`).
-- **FR-002**: 시스템은 애플리케이션 초기화 시 classpath CSV(`data/legal_district_init_file.csv`, 헤더 제외 49,858건)로 법정동 마스터 데이터를 적재해야 하며(MUST), 이미 존재하는 `code`는 건너뛰어야 한다(MUST) (`LegalDistrictService.java:33-74`).
+- **FR-002**: 시스템은 법정동 마스터 데이터를 Flyway 마이그레이션(`V2__seed_inital_data.sql` 및 이후 개편 시딩 `V108`·`V123` 등)으로 적재해야 하며(MUST), `V2` 는 `legal_district` 가 비어 있을 때만 삽입한다. 2026-12-12 까지 있던 앱 시작 시 classpath CSV(`data/legal_district_init_file.csv`) 적재 경로(`LegalDistrictService.saveAllLegalDistricts`, `init` 프로파일 한정)는 개편 전 옛 코드가 다시 들어올 위험이 있어 삭제했다.
 - **FR-003**: 시/도 전체 선택("전체")은 시도 코드 뒤 8자리를 `0`으로 채운 10자리 코드로 표현해야 한다(MUST) (예: `1100000000`) (`LegalDistrictService.java:132-134,177-179`; `AlertNotificationService.java:57-60`). 이 "전체" 코드는 시/군/구 목록 API(`GET /api/v1/districts/sigungu`) 응답의 첫 항목(`{name: "전체", code: <시도 10자리 코드>}`)으로도 항상 노출되어야 한다(MUST) (`LegalDistrictController.java:33-39`).
 - **FR-004**: 시/군/구 목록 조회는 `legal_district`에서 `name LIKE '<시도> %'`인 행들의 시군구 부분을 `SPLIT_PART(name, ' ', 2)`로 추출해 distinct·정렬 반환해야 한다(MUST) (`LegalDistrictRepository.java:26-34`).
 - **FR-005**: 시스템은 회원 관심지역을 `member_favorite_region(memberId, legalDistrictCode)` 복합 PK로 저장해야 하며(MUST), 존재하지 않는 법정동 코드는 등록을 거부해야 한다(MUST) (`MemberFavoriteRegionService.java:34-47`; `ErrorCode.java:33`).
@@ -139,7 +139,7 @@
 
 ### 주요 엔티티
 
-- **LegalDistrict**: 법정동 마스터. `code`(PK, 10자 문자열), `name`(전체 한글명, 예: "서울특별시 종로구 신교동"), `isActive`(존재/폐지), `isActiveString`(원본 CSV 문자열 "존재"/"폐지"). 다른 도메인은 이 엔티티를 FK로 참조하거나 `code` 문자열만 원시값으로 들고 다닌다.
+- **LegalDistrict**: 법정동 마스터. `code`(PK, 10자 문자열), `name`(전체 한글명, 예: "서울특별시 종로구 신교동"), `isActive`(존재/폐지), `isActiveString`(원본 문자열 "존재"/"폐지"). 다른 도메인은 이 엔티티를 FK로 참조하거나 `code` 문자열만 원시값으로 들고 다닌다.
 - **LegalDistrictTranslation**: 법정동 코드별 언어별 번역명. PK=(`code`,`languageCode`). 번역 API 실시간 호출 대신 캐시 성격의 시드 테이블.
 - **MemberFavoriteRegion**: 회원-관심지역 매핑. PK=(`memberId`,`legalDistrictCode`). 회원당 최대 5개(ADMIN 무제한).
 - **GuestFcmRegion**: 게스트(비로그인) FCM 토큰-관심지역 매핑. `id`(surrogate PK), `fcmToken`, `legalDistrictCode`.
@@ -150,14 +150,14 @@
 ### 측정 가능한 결과
 
 - **SC-001**: 코드에 명시적으로 강제되는 유일한 정량 기준은 "회원 1인당 관심지역 5개"이며(ADMIN 예외), 이 숫자는 백엔드(`MemberFavoriteRegionService.java:21`)와 프론트엔드(`guestFavoriteRegionsStore.ts:5`)에 각각 독립된 상수로 하드코딩되어 있다(단일 소스가 아님).
-- **SC-002**: 영어(EN) 법정동 번역 시드(V7)는 CSV 원본(49,858건, 헤더 제외)과 거의 동일한 규모(파일 49,866줄)로 시딩되어 있고, 일본어(V15)·중국어(V16) 시드도 각 49,872줄로 EN과 비슷한 규모다 — 파일 줄 수 기반 추정이며 실제 DB row 수(중복/충돌 제외 여부)는 확인하지 않았다. `LegalDistrictTranslationService.java:66-69`의 주석("현재 영어 시드만 적재돼 있어 JA/ZH 요청 시 한국어로 노출됐다")은 이 마이그레이션들 이후 시점 기준으로는 더 이상 정확하지 않을 가능성이 높다 — 실제 DB 조회로 재검증이 필요하다.
+- **SC-002**: 영어(EN) 법정동 번역 시드(V7)는 삭제된 CSV 원본(2026-12-12 삭제, 49,858건, 헤더 제외)과 거의 동일한 규모(파일 49,866줄)로 시딩되어 있고, 일본어(V15)·중국어(V16) 시드도 각 49,872줄로 EN과 비슷한 규모다 — 파일 줄 수 기반 추정이며 실제 DB row 수(중복/충돌 제외 여부)는 확인하지 않았다. `LegalDistrictTranslationService.java:66-69`의 주석("현재 영어 시드만 적재돼 있어 JA/ZH 요청 시 한국어로 노출됐다")은 이 마이그레이션들 이후 시점 기준으로는 더 이상 정확하지 않을 가능성이 높다 — 실제 DB 조회로 재검증이 필요하다.
 - **SC-003**: 응답 시간·처리량·가용성 등 운영 성능 지표(SLA)는 코드·설정 어디에도 정의되어 있지 않다 — 측정되지 않음.
 - **SC-004**: 이 서브시스템(`legaldistrict` 패키지, `MemberFavoriteRegionService`, `AlertNotificationService`의 지역 매칭 부분)을 겨냥한 자동화된 단위/통합 테스트는 `backend/src/test`에서 발견되지 않았다 — 검증은 전적으로 코드 리딩에 의존했다.
 
 ## 가정
 
 - 법정동 코드는 항상 10자리 고정 길이 문자열이며, 1-2번째 자리=시도, 3-5번째=시군구, 6-8번째=읍면동, 9-10번째=리로 취급된다고 가정한다. 이 구조는 시스템이 검증·강제하는 규칙이 아니라, 여러 소비처가 `length()==10` 체크 후 고정 오프셋으로 독립적으로 전제할 뿐인 암묵적 전제다 — 총 6개 지점(백엔드 5 + 프론트엔드 1)이 각자 재구현한다: `AlertNotificationService.java:108`(`substring(0,2)+"00000000"`), `EventClusteringService.java:688,741`(`substring(0,2)`/`substring(0,5)`), `RiskCalculationService.java:145`(`substring(0, Math.min(5,len))`), `DisasterAlertRepositoryImpl.java:398-400`(QueryDSL `sidoCodeExpr`, `LEFT(code,2)`), `frontend/src/app/user/settings/regions/page.tsx:21-39`(`SIDO_BY_CODE_PREFIX` 하드코딩 맵). 이 6곳 외에도 `DisasterEventRepository`(`:145,187,222,343-347,401-405`)·`EventAlertMappingRepository:46` 의 네이티브 쿼리가 `LEFT(legal_district_code, 2|5)` 를, `DisasterAlertRepositoryImpl.getStatsByRegionCode`(`:226-229`, `GET /api/v1/alerts/stats/region-code`)가 `LEFT(code, 5|8)` 을 쓴다. 중앙화된 공용 헬퍼는 없다(plan.md 헌법 검사 원칙 I 참고).
-- CSV 시드 데이터에는 "리" 레벨(9-10번째 자리가 "00"이 아닌) 코드가 실제로 존재한다 — 전체 49,858건 중 36,497건(약 73%)이 마지막 2자리가 "00"이 아니다(부산 기장군 기장읍 동부리 `2671025021` 등, 직접 CSV를 카운트해 확인). 다만 재난문자(`disaster_alert_region`)가 실제로 이 리 레벨 코드로 태깅되는 사례가 있는지는 런타임 DB 데이터 없이는 코드만으로 확인할 수 없다. **[NEEDS CLARIFICATION: `disaster_alert_region.legal_district_code`의 실제 자리수/레벨 분포는 운영 DB 조회가 필요하며, 이 문서에서는 검증하지 못했다 — 리 레벨이 "죽은 코드"인지 실제 소비되는지 확정할 수 없다.]**
+- (삭제 전 CSV 시드 기준) 시드 데이터에는 "리" 레벨(9-10번째 자리가 "00"이 아닌) 코드가 실제로 존재한다 — 전체 49,858건 중 36,497건(약 73%)이 마지막 2자리가 "00"이 아니다(부산 기장군 기장읍 동부리 `2671025021` 등, 직접 CSV를 카운트해 확인). 다만 재난문자(`disaster_alert_region`)가 실제로 이 리 레벨 코드로 태깅되는 사례가 있는지는 런타임 DB 데이터 없이는 코드만으로 확인할 수 없다. **[NEEDS CLARIFICATION: `disaster_alert_region.legal_district_code`의 실제 자리수/레벨 분포는 운영 DB 조회가 필요하며, 이 문서에서는 검증하지 못했다 — 리 레벨이 "죽은 코드"인지 실제 소비되는지 확정할 수 없다.]**
 - 시도 "전체" 코드(앞2자리+"00000000")가 실제로 `legal_district`에 존재한다는 전제 하에, `AlertNotificationService`는 DB 조회 없이 문자열을 조합해서 사용한다(`AlertNotificationService.java:60`). 반면 `LegalDistrictService.getSigunguList()`는 같은 개념을 `findByName(sido)`로 실제 DB에서 조회해 확보한다(`LegalDistrictService.java:128-130,158-160`) — 같은 "시도 전체 코드"를 만드는 두 경로가 문자열 조합과 DB 조회로 서로 다르게 구현되어 있다.
 - 세종특별자치시처럼 시군구 구분이 없는 시도가 "코드 뒤 8자리가 0" 관례의 유일한 예외로 코드 주석에 언급되어 있으나(`DisasterAlertRepositoryImpl.java:381-388`), 그 예외가 실제 CSV에서 어떤 코드 값으로 나타나는지는 별도로 조회하지 않았다.
 - 프론트엔드 `SIDO_BY_CODE_PREFIX` 하드코딩 맵(`frontend/src/app/user/settings/regions/page.tsx:21-39`)은 2026-07-01 광주·전남 통합 개편으로 신설된 `"12"` 시도 코드를 포함하지 않는다 — 실사용 영향(폴백 실행 빈도, 영향받는 관심지역 행 수)은 운영 DB 조회 없이는 미확인이다(알려진 결함, 예외 상황 절 참고).

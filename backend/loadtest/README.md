@@ -14,7 +14,7 @@ docker exec postgres psql -U $POSTGRES_USER -d postgres -c "ALTER SYSTEM SET max
 docker restart postgres
 
 # 마이그레이션 (프로필 없음 → 스케줄러 비활성)
-cd backend && set -a && source ../.env.dev && set +a && export DB_HOST=localhost
+cd backend && set -a && source ../.env && set +a && export DB_HOST=localhost
 ./gradlew bootRun   # "Started BackendApplication" 뜨면 Ctrl+C
 
 # 합성 데이터 시드 (멱등 append — 다시 실행하면 이어서 증량됨)

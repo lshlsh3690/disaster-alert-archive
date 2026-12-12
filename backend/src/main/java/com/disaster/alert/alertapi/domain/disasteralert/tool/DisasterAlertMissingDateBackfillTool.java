@@ -35,7 +35,8 @@ import java.util.List;
  * <pre>
  * export SPRING_PROFILES_ACTIVE=alert-missing-backfill
  * export BACKFILL_FROM_DATE=20260830
- * cd backend && set -a && source ../.env.dev && set +a
+ * cd backend && set -a && source ../.env && set +a
+ * grep -E '^DB_HOST|^POSTGRES_DB' ../.env   # 연결될 DB 확인 — 운영 값이 든 .env 로는 실행하지 않는다(개발 .env 는 DB_HOST=localhost)
  * ./gradlew bootRun
  * </pre>
  */

@@ -12,20 +12,38 @@ import java.util.concurrent.Executor;
 @EnableAsync
 public class AsyncConfig {
 
-    // 이름 없는 @Async 가 SimpleAsyncTaskExecutor 로 조용히 폴백해 무한 스레드를 만드는 버그를 막으려고
-    // translationExecutor 를 기본(Primary) 풀로 명시한다. 한때 riskTaskExecutor 가 함께 있어 빈이 2개였고
-    // 그래서 Primary 지정이 필요했는데, 위험도 기능 삭제(2026-11-05)로 그 빈은 사라졌다. 빈이 하나뿐이어도
-    // Primary 는 무해하고, 두 번째 풀이 다시 생겼을 때 같은 버그가 재발하지 않게 남겨 둔다.
-    @Primary
-    @Bean(name = "translationExecutor")
+    /**
+     * 풀 이름이 없는 @Async(푸시·이메일)가 쓰는 기본 스레드 풀을 만든다.
+     * <p>예: 이름 없는 @Async 푸시 7건이 동시에 오면 → 스레드 5개가 바로 처리하고 2건은 대기열에서 기다린다
+     *
+     * <p>@Primary 가 없으면 Executor 빈이 여럿인 지금 기본 풀을 정하지 못해, 이름 없는 @Async 가
+     * SimpleAsyncTaskExecutor 로 조용히 넘어간다. 이 실행기는 작업마다 스레드를 새로 만들어 개수에 제한이 없다.
+     */
+    @Primary                                                    // 풀 이름이 없는 @Async 가 쓰는 기본 풀로 지정
+    @Bean(name = "defaultAsyncExecutor")                        // Spring 이 이 이름으로 풀을 관리
+    public Executor defaultAsyncExecutor() {
+        ThreadPoolTaskExecutor executor = new ThreadPoolTaskExecutor(); // 스레드 풀을 만드는 Spring 클래스
+        executor.setCorePoolSize(5);                            // 평소 유지하는 스레드 5개
+        executor.setMaxPoolSize(10);                            // 대기열이 가득 찼을 때만 최대 10개까지 늘린다
+        executor.setQueueCapacity(100);                         // 스레드가 다 바쁠 때 기다리는 작업 100개까지
+        executor.setThreadNamePrefix("async-default-");         // 로그에서 구분하도록 스레드 이름을 async-default-1, -2 … 로 붙인다
+        executor.initialize();                                  // 설정대로 풀을 실제로 만든다
+        return executor;                                        // 만든 풀을 Spring 빈으로 돌려준다
+    }
+
+    /**
+     * 번역 전용 스레드 풀을 만든다.
+     * <p>예: 번역 120건이 동시에 오면 → 스레드 5개가 처리, 100건 대기, 스레드가 10개까지 늘어 5건 더 처리, 나머지 10건은 거부
+     */
+    @Bean(name = "translationExecutor")                         // @Async("translationExecutor") 로 지정해서 쓰는 풀
     public Executor translationExecutor() {
-        ThreadPoolTaskExecutor executor = new ThreadPoolTaskExecutor();
-        executor.setCorePoolSize(5);
-        executor.setMaxPoolSize(10);
-        executor.setQueueCapacity(100);
-        executor.setThreadNamePrefix("translation-");
-        executor.initialize();
-        return executor;
+        ThreadPoolTaskExecutor executor = new ThreadPoolTaskExecutor(); // 스레드 풀을 만드는 Spring 클래스
+        executor.setCorePoolSize(5);                            // 평소 유지하는 스레드 5개
+        executor.setMaxPoolSize(10);                            // 대기열이 가득 찼을 때만 최대 10개까지 늘린다
+        executor.setQueueCapacity(100);                         // 스레드가 다 바쁠 때 기다리는 작업 100개까지
+        executor.setThreadNamePrefix("translation-");           // 로그에서 구분하도록 스레드 이름을 translation-1, -2 … 로 붙인다
+        executor.initialize();                                  // 설정대로 풀을 실제로 만든다
+        return executor;                                        // 만든 풀을 Spring 빈으로 돌려준다
     }
 
     // 클러스터링 일일 검사 전용. 하루 한 번 도는 작업이라 스레드 1개면 충분하고, 번역 풀과 나눠 서로 밀리지 않게 한다.

@@ -19,12 +19,12 @@
 5. **비교**: 튜닝 전 리포트와 diff 한다(아래 "튜닝 전후 비교").
 
 ## 실행
-라벨은 접속한 평가 사본 DB 의 `evaluation_pair_label` 에서 읽는다(적재 방법은 [backend/evaluation/README.md](../../backend/evaluation/README.md) 클러스터링 평가 절). 평가용 DB 사본에서 `eval` 프로필로 실행한다(OpenAI 호출 없음, 운영 DB 에는 실행하지 않는다). `backend/` 에서 루트 `.env.dev` 를 불러온 뒤 실행한다.
+라벨은 접속한 평가 사본 DB 의 `evaluation_pair_label` 에서 읽는다(적재 방법은 [backend/evaluation/README.md](../../backend/evaluation/README.md) 클러스터링 평가 절). 평가용 DB 사본에서 `eval` 프로필로 실행한다(OpenAI 호출 없음, 운영 DB 에는 실행하지 않는다). `backend/` 에서 루트 `.env` 를 불러온 뒤 실행한다.
 ```
-set -a; . ../.env.dev; set +a
+set -a; . ../.env; set +a
 ./gradlew bootRun --args='--spring.profiles.active=eval --spring.datasource.url=jdbc:postgresql://localhost:5432/disaster_alert_eval_v5 --eval.dataset=cluster-eval-2026-11 --eval.report=<리포트 경로>'
 ```
-- `--spring.datasource.url`(사실상 필수): 평가 사본. 빼면 `.env.dev` 의 개발 DB 에 붙어 엉뚱한 배정을 읽는다. 포트는 `eval` 프로필에서 0(빈 포트)으로 정해져 있어 실행 중인 다른 서버와 겹치지 않는다(`application.yml` 맨 끝, 2026-11-27 부터 `--server.port=0` 불필요).
+- `--spring.datasource.url`(사실상 필수): 평가 사본. 빼면 `.env` 의 개발 DB 에 붙어 엉뚱한 배정을 읽는다. 포트는 `eval` 프로필에서 0(빈 포트)으로 정해져 있어 실행 중인 다른 서버와 겹치지 않는다(`application.yml` 맨 끝, 2026-11-27 부터 `--server.port=0` 불필요).
 - `--eval.dataset`(필수): 평가 셋 이름. 그 DB 에 라벨이 없으면 실패한다.
 - `--eval.report`(선택): 마크다운 리포트 경로. 없으면 로그로만 출력한다.
 - `--eval.bcubed`(선택): B-cubed 정답 JSON 경로(예: `evaluation/datasets/bcubed-2026-05.labels.json`). 주면 리포트 맨 끝에 `## 알림 단위 점수` 절이 붙고, 안 주면 그 절이 없다. `unreviewed` 가 남았거나 형식이 틀리면 DB 를 건드리기 전에 즉시 실패한다. 이 옵션을 줘도 `--eval.dataset` 은 계속 필수다.

@@ -19,10 +19,10 @@ curl로 직접 두드려 서버 쪽만 따로 증명할 수도 있다. 모바일
 # 1) DB (이미 떠 있으면 생략 — `docker ps`로 postgres 컨테이너 확인), 저장소 루트에서 실행
 docker compose -f docker-compose.dev.yml up -d postgres
 
-# 2) 백엔드 — 터미널 A, 저장소 루트에서 시작. 루트 .env.dev 를 셸에 export 하고 bootRun
-#    (gradlew 자체는 .env.dev 를 안 읽는다, .env.test 를 읽는 DotenvExtension 은 테스트 전용)
+# 2) 백엔드 — 터미널 A, 저장소 루트에서 시작. 루트 .env 를 셸에 export 하고 bootRun
+#    (gradlew 자체는 .env 를 안 읽는다, .env.test 를 읽는 DotenvExtension 은 테스트 전용)
 cd backend
-set -a && source ../.env.dev && set +a
+set -a && source ../.env && set +a
 ./gradlew bootRun
 # bootRun 은 포그라운드로 계속 떠 있다 — 이 터미널은 그대로 두고 3)은 반드시 새 터미널에서 실행한다.
 # 준비 신호: 로그에 `Started BackendApplication in <N> seconds` (약 40~60초 소요, 법정동 캐시 로딩 포함)

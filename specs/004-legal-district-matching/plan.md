@@ -16,7 +16,7 @@
 
 **주요 의존성**: Spring Data JPA + QueryDSL(네이티브 쿼리 병행, `LegalDistrictRepository.findSigunguBySido`), Flyway(스키마+시드 마이그레이션), 프론트엔드 React Query(`useSigungu`), Zustand `persist`(게스트 관심지역 로컬 저장)
 
-**저장소**: PostgreSQL — `legal_district`(마스터, 앱 시작 시 CSV 적재), `legal_district_translation`(EN/JA/ZH 시드), `member_favorite_region`, `guest_fcm_region`. 브라우저 `localStorage`(게스트 관심지역·FCM 토큰, 서버 저장소 아님).
+**저장소**: PostgreSQL — `legal_district`(마스터, Flyway 마이그레이션 적재), `legal_district_translation`(EN/JA/ZH 시드), `member_favorite_region`, `guest_fcm_region`. 브라우저 `localStorage`(게스트 관심지역·FCM 토큰, 서버 저장소 아님).
 
 **테스트**: 이 서브시스템 전용 단위/통합 테스트는 `backend/src/test`에서 발견되지 않음(확인함, `LegalDistrict`/`MemberFavoriteRegion` 키워드 검색 0건) — 헌법 원칙 III("검증 가능한 변경") 대비 실제 커버리지 공백.
 
@@ -76,7 +76,7 @@ specs/004-legal-district-matching/
 backend/src/main/java/com/disaster/alert/alertapi/
 ├── domain/legaldistrict/                       # 이 서브시스템이 직접 소유
 │   ├── controller/LegalDistrictController.java # GET /api/v1/districts/sigungu
-│   ├── service/LegalDistrictService.java       # CSV 적재 + 시군구 목록(번역 포함) 조합
+│   ├── service/LegalDistrictService.java       # 시군구 목록(번역 포함) 조합
 │   ├── service/LegalDistrictTranslationService.java  # 코드→번역명 일괄 조회, EN 폴백
 │   ├── repository/LegalDistrictRepository.java
 │   ├── repository/LegalDistrictTranslationRepository.java
@@ -98,7 +98,6 @@ backend/src/main/java/com/disaster/alert/alertapi/
 └── domain/useralert/service/UserDisasterAlertService.java         # LegalDistrictCache로 코드 존재 검증
 
 backend/src/main/resources/
-├── data/legal_district_init_file.csv            # 마스터 시드(런타임 적재, 49,858행)
 └── db/migration/
     ├── V1__create_schema.sql                     # legal_district 테이블 생성
     ├── V6__create_legal_district_translation.sql
