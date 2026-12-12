@@ -5,7 +5,7 @@
 ## 준비
 
 ```bash
-docker compose -f docker-compose.dev.yml up postgres redis
+docker compose -f docker-compose.dev.yml up postgres
 cd backend && ./gradlew bootRun
 cd frontend && npm run dev
 ```
