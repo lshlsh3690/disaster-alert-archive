@@ -240,5 +240,5 @@ MINOR 로 기록한 것과 맞춘다.
 
 **버전**: PATCH — 원칙과 기술 스택 제약은 그대로이고 개정 보고서만 더한다.
 
-**영향**: 지금 따라 하면 실패하던 명령(`specs/008·009·014` quickstart, `docs/PERF_*` 재현 명령, 런북, `loadtest`)과 현재 구성을
+**영향**: 지금 따라 하면 실패하던 명령(`specs/008·009·014` quickstart, `docs/PERF_NOTIFICATION_FANOUT.md`·`PERF_TRANSLATION_COALESCING.md` 재현 명령, 런북, `loadtest/README`)과 현재 구성을
 적은 문장을 고쳤다. 측정 당시 기록(`docs/PERF_STATS_API.md`, `backend/loadtest/`)은 결과를 그대로 두고 Redis 제거 안내를 달았다.

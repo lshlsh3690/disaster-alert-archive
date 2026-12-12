@@ -146,7 +146,7 @@ EC2 정리 이후 SSH로 로그를 못 보게 되는 문제를 해결하기 위�
    - Subdomain `logs`, Domain `disaster-alert-archive.co.kr`, Service URL `http://dozzle:8080`
 3. 맥북에서 `docker compose -f docker-compose.prod.yml up -d dozzle`
 
-`https://logs.disaster-alert-archive.co.kr` 접속 시 Cloudflare Access 로그인(이메일 인증) → 통과하면 Dozzle 웹 UI에서 모든 컨테이너(backend/frontend/postgres/cloudflared)의 실시간 로그를 볼 수 있다.
+`https://logs.disaster-alert-archive.co.kr` 접속 시 Cloudflare Access 로그인(이메일 인증) → 통과하면 Dozzle 웹 UI에서 `docker-compose.prod.yml` 의 모든 컨테이너의 실시간 로그를 볼 수 있다.
 
 ## 구자원 제거 (검증 기간 종료 후, 별도 작업)
 
