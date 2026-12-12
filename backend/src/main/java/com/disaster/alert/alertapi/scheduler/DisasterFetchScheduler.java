@@ -29,7 +29,7 @@ public class DisasterFetchScheduler {
     @Value("${disaster-alert.fetch.enabled}")
     private boolean fetchEnabled;
 
-    // 매 1분마다 실행 (2026-10-10 10분 → 1분). 한 사이클이 1분을 넘기면 cron 특성상 겹쳐 돌지 않고
+    // 매 1분마다 실행 한 사이클이 1분을 넘기면 cron 특성상 겹쳐 돌지 않고
     // 그 사이 지나간 실행 시점은 건너뛴다 — 스케줄러 스레드가 1개라 다른 @Scheduled 도 그동안 밀린다.
     @Scheduled(cron = "0 * * * * *")
     public void fetchAndSaveDisasterAlerts() {
@@ -39,14 +39,17 @@ public class DisasterFetchScheduler {
         }
         log.info("재난문자 수집 시작");
 
+        // open api를 불러서 재난문자를 호출하여 문자열 형태로 만든다.
         String raw = openApiClient.fetchData();
         if (raw == null || raw.isBlank()) {
             log.warn("외부 API 응답이 없거나 비어 있어 저장을 건너뜁니다.");
             return;
         }
 
+        // 호출된 String 타입 데이터를 저장한다.
         List<Long> newAlertIds = alertService.saveData(raw);
 
+        // 방금 저장된 새로운 재난안전문자들을 대상으로 실행
         newAlertIds.forEach(alertId -> {
             // 번역 비동기 처리
             translationService.translateAndSaveAsync(alertId);
