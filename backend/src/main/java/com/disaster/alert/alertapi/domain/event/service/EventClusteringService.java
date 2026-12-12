@@ -195,12 +195,12 @@ public class EventClusteringService {
      */
     @Transactional
     public void clusterNewAlert(Long alertId) {
-        Optional<DisasterAlert> opt = disasterAlertRepository.findById(alertId);
-        if (opt.isEmpty()) {
+        DisasterAlert alert = disasterAlertRepository.findById(alertId).orElse(null);
+        if (alert == null) {
             log.warn("clusterNewAlert: alertId={} 조회 실패", alertId);
             return;
         }
-        DisasterAlert alert = opt.get();
+
         // 이미 이벤트에 든 알림은 다시 묶지 않는다 — event_id 가 조용히 덮어써지는 것을 막는다(예전 매핑 표의 alert_id UNIQUE 대신).
         if (alert.getEventId() != null) {
             return;
