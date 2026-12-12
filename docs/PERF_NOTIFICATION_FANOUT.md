@@ -236,7 +236,7 @@ INSERT만 성능 개선으로 쓴다. **DB 구간(FCM 호출 제외), 로컬 측
 
 ```bash
 # 0) 인프라 (docs/PERF_STATS_API.md 재현 방법과 동일)
-docker compose -f docker-compose.dev.yml up -d postgres redis
+docker compose -f docker-compose.dev.yml up -d postgres
 docker exec postgres psql -U $POSTGRES_USER -d postgres -c "ALTER SYSTEM SET max_parallel_workers_per_gather = 0;"
 docker restart postgres
 

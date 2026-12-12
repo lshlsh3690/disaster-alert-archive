@@ -7,7 +7,7 @@
 ## 0. 준비
 
 - PR #358(라벨 JSON 읽기 삭제)이 머지된 develop 위에서 작업한다.
-- 로컬 Postgres(`docker compose -f docker-compose.dev.yml up -d postgres redis`).
+- 로컬 Postgres(`docker compose -f docker-compose.dev.yml up -d postgres`).
 - 272쌍 라벨이 있는 로컬 사본: `disaster_alert_prod`(272행) 또는 `disaster_alert_eval_v6`(2026-11-25 에 272행 복사함).
 
 ## 1. 단위·통합 테스트

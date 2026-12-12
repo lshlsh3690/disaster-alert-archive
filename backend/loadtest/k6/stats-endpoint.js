@@ -11,9 +11,9 @@
 // 실행 예:
 //   k6 run --env PATH=/api/v1/alerts/stats --env VUS=5 --env DURATION=10s backend/loadtest/k6/stats-endpoint.js
 //
-// 캐시 미스 조건: 이 스크립트만으로는 안 되고, 실행과 동시에 별도 쉘에서 redis 캐시를
-// 주기적으로 비우는 evict 루프를 함께 띄워야 한다 (README 참고) — k6에는 Redis 클라이언트가
-// 없고, @Cacheable(sync=true)는 동시 요청이 같은 키를 치면 1개만 계산하고 나머지는 대기 후
+// 캐시 미스 조건: 이 스크립트만으로는 안 되고, 실행과 동시에 별도 쉘에서 캐시를
+// 주기적으로 비우는 evict 루프를 함께 띄워야 한다 (README 참고. Redis 제거 후에는 그 절차가 실행되지 않는다) —
+// k6에는 캐시 클라이언트가 없고, @Cacheable(sync=true)는 동시 요청이 같은 키를 치면 1개만 계산하고 나머지는 대기 후
 // 히트를 받는 구조라 k6 내부에서 미스를 강제할 수 없다.
 import http from 'k6/http';
 import { check } from 'k6';

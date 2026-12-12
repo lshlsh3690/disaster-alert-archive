@@ -4,7 +4,7 @@
 
 ## 준비
 
-- 로컬: `docker compose -f docker-compose.dev.yml up postgres redis`, 백엔드 `./gradlew bootRun`, 프론트 `npm run dev`.
+- 로컬: `docker compose -f docker-compose.dev.yml up postgres`, 백엔드 `./gradlew bootRun`, 프론트 `npm run dev`.
 - ADMIN 권한 회원 하나와 일반 회원 하나.
 - 일일 채점·구조 검사 기록: 로컬 DB 에는 없을 수 있다. 통합 테스트처럼 테스트 데이터로 넣거나, 운영 배포 후 운영에서 본다(운영 DB 는 읽기만).
 

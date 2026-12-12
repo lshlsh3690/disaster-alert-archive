@@ -2,7 +2,7 @@
 
 **입력**: `specs/014-judge-agreement-db/`의 설계 문서(plan.md, spec.md, research.md, data-model.md, contracts/judge-agreement.md, quickstart.md)
 
-**전제조건**: PR #358(라벨 JSON 읽기 삭제)이 develop 에 머지돼 있어야 한다. 로컬 Postgres·Redis 가 떠 있어야 통합 테스트가 돈다.
+**전제조건**: PR #358(라벨 JSON 읽기 삭제)이 develop 에 머지돼 있어야 한다. 로컬 Postgres 가 떠 있어야 통합 테스트가 돈다.
 
 **테스트**: 저장소 규칙(CLAUDE.md)대로 새 순수 로직은 Red-Green 으로 한다. Red 는 `tdd-developer`(단계: RED)가 쓰고 스테이징한 뒤 **사용자가 확인할 때까지 멈춘다**(커밋은 사용자가 다음 단계를 말한 뒤, 2026-11-26 규칙 — 실행 기록 참고). Green 은 사용자가 "Red 확인했다/Green 진행해"라고 한 뒤에만 한다. Red 는 핵심 동작 2~4개만 둔다.
 
