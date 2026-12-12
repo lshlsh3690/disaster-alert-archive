@@ -23,20 +23,30 @@ import java.util.Optional;
  * 재난문자를 LLM 으로 사건/비사건 분류한다. 수집 루프가 새 알림마다 동기로 부르며,
  * 실패는 예외 대신 empty(=미분류)로 돌려줘 수집·클러스터링을 막지 않는다.
  * 공유 ChatModel(온도는 설정 기본값 0)을 그대로 쓰고, 프롬프트·예시는 alert-kind/ 리소스에서 기동 시 1회 읽는다.
+ * <p>예: "양평사거리 화재 발생, 진화 중" → INCIDENT, "산불 발생 위험이 높으니 주의" → ADVISORY
  */
 @Slf4j
 @Service
 public class AlertKindClassifier {
 
+    /**
+     * 직접 만들지 않고 spring-ai-starter-model-openai 가 application.yml 의 spring.ai.openai 로 만든 빈을 주입받는다.
+     * <p>예: api-key=${OPENAI_API_KEY}, base-url=https://api.openai.com, chat.options.model=gpt-4o-mini, chat.options.temperature=0.0
+     * (spring.ai.openai.embedding 아래 값은 임베딩용이라 이 모델과 무관하다)
+     */
     private final ChatModel chatModel;
     /** 시스템 프롬프트 + few-shot 쌍. 로드 실패 시 null 이고 classify 는 항상 empty 다. */
     private final List<Message> basePrompt;
 
+    /**
+     * 채팅 모델을 주입받고 기동할 때 프롬프트 리소스를 한 번 읽어 둔다. 리소스가 깨져도 앱 기동은 막지 않는다.
+     * <p>예: alert-kind/ 리소스가 정상이면 → basePrompt 에 시스템 프롬프트 + 예시 쌍이 담긴다, 읽기에 실패하면 → null
+     */
     public AlertKindClassifier(ChatModel chatModel) {
         this.chatModel = chatModel;
-        List<Message> loaded = null;
+        List<Message> loaded = null;                                            // 실패하면 null 로 남긴다
         try {
-            loaded = loadBasePrompt();
+            loaded = loadBasePrompt();                                          // 시스템 프롬프트와 예시를 읽는다
         } catch (Exception e) {
             // 리소스가 깨졌다고 앱 기동을 막지 않는다 — 분류만 포기하고 수집은 계속한다.
             log.warn("알림 분류 프롬프트 리소스 로드 실패, 분류를 건너뜁니다: {}", e.toString());
@@ -44,7 +54,12 @@ public class AlertKindClassifier {
         this.basePrompt = loaded;
     }
 
-    /** @return 분류 결과. 본문이 비었거나 LLM 실패·해석 불가면 empty(호출자는 미분류로 둔다). */
+    /**
+     * 재난문자 한 건을 LLM 에 보내 사건/비사건으로 분류한다. 호출은 분류당 1회, 비용이 든다.
+     * <p>예: classify("화재", "양평사거리 화재 발생 …") → Optional[INCIDENT], 본문이 비었거나 LLM 이 실패하면 → Optional.empty
+     *
+     * @return 분류 결과. 본문이 비었거나 LLM 실패·해석 불가면 empty(호출자는 미분류로 둔다).
+     */
     public Optional<AlertKind> classify(String disasterType, String message) {
         // 1) 본문이 없거나 프롬프트가 없으면 호출하지 않는다(비용)
         if (message == null || message.isBlank() || basePrompt == null) {
@@ -52,11 +67,18 @@ public class AlertKindClassifier {
         }
         try {
             // 2) 프롬프트 + 예시 뒤에 이번 알림을 마지막 user 메시지로 붙여 호출한다
-            List<Message> messages = new ArrayList<>(basePrompt);
+            List<Message> messages = new ArrayList<>(basePrompt);               // 공용 목록을 건드리지 않게 복사한다
+            // 이번 알림을 "[유형:화재] 본문" 형태의 user 메시지로 만들어 맨 끝에 붙인다.
+            // 앞의 예시(few-shot)와 같은 형식이라 모델이 예시처럼 INCIDENT/ADVISORY 한 단어로 답한다.
             messages.add(new UserMessage(userText(disasterType, message)));
+            // 아래 한 줄은 네 단계다.
+            //  ① new Prompt(messages)  : 시스템 프롬프트 + 예시 + 이번 질문을 하나의 요청으로 묶는다
+            //  ② chatModel.call(...)   : OpenAI(gpt-4o-mini)에 동기로 요청하고 응답이 올 때까지 기다린다(수집 루프가 이 시간만큼 멈춘다)
+            //  ③ getResult().getOutput(): 응답 후보 중 첫 번째의 모델 답변 메시지를 꺼낸다
+            //  ④ getText()             : 메시지에서 글자만 꺼낸다. 예: "INCIDENT"
             String answer = chatModel.call(new Prompt(messages)).getResult().getOutput().getText();
             // 3) 정확히 읽히지 않는 답은 추측하지 않는다(null → empty)
-            return Optional.ofNullable(AlertKind.fromModelAnswer(answer));
+            return Optional.ofNullable(AlertKind.fromModelAnswer(answer));      // "INCIDENT" 같은 한 단어만 인정한다
         } catch (Exception e) {
             // 정상 흐름의 분류 실패는 사람이 조치할 일이 아니라 error 가 아닌 warn
             log.warn("알림 분류 실패, 미분류로 둡니다: {}", e.toString());
@@ -64,22 +86,29 @@ public class AlertKindClassifier {
         }
     }
 
+    /**
+     * classpath 의 시스템 프롬프트와 few-shot 예시를 읽어 모델에 보낼 메시지 목록을 만든다.
+     * <p>예: shots.json 의 예시 1건 → UserMessage("[유형:화재] 금일 09:07경 …"), AssistantMessage("INCIDENT") 두 개
+     */
     private List<Message> loadBasePrompt() throws Exception {
         List<Message> messages = new ArrayList<>();
         try (InputStream in = new ClassPathResource("alert-kind/system-prompt.txt").getInputStream()) {
-            messages.add(new SystemMessage(new String(in.readAllBytes(), StandardCharsets.UTF_8)));
+            messages.add(new SystemMessage(new String(in.readAllBytes(), StandardCharsets.UTF_8))); // 분류 규칙을 맨 앞에 둔다
         }
         try (InputStream in = new ClassPathResource("alert-kind/shots.json").getInputStream()) {
-            for (JsonNode shot : new ObjectMapper().readTree(in)) {
-                messages.add(new UserMessage(userText(shot.get("type").asText(), shot.get("message").asText())));
-                messages.add(new AssistantMessage(shot.get("answer").asText()));
+            for (JsonNode shot : new ObjectMapper().readTree(in)) {             // 예시 한 건씩
+                messages.add(new UserMessage(userText(shot.get("type").asText(), shot.get("message").asText()))); // 예시 질문
+                messages.add(new AssistantMessage(shot.get("answer").asText()));                                  // 예시 정답
             }
         }
-        return List.copyOf(messages);
+        return List.copyOf(messages);                                           // 이후 바뀌지 않는 목록으로 굳힌다
     }
 
-    /** 예시와 실제 입력이 같은 형식·공백 정규화를 쓰도록 한 곳에서 만든다. */
+    /**
+     * 모델에 보낼 한 건의 질문 문장을 만든다. 예시와 실제 입력이 같은 형식·공백 정규화를 쓰도록 한 곳에서 만든다.
+     * <p>예: userText("화재", "양평사거리  화재\n발생") → "[유형:화재] 양평사거리 화재 발생"
+     */
     private static String userText(String type, String message) {
-        return "[유형:" + type + "] " + message.replaceAll("\\s+", " ").trim();
+        return "[유형:" + type + "] " + message.replaceAll("\\s+", " ").trim(); // 연속 공백·줄바꿈을 한 칸으로 줄인다
     }
 }
