@@ -71,7 +71,7 @@ public class AlertNotificationService {
             if (regionCodes.isEmpty()) return;
 
             String title = "[재난문자] " + alert.getDisasterType();
-            String body = alert.getMessage();
+            String message = alert.getMessage();
 
             // 3. 해당 지역들을 관심지역으로 등록한 사용자 조회
             List<String> allCodesToSearch = withSidoCodes(regionCodes);
@@ -87,11 +87,11 @@ public class AlertNotificationService {
             List<String> guestTokens = findGuestTokens(allCodesToSearch, alertId);
 
             if (!memberIds.isEmpty()) {
-                sendToMembers(memberIds, alertId, title, body);
+                sendToMembers(memberIds, alertId, title, message);
             }
 
             // 게스트 토큰 발송
-            sendToGuestTokens(guestTokens, alertId, title, body);
+            sendToGuestTokens(guestTokens, alertId, title, message);
 
             long totalMs = (System.nanoTime() - startNanos) / 1_000_000;
             log.info("알림 트리거 완료 - alertId: {}, time={}ms", alertId, totalMs);
