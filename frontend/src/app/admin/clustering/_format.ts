@@ -1,3 +1,5 @@
+import type { ClusteringDailyScoreDay } from "@/api/clusteringAdminApi";
+
 // 관리자 클러스터링 화면의 표시 규칙 모음. 숫자는 서버가 계산한 값을 그대로 쓰고 여기서는 글자로만 바꾼다.
 
 const KST_DATE = new Intl.DateTimeFormat("en-US", { timeZone: "Asia/Seoul", year: "numeric", month: "2-digit", day: "2-digit" });
@@ -47,4 +49,43 @@ export function formatDateTime(value: string | null | undefined): string {
 
 export function formatNumber(value: number | null | undefined): string {
   return value === null || value === undefined ? "-" : value.toLocaleString("ko-KR");
+}
+
+/** 판정한 쌍 칸 글자. 표본인 날은 "판정한 쌍 / 후보 쌍"(예: "300 / 12,122"), 기록 없는 날은 "-". */
+export function formatPairCount(day: ClusteringDailyScoreDay): string {
+  const pairs = formatNumber(day.pairCount);
+  return isSampled(day) ? `${pairs} / ${formatNumber(day.candidatePairCount)}` : pairs;
+}
+
+/** 표본인 날의 안내 한 문장. 표본이 아니면 null. */
+export function samplingNote(day: ClusteringDailyScoreDay): string | null {
+  if (!isSampled(day)) return null;
+  return `후보 쌍 ${formatNumber(day.candidatePairCount)}개 중 ${formatNumber(day.pairCount)}개를 무작위로 골라 판정했습니다.`;
+}
+
+// 후보 쌍이 판정한 쌍보다 많으면 하루 상한에 걸려 표본을 판정한 날이다. 옛 기록은 후보 쌍 수가 없다
+function isSampled(day: ClusteringDailyScoreDay): boolean {
+  return day.candidatePairCount != null && day.pairCount != null && day.candidatePairCount > day.pairCount;
+}
+
+/** 일일 채점 표에서 날짜 다음에 오는 열. 머리글과 칸 글자를 한곳에 둔다. */
+export const DAILY_SCORE_COLUMNS: { header: string; cell: (day: ClusteringDailyScoreDay) => string }[] = [
+  { header: "사건 알림", cell: (d) => formatNumber(d.incidentCount) },
+  { header: "판정한 쌍", cell: formatPairCount },
+  { header: "과병합", cell: (d) => formatNumber(d.overMerged) },
+  { header: "과소병합", cell: (d) => formatNumber(d.missed) },
+  { header: "판사(버전·모델)", cell: (d) => (d.judge ? [d.judge.version, d.judge.model].filter(Boolean).join(" · ") : "-") },
+];
+
+/**
+ * 일일 채점 한 날의 칸 글자(DAILY_SCORE_COLUMNS 순서). 기록 없는 날은 null 이고 화면은 "-" 한 칸으로 그린다.
+ * 채점한 날의 0건은 "0" 이라 기록 없음과 구별된다.
+ */
+export function dailyScoreCells(day: ClusteringDailyScoreDay): string[] | null {
+  return day.status === "NO_RECORD" ? null : DAILY_SCORE_COLUMNS.map((c) => c.cell(day));
+}
+
+/** 과병합이나 과소병합이 1건 이상인 날만 쌍을 펼쳐 볼 수 있다. */
+export function canExpandDailyScore(day: ClusteringDailyScoreDay): boolean {
+  return (day.overMerged ?? 0) + (day.missed ?? 0) > 0;
 }

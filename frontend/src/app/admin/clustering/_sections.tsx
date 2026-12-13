@@ -2,11 +2,24 @@
 
 import { Fragment, useState } from "react";
 import { isAxiosError } from "axios";
-import type { ClusteringAlertSummary, HumanLabel } from "@/api/clusteringAdminApi";
-import { useClusteringDailyCheckAlerts, useClusteringDailyChecks } from "@/lib/queries/useClusteringAdmin";
-import { formatDateTime, formatNumber } from "./_format";
+import type {
+  ClusteringAlertSummary,
+  ClusteringDailyScoreAlert,
+  ClusteringDailyScoreDay,
+  ClusteringDailyScoreDisagreementsResponse,
+  DisagreementKind,
+  HumanLabel,
+  JudgeVerdict,
+} from "@/api/clusteringAdminApi";
+import {
+  useClusteringDailyCheckAlerts,
+  useClusteringDailyChecks,
+  useClusteringDailyScoreDisagreements,
+  useClusteringDailyScores,
+} from "@/lib/queries/useClusteringAdmin";
+import { DAILY_SCORE_COLUMNS, canExpandDailyScore, dailyScoreCells, formatDateTime, formatNumber, samplingNote } from "./_format";
 
-// 구조 검사 영역과, 평가 셋 라벨 화면이 함께 쓰는 표시 부품.
+// 구조 검사·일일 채점 영역과, 평가 셋 라벨 화면이 함께 쓰는 표시 부품.
 
 const TABLE = "w-full text-sm border-collapse";
 const TH = "px-3 py-2 text-left font-medium text-[var(--text-muted)] border-b border-[var(--line)] whitespace-nowrap";
@@ -168,6 +181,156 @@ function DailyCheckAlerts({ date }: { date: string }) {
           ))}
         </ul>
       )}
+    </div>
+  );
+}
+
+const KIND_BADGE: Record<DisagreementKind, { label: string; className: string }> = {
+  OVER_MERGED: { label: "과병합", className: "bg-[var(--coral-soft)] text-[var(--coral)]" },
+  MISSED: { label: "과소병합", className: "bg-[var(--blue-soft)] text-[var(--blue)]" },
+};
+
+const VERDICT_LABEL: Record<JudgeVerdict, string> = { SAME: "같은 사건", DIFF: "다른 사건" };
+
+/** 일일 채점 — LLM 판사가 판정한 쌍의 과병합·과소병합 건수. 그런 쌍이 있는 날만 펼쳐서 두 알림 원문을 본다. */
+export function DailyScoresSection({ from, to }: { from: string; to: string }) {
+  const { data, isLoading, error } = useClusteringDailyScores(from, to);
+  // 펼친 날짜 하나. 다시 누르면 접힌다
+  const [openDate, setOpenDate] = useState<string | null>(null);
+  const pairs = useClusteringDailyScoreDisagreements(openDate);
+  return (
+    <Section
+      title="일일 채점 (LLM 판사)"
+      description="LLM 판사가 매긴 값이라 정답이 아니라 참고용입니다. 과병합·과소병합 건수는 판정한 쌍 수와 함께 보세요. 후보 쌍이 300개를 넘는 날은 300개만 무작위로 골라 판정해, 건수도 그 안에서 센 값입니다."
+    >
+      <QueryState isLoading={isLoading} error={error} />
+      {data && (
+        <div className="overflow-x-auto">
+          <table className={TABLE}>
+            <thead>
+              <tr>
+                <th className={TH}>날짜</th>
+                {DAILY_SCORE_COLUMNS.map((c) => (
+                  <th key={c.header} className={TH}>{c.header}</th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {data.days.map((d) => {
+                const cells = dailyScoreCells(d);
+                const expandable = canExpandDailyScore(d);
+                const open = expandable && openDate === d.date;
+                const toggle = () => setOpenDate(open ? null : d.date);
+                return (
+                  <Fragment key={d.date}>
+                    <tr
+                      className={`${cells === null ? "text-[var(--text-muted)]" : ""} ${expandable ? "cursor-pointer hover:brightness-95" : ""}`}
+                      onClick={expandable ? toggle : undefined}
+                    >
+                      <td className={TD}>
+                        {expandable ? (
+                          // 키보드·화면 읽기 프로그램은 이 버튼으로 펼친다(행 클릭은 마우스 편의). 클릭이 행으로 번져 두 번 토글되지 않게 막는다
+                          <button
+                            type="button"
+                            aria-expanded={open}
+                            aria-controls={`daily-score-pairs-${d.date}`}
+                            onClick={(e) => { e.stopPropagation(); toggle(); }}
+                            className="font-medium hover:underline"
+                          >
+                            <span aria-hidden="true">{open ? "▾ " : "▸ "}</span>
+                            {d.date}
+                          </button>
+                        ) : (
+                          d.date
+                        )}
+                      </td>
+                      {cells === null ? (
+                        <td className={TD} colSpan={DAILY_SCORE_COLUMNS.length}>-</td>
+                      ) : (
+                        DAILY_SCORE_COLUMNS.map((c, i) => <td key={c.header} className={TD}>{cells[i]}</td>)
+                      )}
+                    </tr>
+                    {open && (
+                      <tr id={`daily-score-pairs-${d.date}`}>
+                        <td colSpan={DAILY_SCORE_COLUMNS.length + 1} className="px-3 py-3 border-b border-[var(--line)] bg-[var(--canvas)]">
+                          <DailyScorePairs day={d} data={pairs.data} isLoading={pairs.isLoading} error={pairs.error} />
+                        </td>
+                      </tr>
+                    )}
+                  </Fragment>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </Section>
+  );
+}
+
+// 일일 채점 행 아래 펼침 — 그날 과병합·과소병합 쌍. 좁은 화면에서 표가 옆으로 밀려도 화면 안에 붙어 읽히게 한다
+function DailyScorePairs({
+  day,
+  data,
+  isLoading,
+  error,
+}: {
+  day: ClusteringDailyScoreDay;
+  data: ClusteringDailyScoreDisagreementsResponse | undefined;
+  isLoading: boolean;
+  error: unknown;
+}) {
+  const note = samplingNote(day);
+  return (
+    <div className="sticky left-3 max-w-[calc(100vw-6rem)] space-y-2 whitespace-normal">
+      {note && <p className="text-xs text-[var(--text-muted)]">{note}</p>}
+      <p className="text-xs text-[var(--text-muted)]">
+        맞게 묶음 {formatNumber(day.correctlyMerged)} · 모르겠음 {formatNumber(day.unsureCount)} · 형식 실패 {formatNumber(day.formatFailureCount)}
+      </p>
+      <QueryState isLoading={isLoading} error={error} />
+      {data && data.pairs.length === 0 && <p className="text-sm text-[var(--text-muted)]">쌍이 없습니다.</p>}
+      {data && data.pairs.length > 0 && (
+        <ul className="space-y-2">
+          {data.pairs.map((p) => (
+            <li key={`${p.alertA.id}-${p.alertB.id}`} className="rounded-[var(--radius-compact)] border border-[var(--line)] bg-[var(--surface)] p-3 space-y-2">
+              <div className="flex flex-wrap items-center gap-2 text-xs text-[var(--text-muted)]">
+                <span className={`rounded-[var(--radius-pill)] px-2 py-0.5 ${KIND_BADGE[p.kind].className}`}>{KIND_BADGE[p.kind].label}</span>
+                <span>판사 판정: {VERDICT_LABEL[p.judgeVerdict]}</span>
+              </div>
+              <div className="grid gap-3 text-sm md:grid-cols-2">
+                <ScoredAlert alert={p.alertA} eventId={p.eventA} />
+                <ScoredAlert alert={p.alertB} eventId={p.eventB} />
+              </div>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
+
+// 쌍의 알림 하나와 시스템이 배정한 사건. 사건 번호는 사건 상세를 새 탭으로 연다
+function ScoredAlert({ alert, eventId }: { alert: ClusteringDailyScoreAlert; eventId: number | null }) {
+  return (
+    <div className="min-w-0 space-y-1 [overflow-wrap:anywhere]">
+      <div className="text-xs text-[var(--text-muted)]">
+        #{alert.id} · {formatDateTime(alert.sentAt)} · {alert.disasterType ?? "-"}
+      </div>
+      <div className="text-xs text-[var(--text-muted)]">{alert.regionNames.length > 0 ? alert.regionNames.join(", ") : "-"}</div>
+      {alert.body === null ? (
+        <div className="text-[var(--text-muted)]">원문 없음</div>
+      ) : (
+        <div className="text-[var(--text-body)]">{alert.body}</div>
+      )}
+      <div className="text-xs">
+        {eventId === null ? (
+          <span className="text-[var(--text-muted)]">시스템 배정: 미배정</span>
+        ) : (
+          <a href={`/events/${eventId}`} target="_blank" rel="noopener noreferrer" className="text-[var(--blue)] hover:underline">
+            시스템 배정: 사건 #{eventId}
+          </a>
+        )}
+      </div>
     </div>
   );
 }

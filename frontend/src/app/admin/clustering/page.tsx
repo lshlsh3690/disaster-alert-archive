@@ -2,9 +2,9 @@
 
 import { useState } from "react";
 import { clampEnd, clampStart, defaultRange } from "./_format";
-import { DailyChecksSection } from "./_sections";
+import { DailyChecksSection, DailyScoresSection } from "./_sections";
 
-// 클러스터링 운영 검증 관리자 화면. 일일 구조 검사 결과를 읽기만 한다.
+// 클러스터링 운영 검증 관리자 화면. 일일 구조 검사와 일일 채점(LLM 판사 건수) 결과를 읽기만 한다.
 // 관리자 확인과 화면 사이 탭은 layout.tsx 가 맡는다 — 이 화면은 ADMIN 일 때만 마운트된다.
 
 const INPUT = "border border-[var(--line)] rounded-[var(--radius-control)] px-2 py-1 bg-[var(--surface)] text-[var(--text-body)]";
@@ -28,6 +28,7 @@ export default function ClusteringAdminPage() {
         </div>
       </div>
       <DailyChecksSection from={range.from} to={range.to} />
+      <DailyScoresSection from={range.from} to={range.to} />
     </>
   );
 }

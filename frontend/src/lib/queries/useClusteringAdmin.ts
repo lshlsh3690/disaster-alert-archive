@@ -6,6 +6,8 @@ import {
   fetchEvalLabelHistory,
   fetchEvalLabels,
   fetchClusteringDailyChecks,
+  fetchClusteringDailyScoreDisagreements,
+  fetchClusteringDailyScores,
   type EvalLabelsParams,
 } from "@/api/clusteringAdminApi";
 
@@ -32,6 +34,24 @@ export function useClusteringDailyCheckAlerts(date: string) {
   return useQuery({
     queryKey: ["admin", "clustering", "daily-check-alerts", date],
     queryFn: () => fetchClusteringDailyCheckAlerts(date),
+    retry: retryUnlessClientError,
+  });
+}
+
+export function useClusteringDailyScores(from: string, to: string) {
+  return useQuery({
+    queryKey: ["admin", "clustering", "daily-scores", from, to],
+    queryFn: () => fetchClusteringDailyScores(from, to),
+    retry: retryUnlessClientError,
+  });
+}
+
+// 펼친 날(date)이 없으면 요청하지 않는다
+export function useClusteringDailyScoreDisagreements(date: string | null) {
+  return useQuery({
+    queryKey: ["admin", "clustering", "daily-scores", "disagreements", date],
+    queryFn: () => fetchClusteringDailyScoreDisagreements(date as string),
+    enabled: date !== null,
     retry: retryUnlessClientError,
   });
 }
