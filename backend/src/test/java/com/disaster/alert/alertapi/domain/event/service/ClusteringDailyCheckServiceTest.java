@@ -1,6 +1,7 @@
 package com.disaster.alert.alertapi.domain.event.service;
 
 import com.disaster.alert.alertapi.domain.event.model.ClusteringDailyCheck;
+import com.disaster.alert.alertapi.domain.event.repository.AlertEmbeddingRepository;
 import com.disaster.alert.alertapi.domain.event.repository.ClusteringDailyCheckRepository;
 import com.disaster.alert.alertapi.global.testsupport.IntegrationTest;
 import org.junit.jupiter.api.BeforeEach;
@@ -33,6 +34,8 @@ class ClusteringDailyCheckServiceTest {
     ClusteringDailyCheckService service;
     @Autowired
     ClusteringDailyCheckRepository repository;
+    @Autowired
+    AlertEmbeddingRepository embeddingRepository;
 
     @BeforeEach
     void seedEvent() {
@@ -144,6 +147,28 @@ class ClusteringDailyCheckServiceTest {
         assertThat(repository.findById(b).orElseThrow().getUnassignedCount()).isEqualTo(2);
         assertThat(repository.findById(c).orElseThrow().getUnassignedCount()).isEqualTo(1);
         assertThat(repository.findById(d).orElseThrow().getUnassignedCount()).isZero();
+    }
+
+    // 결정: 임베딩을 나중에 채우면 그날의 저장된 "임베딩 없음" 건수도 바로 줄어든다. 일일 검사는 최근 7일만 다시 세어,
+    // 그보다 오래된 날은 다 채워도 옛 건수가 남아 화면에 문제 있는 날로 계속 보였다.
+    @Test
+    void 임베딩을_채우면_그날의_저장된_임베딩없음_건수가_줄어든다() {
+        // 준비: 임베딩 없는 사건 알림 2건을 검사해 2건으로 저장해 둔다
+        insertAlert(9_100_000_501L, "INCIDENT", "2001-03-04 09:00:00", null);
+        insertAlert(9_100_000_502L, "INCIDENT", "2001-03-04 10:00:00", null);
+        service.checkRecent(DAY, 1);
+        repository.flush();
+
+        // 실행·검증: 하나 채우면 1, 둘 다 채우면 0
+        embeddingRepository.updateEmbedding(9_100_000_501L, vector());
+        assertThat(storedNoEmbeddingCount()).isEqualTo(1);
+        embeddingRepository.updateEmbedding(9_100_000_502L, vector());
+        assertThat(storedNoEmbeddingCount()).isZero();
+    }
+
+    private int storedNoEmbeddingCount() {
+        return jdbc.queryForObject("SELECT no_embedding_count FROM clustering_daily_check WHERE check_date = ?",
+                Integer.class, DAY);
     }
 
     private void insertAlert(long id, String kind, String createdAt, String embedding) {
