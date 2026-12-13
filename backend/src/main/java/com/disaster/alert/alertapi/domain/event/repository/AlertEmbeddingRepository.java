@@ -23,14 +23,27 @@ public class AlertEmbeddingRepository {
 
     private final JdbcTemplate jdbcTemplate;
 
+    // 조건은 ClusteringDailyCheckService 의 COUNT_NO_EMBEDDING 과 같아야 한다
+    private static final String REFRESH_NO_EMBEDDING_COUNT = """
+            UPDATE clustering_daily_check c
+            SET no_embedding_count = (
+                SELECT COUNT(*) FROM disaster_alert a
+                WHERE a.created_at >= c.check_date AND a.created_at < c.check_date + 1
+                  AND a.alert_kind = 'INCIDENT' AND a.embedding_qwen3 IS NULL)
+            FROM disaster_alert t
+            WHERE t.disaster_alert_id = ? AND c.check_date = CAST(t.created_at AS date)
+            """;
+
     /**
-     * 단건 임베딩 저장. {@code embedding} 은 pgvector text 표현 ("[0.1, 0.2, ...]").
+     * 임베딩을 저장하고, 그 알림 날짜의 일일 검사 기록이 있으면 "임베딩 없음" 건수를 다시 센다.
+     * <p>예: 11-26 기록이 1건일 때 그날의 빈 임베딩을 채우면 → 0건
      */
     public void updateEmbedding(Long alertId, String embedding) {
         jdbcTemplate.update(
                 "UPDATE disaster_alert SET embedding_qwen3 = CAST(? AS vector) WHERE disaster_alert_id = ?",
                 embedding, alertId
         );
+        jdbcTemplate.update(REFRESH_NO_EMBEDDING_COUNT, alertId);
     }
 
     /**
