@@ -20,6 +20,7 @@ public record ClusteringDashboardDailyScoresResponse(LocalDate from, LocalDate t
      * 날짜 하나. 기록이 없는 날(NO_RECORD)은 날짜와 상태만 채우고 나머지는 null 이라 JSON 에서 빠진다.
      * pairCount 는 UNSURE·형식 실패를 포함한 판정 쌍 수, candidatePairCount 는 하루 상한으로 표본을 뽑기 전의 후보 쌍 수다
      * (상한 이하인 날은 pairCount 와 같고, 이 값을 남기기 전의 옛 기록은 null).
+     * <p>예: 후보 12,122쌍 중 300쌍 판정한 날 → pairCount 300, candidatePairCount 12122
      */
     @JsonInclude(JsonInclude.Include.NON_NULL)
     public record Day(LocalDate date, Status status,
@@ -28,13 +29,19 @@ public record ClusteringDashboardDailyScoresResponse(LocalDate from, LocalDate t
                       Integer unsureCount, Integer formatFailureCount,
                       Judge judge) {
 
-        /** 기록이 없는 날. */
+        /**
+         * 기록이 없는 날. 날짜와 상태만 채우고 나머지는 null 이다.
+         * <p>예: 2026-12-09 → Day(2026-12-09, NO_RECORD, null …), JSON 은 date·status 만
+         */
         public static Day noRecord(LocalDate date) {
             return new Day(date, Status.NO_RECORD, null, null, null, null, null, null, null, null, null);
         }
     }
 
-    /** 그날 채점에 쓴 판사. model 은 모르는 버전이면 null 이다. */
+    /**
+     * 그날 채점에 쓴 판사. model 은 모르는 버전이면 null 이다.
+     * <p>예: version v3 → model gpt-4o, version v9 → model null
+     */
     public record Judge(String version, String model) {
     }
 }

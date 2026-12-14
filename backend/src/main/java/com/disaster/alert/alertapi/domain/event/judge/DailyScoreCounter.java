@@ -25,11 +25,17 @@ public final class DailyScoreCounter {
         MISSED
     }
 
-    /** 판정한 쌍 하나. alertA 는 두 알림 중 작은 id 다. */
+    /**
+     * 판정한 쌍 하나. alertA 는 두 알림 중 작은 id 다.
+     * <p>예: (101, 205, 시스템 같은 이벤트, DIFF) → 과병합 쌍
+     */
     public record JudgedPair(long alertA, long alertB, boolean systemSameEvent, JudgeVerdict verdict) {
     }
 
-    /** 그날 건수. pairCount 는 UNSURE·형식 실패를 포함한 판정 쌍 수다. */
+    /**
+     * 그날 건수. pairCount 는 UNSURE·형식 실패를 포함한 판정 쌍 수다.
+     * <p>예: 11쌍 중 맞게 묶음 6, 과병합 2, 과소병합 1, 모름 1, 형식 실패 1 → DayCounts(11, 6, 2, 1, 1, 1)
+     */
     public record DayCounts(int pairCount, int correctlyMerged, int overMerged, int missed,
                             int unsureCount, int formatFailureCount) {
     }

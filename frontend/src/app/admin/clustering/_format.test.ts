@@ -66,10 +66,10 @@ describe("일일 채점 표시 규칙", () => {
     expect(samplingNote(noRecord)).toBeNull();
   });
 
-  it("과병합이나 과소병합이 1건 이상인 날만 펼칠 수 있다", () => {
-    expect(canExpandDailyScore(scored({ overMerged: 2, missed: 0 }))).toBe(true);
-    expect(canExpandDailyScore(scored({ overMerged: 0, missed: 1 }))).toBe(true);
-    expect(canExpandDailyScore(scored({ overMerged: 0, missed: 0 }))).toBe(false);
+  it("판정한 쌍이 1개 이상인 날은 불일치가 없어도 펼칠 수 있다(모르겠음·형식 실패 건수를 봐야 한다)", () => {
+    expect(canExpandDailyScore(scored({ pairCount: 11, overMerged: 2, missed: 0 }))).toBe(true);
+    expect(canExpandDailyScore(scored({ pairCount: 11, overMerged: 0, missed: 0, unsureCount: 11 }))).toBe(true);
+    expect(canExpandDailyScore(scored({ pairCount: 0, overMerged: 0, missed: 0 }))).toBe(false);
     expect(canExpandDailyScore(noRecord)).toBe(false);
   });
 });

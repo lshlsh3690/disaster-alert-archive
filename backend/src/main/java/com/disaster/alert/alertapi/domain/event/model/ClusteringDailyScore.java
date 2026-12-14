@@ -68,7 +68,10 @@ public class ClusteringDailyScore {
     @Column(name = "scored_at", nullable = false)
     private LocalDateTime scoredAt;
 
-    /** 그날 채점 결과 한 줄을 만든다. 같은 날을 다시 채점하지 않으므로 갱신 메서드는 두지 않는다. */
+    /**
+     * 그날 채점 결과 한 줄을 만든다. 같은 날을 다시 채점하지 않으므로 갱신 메서드는 두지 않는다.
+     * <p>예: 2026-12-12, 사건 알림 8건, 후보 12,122쌍, 판정 300쌍 건수, 판사 v3 → 후보 수 12122·판정 쌍 수 300인 한 줄
+     */
     public static ClusteringDailyScore of(LocalDate scoreDate, int incidentCount, int candidatePairCount, DayCounts counts,
                                           String judgeVersion, long promptTokens, long completionTokens,
                                           LocalDateTime scoredAt) {

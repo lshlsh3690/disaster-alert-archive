@@ -57,9 +57,11 @@ public class ClusteringDailyScoreScheduler {
         }
     }
 
-    // 다음 실행이 다시 채점할 기회가 남았으면 warn, 이번이 7일 창의 마지막 기회였다면 error(그날은 다시는 채점되지 않아
-    // 사람이 봐야 한다). CLAUDE.md 의 "사람이 조치할 것만 error" 기준이다. 같은 원인으로 계속 실패하면 그날을 판정할 때마다
-    // 요금이 나가므로, warn 이 같은 날짜로 이어지면 원인을 먼저 보는 것이 좋다.
+    /**
+     * 채점 실패를 로그로 남긴다. 다음 실행이 다시 채점할 기회가 남았으면 warn, 7일 창의 마지막 기회였다면 error(그날은 다시 채점되지 않아 사람이 본다).
+     * 같은 원인으로 계속 실패하면 판정할 때마다 요금이 나가므로 warn 이 같은 날짜로 이어지면 원인을 먼저 본다.
+     * <p>예: 3일째 실패, 마지막 기회 아님 → warn "다음 실행에서 다시 시도", 7일째 → error "마지막 기회"
+     */
     private static void logFailure(LocalDate date, boolean lastChance, Exception e) {
         if (lastChance) {
             log.error("클러스터링 일일 채점 실패(마지막 기회 - 이 날은 다시 채점되지 않음): date={}", date, e);

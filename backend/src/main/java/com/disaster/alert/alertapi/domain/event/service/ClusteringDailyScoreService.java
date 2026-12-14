@@ -97,14 +97,20 @@ public class ClusteringDailyScoreService {
             ORDER BY alert_a, alert_b
             """;
 
-    /** 판정 대상 쌍 하나. 이벤트 id 는 채점 시점의 배정이며 alertA < alertB 순서를 따른다. */
+    /**
+     * 판정 대상 쌍 하나. 이벤트 id 는 채점 시점의 배정이며 alertA < alertB 순서를 따른다.
+     * <p>예: (101, 205, 이벤트 7, 이벤트 7) → 시스템이 같은 이벤트로 묶은 쌍
+     */
     private record TargetPair(long alertA, long alertB, Long eventA, Long eventB) {
         boolean systemSameEvent() {
             return eventA != null && eventA.equals(eventB);
         }
     }
 
-    /** 대상 쌍과 판사 결과(판정·토큰). */
+    /**
+     * 대상 쌍과 판사 결과(판정·토큰).
+     * <p>예: (101↔205 쌍, SAME·입력 1,500토큰) → 건수 계산과 저장에 같이 넘어간다
+     */
     private record JudgedTarget(TargetPair target, JudgeResult result) {
         JudgedPair toJudgedPair() {
             return new JudgedPair(target.alertA(), target.alertB(), target.systemSameEvent(), result.verdict());
@@ -187,8 +193,10 @@ public class ClusteringDailyScoreService {
         return wasNull ? null : value;
     }
 
-    // 쌍을 순차로 판정한다(동시 호출 이득이 작고 요금 한도 문제를 만들지 않으려는 선택).
-    // 실패하면 어느 쌍인지 남기고 예외를 올려 그날 채점을 중단한다.
+    /**
+     * 쌍을 순차로 판정한다(동시 호출 이득이 작고 요금 한도 문제를 만들지 않으려는 선택). 실패하면 어느 쌍인지 남기고 예외를 올려 그날 채점을 중단한다.
+     * <p>예: 12쌍 중 5번째에서 호출 실패 → "date=2026-12-12 쌍 101 ↔ 205 (4/12쌍 판정 뒤)" 예외, 저장 없음
+     */
     private List<JudgedTarget> judgeAll(LocalDate date, List<TargetPair> targets) {
         List<JudgedTarget> judged = new ArrayList<>();
         if (targets.isEmpty()) {
@@ -217,7 +225,10 @@ public class ClusteringDailyScoreService {
         return judged;
     }
 
-    // 쌍 한 줄. 어긋난 방향은 순수 규칙(DailyScoreCounter)이 정한다
+    /**
+     * 판정한 쌍을 저장할 한 줄로 만든다. 어긋난 방향은 순수 규칙(DailyScoreCounter)이 정한다.
+     * <p>예: 시스템 같은 이벤트 + 판사 DIFF → 과병합 쌍, 시스템 다른 이벤트 + 판사 SAME → 과소병합 쌍, 일치 → 어긋남 없음(null)
+     */
     private static ClusteringDailyScorePair toRow(LocalDate date, JudgedTarget j) {
         TargetPair p = j.target();
         return ClusteringDailyScorePair.of(date, p.alertA(), p.alertB(), j.result().verdict(), p.systemSameEvent(),

@@ -61,7 +61,10 @@ public class ClusteringDailyScorePair {
     @Column(name = "disagreement", length = 16)
     private Disagreement disagreement;
 
-    /** 판정한 쌍 한 줄을 만든다. alertA 는 작은 id 여야 한다(DB 체크 제약). */
+    /**
+     * 판정한 쌍 한 줄을 만든다. alertA 는 작은 id 여야 한다(DB 체크 제약).
+     * <p>예: (2026-12-12, 101, 205, DIFF, 시스템 같은 이벤트 …) → 과병합으로 저장, (205, 101, …) → 체크 제약 위반
+     */
     public static ClusteringDailyScorePair of(LocalDate scoreDate, long alertA, long alertB, JudgeVerdict judgeVerdict,
                                               boolean systemSameEvent, Long eventA, Long eventB,
                                               Disagreement disagreement) {

@@ -208,7 +208,7 @@ public class ClusteringJudge {
         return switch (relation) {
             case SAME -> "같은 시군구";
             case ADJACENT -> "이웃한 시군구";
-            case OTHER -> "서로 먼 시군구";
+            case OTHER -> "서로 다른 시군구 (이웃 표에 연결 없음)";
             case UNKNOWN -> "모름 (한쪽 이상의 시군구를 규칙으로 정하지 못함)";
         };
     }

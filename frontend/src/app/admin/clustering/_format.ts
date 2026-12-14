@@ -85,7 +85,10 @@ export function dailyScoreCells(day: ClusteringDailyScoreDay): string[] | null {
   return day.status === "NO_RECORD" ? null : DAILY_SCORE_COLUMNS.map((c) => c.cell(day));
 }
 
-/** 과병합이나 과소병합이 1건 이상인 날만 쌍을 펼쳐 볼 수 있다. */
+/**
+ * 판정한 쌍이 1개 이상인 날은 펼쳐 볼 수 있다. 불일치가 0건이어도 모르겠음·형식 실패 건수는 펼침 영역에만 있다.
+ * <p>예: 11쌍이 모두 모르겠음(과병합 0, 과소병합 0) → true, 기록 없는 날 → false
+ */
 export function canExpandDailyScore(day: ClusteringDailyScoreDay): boolean {
-  return (day.overMerged ?? 0) + (day.missed ?? 0) > 0;
+  return day.status === "SCORED" && (day.pairCount ?? 0) > 0;
 }
