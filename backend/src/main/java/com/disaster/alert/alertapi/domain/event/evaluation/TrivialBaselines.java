@@ -16,7 +16,7 @@ public final class TrivialBaselines {
         int same = counts.sameEventPairs();
         int different = counts.differentEventPairs();
         // 2) 같은 사건은 전부 맞게 묶고 다른 사건은 전부 과병합한다. 실제 틀린 쌍 표는 만들지 않는다.
-        return new PairCountResult(same, 0, different, 0, counts.excludedUnsure(), counts.excludedUnassigned(),
+        return new PairCountResult(same, 0, different, 0, same, different, counts.excludedUnsure(), counts.excludedUnassigned(),
                 same == 0 ? OptionalDouble.empty() : OptionalDouble.of(0),
                 same + different == 0 ? OptionalDouble.empty() : OptionalDouble.of(different * 100.0 / (same + different)),
                 List.of());
@@ -27,7 +27,7 @@ public final class TrivialBaselines {
         // 1) 같은 사건은 전부 과소병합하고 다른 사건은 전부 맞게 나눈다. 제외 건수는 출처와 같게 둔다.
         int same = counts.sameEventPairs();
         int different = counts.differentEventPairs();
-        return new PairCountResult(0, same, 0, different, counts.excludedUnsure(), counts.excludedUnassigned(),
+        return new PairCountResult(0, same, 0, different, same, different, counts.excludedUnsure(), counts.excludedUnassigned(),
                 same == 0 ? OptionalDouble.empty() : OptionalDouble.of(100), OptionalDouble.empty(), List.of());
     }
 }

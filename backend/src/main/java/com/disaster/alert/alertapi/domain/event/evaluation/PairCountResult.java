@@ -6,8 +6,12 @@ import java.util.OptionalDouble;
 /**
  * PairCounter 가 세어 낸 결과. ReportFormatter 가 이 값을 읽어 리포트를 만든다.
  * 비율은 퍼센트 값(0~100)이고, 분모가 0 이면 empty 다.
+ *
+ * <p>sameEventPairs 는 같은 사건 쌍 수(맞게 묶음 + 과소병합), differentEventPairs 는 다른 사건 쌍 수(과병합 + 맞게 나눔)로,
+ * 빠짐없이 묶은 비율·따로 둔 비율의 분모다. 만드는 쪽이 위 합으로 넣는다.
  */
 public record PairCountResult(int correctlyMerged, int missed, int overMerged, int correctlySeparated,
+                              int sameEventPairs, int differentEventPairs,
                               int excludedUnsure, int excludedUnassigned,
                               OptionalDouble underMergeRate, OptionalDouble overMergeRate,
                               List<WrongPair> wrongPairs) {
@@ -32,11 +36,6 @@ public record PairCountResult(int correctlyMerged, int missed, int overMerged, i
         return OptionalDouble.of((correctlyMerged * 100.0 / same + correctlySeparated * 100.0 / different) / 2);
     }
 
-    /** 섞지 않은 비율의 분모 = 다른 사건 쌍 수(과병합 + 맞게 나눔). */
-    public int differentEventPairs() {
-        return overMerged + correctlySeparated;
-    }
-
     /**
      * 맞게 묶은 비율(%) = 묶은 쌍 중 맞게 묶은 비율 = 맞게 묶음 ÷ (맞게 묶음 + 과병합). 과병합율의 반대편 수치다.
      * 묶은 쌍이 하나도 없으면 비율을 정할 수 없어 empty 다(0% 로 쓰면 "전부 틀림" 으로 읽힌다).
@@ -56,11 +55,6 @@ public record PairCountResult(int correctlyMerged, int missed, int overMerged, i
     /** 맞게 묶은 비율의 분모 = 시스템이 묶은 쌍 수(맞게 묶음 + 과병합). 리포트가 분자/분모를 그대로 보일 때 쓴다. */
     public int mergedPairs() {
         return correctlyMerged + overMerged;
-    }
-
-    /** 빠짐없이 묶은 비율의 분모 = 같은 사건 쌍 수(맞게 묶음 + 과소병합). */
-    public int sameEventPairs() {
-        return correctlyMerged + missed;
     }
 
     // 분모 0 은 empty: 비율을 0 이나 100 으로 지어내지 않는다

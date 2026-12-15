@@ -15,7 +15,7 @@ class TrivialBaselinesTest {
     @Test
     void 전부_묶음과_전부_나눔의_균형_정확도는_모두_50퍼센트다() {
         // Given: 같은 사건 20쌍·다른 사건 10쌍이고, 모르겠음 7·미배정 3은 비교 집합에 넣지 않는다.
-        PairCountResult counts = new PairCountResult(16, 4, 1, 9, 7, 3,
+        PairCountResult counts = new PairCountResult(16, 4, 1, 9, 20, 10, 7, 3,
                 OptionalDouble.empty(), OptionalDouble.empty(), List.of());
 
         // When: 시스템을 잰 것과 같은 쌍 집합으로 두 가지 무판단 기준선을 만든다.

@@ -62,7 +62,7 @@ public final class PairCounter {
                 separated++;
             }
         }
-        return new PairCountResult(correct, missed, over, separated, unsure, unassigned,
+        return new PairCountResult(correct, missed, over, separated, correct + missed, over + separated, unsure, unassigned,
                 rate(missed, correct + missed), rate(over, correct + over), wrong);
     }
 
