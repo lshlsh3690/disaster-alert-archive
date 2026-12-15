@@ -90,6 +90,10 @@ public class AlertKindClassifier {
      * classpath 의 시스템 프롬프트와 few-shot 예시를 읽어 모델에 보낼 메시지 목록을 만든다.
      * <p>예: shots.json 의 예시 1건 → UserMessage("[유형:화재] 금일 09:07경 …"), AssistantMessage("INCIDENT") 두 개
      */
+    // 입력 데이터 -> 출력
+    // system-prompt.txt (분류 규칙 글) -> SystemMessage 1개로 변환 -> 목록 맨 앞
+    // shots.json 예시 1건 {"type":"화재","message":"금일 09:07경 …","answer":"INCIDENT"} -> UserMessage("[유형:화재] 금일 09:07경 …") + AssistantMessage("INCIDENT") -> 목록에 이어 붙음
+    // 출력: 바뀌지 않는 메시지 목록 [System, User, Assistant, User, Assistant, …]
     private List<Message> loadBasePrompt() throws Exception {
         List<Message> messages = new ArrayList<>();
         try (InputStream in = new ClassPathResource("alert-kind/system-prompt.txt").getInputStream()) {

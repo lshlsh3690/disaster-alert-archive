@@ -168,6 +168,9 @@ public class ClusteringDailyScoreService {
                 counts.formatFailureCount());
     }
 
+    // 그날 사건 알림과 앞선 168시간 안의 사건 알림으로 판사에게 물을 후보 쌍을 DB에서 찾아 돌려주는 함수
+    // 입력 데이터 -> 출력 데이터: 2026-12-12 00:00 ~ 2026-12-13 00:00 -> [(알림 101, 알림 205, 이벤트 7, 이벤트 7), (알림 102, 알림 310, 이벤트 8, 이벤트 9), …]
+    // 부가 데이터 변화: 없음 (읽기만 함, 시스템이 같은 이벤트에 넣은 쌍과 같은 유형·같거나 인접한 시군구의 다른 이벤트 쌍만 담김)
     private List<TargetPair> findTargetPairs(LocalDateTime from, LocalDateTime to) {
         // y 의 하한은 그날 시작 - 168시간: 그날 첫 알림의 168시간 전까지 볼 수 있게 한다
         return jdbcTemplate.query(PAIRS_SQL, (rs, i) -> new TargetPair(rs.getLong("alert_a"), rs.getLong("alert_b"),

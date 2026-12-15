@@ -75,6 +75,8 @@ public class DisasterAlertService {
     @PersistenceContext
     private EntityManager entityManager;
 
+    // 입력: 공공 API 응답 JSON 문자열 ({"header":{"resultCode":"00"},"body":[{"SN":101,"MSG_CN":"[경주시] 호우주의보 발효","RCPTN_RGN_NM":"경상북도 경주시"}]})
+    // 출력: 새로 저장된 재난문자 id 목록 (예: [501], 이미 저장됐거나 오류·빈 응답이면 [])
     // 새로 저장된 재난문자가 있을 때만(#result가 비어있지 않을 때만) /stats 캐시 전체 무효화.
     // 1분 스케줄러가 매번 돌아도 신규 alert가 없으면(대부분의 사이클) 캐시를 건드리지 않는다.
     @Transactional
@@ -94,7 +96,6 @@ public class DisasterAlertService {
                 return List.of();
             }
 
-            // 지역 이름을 정리하여 공백 제거 및 "전체" 제거
             dtos.forEach(dto -> dto.setRegion(cleanRegionString(dto.getRegion())));
 
             List<Long> incomingSnList = dtos.stream()
@@ -159,6 +160,9 @@ public class DisasterAlertService {
                 SenderLabel.extract(alert.getMessage())
                         .map(agencies::get)
                         // 해석 트랜잭션은 이미 끝나 Agency 가 분리 상태다 — id 만으로 이 영속성 컨텍스트의 참조를 만들어 FK 에 쓴다
+                        // getReference: id 만으로 참조(프록시)를 만든다.
+                        // 이유: 기관은 끝난 다른 트랜잭션의 분리 상태 객체라 그대로 연결하지 않고 이 컨텍스트의 참조로 바꿔 쓰며,
+                        // find 와 달리 SELECT 를 보내지 않아 기관 수만큼 조회가 늘지 않는다
                         .map(agency -> entityManager.getReference(Agency.class, agency.getId()))
                         .ifPresent(alert::assignAgency);
             }
@@ -405,6 +409,7 @@ public class DisasterAlertService {
         return updatedAlerts.size();
     }
 
+    // 입력: 쉼표로 이어진 지역 문자열 ("경기도 수원시 전체, 서울특별시") -> 출력: 앞뒤 공백과 끝의 "전체"를 뺀 문자열 ("경기도 수원시,서울특별시")
     private String cleanRegionString(String region) {
         return Arrays.stream(region.split(","))
                 .map(String::trim)

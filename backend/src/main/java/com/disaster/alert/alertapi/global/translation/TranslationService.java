@@ -194,14 +194,14 @@ public class TranslationService {
      */
     private void coalesceTranslate(Long alertId, SupportedLanguage language) throws Exception {
         DisasterAlertTranslationId key = new DisasterAlertTranslationId(alertId, language.getDbCode());
-        AtomicBoolean executed = new AtomicBoolean(false);
+        AtomicBoolean executed = new AtomicBoolean(false);                                               // 내가 직접 번역했는지 (메트릭용)
         try {
-            coalescer.coalesce(key, () -> {
-                executed.set(true);
-                return translateAndSaveInternal(alertId, language);
+            coalescer.coalesce(key, () -> {                                                                        // 같은 키의 동시 요청은 번역을 한 번만 한다
+                executed.set(true);                                                                                // 실행자만 이 람다를 탄다
+                return translateAndSaveInternal(alertId, language);                                                // 번역 후 저장
             });
-        } finally {
-            meterRegistry.counter(executed.get() ? METRIC_COALESCE_EXECUTED : METRIC_COALESCE_JOINED).increment();
+        } finally {                                                                                                // 실패해도 집계한다
+            meterRegistry.counter(executed.get() ? METRIC_COALESCE_EXECUTED : METRIC_COALESCE_JOINED).increment(); // 직접 실행 / 합류 건수
         }
     }
 
