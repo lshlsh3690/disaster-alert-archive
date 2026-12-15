@@ -54,138 +54,89 @@ import java.util.stream.Collectors;
 @Slf4j
 public class EventClusteringService {
 
-    /**
-     * 전국 예정 행사 이벤트에 이어 붙이는 시간 한도 — 마지막 알림 후 72시간. 예고(1~2일 전)부터 당일 문자까지
-     * 한 행사로 이어지되, 제목이 같아도 한참 뒤 문자는 새 이벤트가 되게 끊는다.
-     */
-    private static final int NATIONAL_EVENT_WINDOW_HOURS = 72;
+    private static final int NATIONAL_EVENT_WINDOW_HOURS = 72;                       // 전국 예정 행사 이벤트에 이어 붙이는 시간 한도 (예: 72 -> 마지막 알림 후 72시간 안이면 같은 행사)
 
-    /**
-     * 알림 본문 앞에 붙이는 임베딩 지시문(파일 바이트를 다듬지 않고 UTF-8 로 읽은 것).
-     * <p>예: 파일 "Instruct: …incident\nQuery: " + 본문 "산불 발생" → 서버 입력 "Instruct: …incident\nQuery: 산불 발생"
-     * <p>과거 알림의 벡터도 같은 파일 + 본문으로 만들었으므로, 한 글자라도 다르면 저장된 벡터와 거리가 어긋난다.
-     */
-    private static final String EMBEDDING_INSTRUCTION = readEmbeddingInstruction();
+    private static final String EMBEDDING_INSTRUCTION = readEmbeddingInstruction();  // 임베딩 지시문 파일(UTF-8 그대로), 본문 앞에 붙임 (예: "Instruct: …Query: " + "산불 발생")
 
-    /** 알림 본문 → 벡터(1024차원) 변환(llama.cpp). 저장된 임베딩이 없을 때만 부른다. */
-    private final EmbeddingModel embeddingModel;
-    /** 클러스터링할 알림(유형·본문·지역·분류) 조회. */
-    private final DisasterAlertRepository disasterAlertRepository;
-    /** 이벤트 저장·병합 갱신과 후보 이벤트 검색(임베딩 거리·유형+시군구·광역 키). */
-    private final DisasterEventRepository disasterEventRepository;
-    /** disaster_alert.embedding_qwen3 컬럼 읽기·쓰기(JPA 엔티티에 매핑하지 않은 pgvector 컬럼). */
-    private final AlertEmbeddingRepository alertEmbeddingRepository;
-    /** 사고성 borderline 후보를 LLM 에 "같은 사건인가" 묻는 폴백 판정. */
-    private final EventLLMDecisionService llmDecisionService;
+    private final EmbeddingModel embeddingModel;                      // 본문 -> 벡터 변환기 (예: llama.cpp 1024차원)
+    private final DisasterAlertRepository disasterAlertRepository;    // 클러스터링할 알림 조회 (예: id 501 -> 유형·본문·지역)
+    private final DisasterEventRepository disasterEventRepository;    // 이벤트 저장·병합 갱신, 후보 이벤트 검색
+    private final AlertEmbeddingRepository alertEmbeddingRepository;  // 임베딩 컬럼 읽기·쓰기 (예: embedding_qwen3)
+    private final EventLLMDecisionService llmDecisionService;         // borderline 후보를 LLM 에 "같은 사건인가" 묻는 폴백
 
-    /** 후보 이벤트 검색 윈도우(시간) — 이벤트의 마지막 알림이 이 시간 이내여야 후보. 광역 키 조회에도 쓴다. */
     @Value("${clustering.candidate-time-window-hours:168}")
-    private int candidateWindowHours;
+    private int candidateWindowHours;                   // 후보 이벤트 검색 윈도우, 시간 (예: 168 -> 마지막 알림이 7일 이내인 이벤트만 후보)
 
-    /** 한 알림이 이 수를 초과하는 시군구에 발송되면 광역 브로드캐스트로 보고 단독 이벤트 처리. */
     @Value("${clustering.max-region-span:10}")
-    private int maxRegionSpan;
+    private int maxRegionSpan;                          // 이 수 초과 시군구에 발송되면 광역 브로드캐스트로 보고 단독 처리 (예: 10)
 
-    /** 광역 알림이 이 수 이상 시도에 걸치면 '전국' 이벤트로 분류 (유형만 키). 미만이면 시도 광역. */
     @Value("${clustering.nationwide-sido-span:8}")
-    private int nationwideSidoSpan;
+    private int nationwideSidoSpan;                     // 이 수 이상 시도에 걸치면 "전국" 이벤트, 미만이면 시도 광역 (예: 8)
 
-    /** 실종 인물 신원 클러스터링 윈도우(시간). 같은 사람 재신고를 한 이벤트로 보는 간격. 기본 14일. */
     @Value("${clustering.person-window-hours:336}")
-    private int personWindowHours;
+    private int personWindowHours;                      // 실종 인물 같은 사람 재신고를 한 이벤트로 보는 간격, 시간 (예: 336 -> 14일)
 
-    /**
-     * 바로 병합하는 코사인 거리 상한. 임베딩 모델과 함께 바꾼다(application.yml 주석).
-     * <p>예: 0.191 → 후보와의 거리가 0.191 이하면 LLM 없이 병합
-     */
     @Value("${clustering.merge-max-distance:0.191}")
-    private double configuredMergeMaxDistance = 0.191;
+    private double configuredMergeMaxDistance = 0.191;  // 바로 병합하는 코사인 거리 상한 (예: 0.191 -> 이하면 LLM 없이 병합)
 
-    /** LLM에게 다시 묻는 최대 거리(코사인). (mergeMaxDistance, ceil] 구간 후보만 LLM 에 묻는다. */
     @Value("${clustering.llm-fallback.distance-ceil:0.361}")
-    private double llmFallbackDistanceCeil;
+    private double llmFallbackDistanceCeil;             // LLM 에 다시 묻는 최대 거리 (예: 0.361 -> 0.191 초과 0.361 이하 후보만 질문)
 
-    /** LLM 폴백 적용 유형(쉼표 구분) — 특정 장소·시설의 일회성 사고만. 폭염·호우 등 기상특보 제외(과병합 방지). */
     @Value("${clustering.llm-fallback.accident-types:기타,화재,산불,붕괴,교통사고,교통통제,교통,환경오염사고,정전,통신,테러,지진,지진해일,수도}")
-    private String accidentTypesCsv;
+    private String accidentTypesCsv;                    // LLM 폴백 적용 유형, 쉼표 구분 (예: "화재,산불,붕괴", 기상특보는 제외)
 
-    /** 동물·비정형 키워드 — LLM 폴백에서 제외(cross-region 단계가 담당). cross-region 설정과 공유. */
     @Value("${clustering.cross-region.animal-keywords:탈출|출몰|멧돼지|들개|늑대}")
-    private String animalKeywords;
+    private String animalKeywords;                      // 동물·비정형 키워드, LLM 폴백 제외 (예: "탈출|출몰|멧돼지")
 
     // 동물 경로(clusterAnimal) 설정 — 옛 별도 cross-region 패스의 설정 키·기본값을 그대로 쓴다.
-    /** 동물 경로 후보 이벤트 윈도우(시간) — 알림 시각 기준 직전 이 시간 안에 시작·갱신된 이벤트만 후보. */
     @Value("${clustering.cross-region.candidate-window-hours:336}")
-    private int crossRegionWindowHours;
+    private int crossRegionWindowHours;                 // 동물 경로 후보 이벤트 윈도우, 시간 (예: 336 -> 직전 14일)
 
-    /** 동물 경로 후보 상한(LLM 에 보여 줄 후보 수). */
     @Value("${clustering.cross-region.top-k:5}")
-    private int crossRegionTopK;
+    private int crossRegionTopK;                        // 동물 경로에서 LLM 에 보여 줄 후보 수 상한 (예: 5)
 
-    /** 동물 경로 후보 유사도 하한 — 후보 거리 상한은 1 - 이 값. */
     @Value("${clustering.cross-region.similarity-floor:0.801}")
-    private double crossRegionSimilarityFloor;
+    private double crossRegionSimilarityFloor;          // 동물 경로 후보 유사도 하한, 거리 상한은 1 - 이 값 (예: 0.801)
 
-    /** 동물 이벤트 알림 수 상한 — 병합 후 이 수를 넘으면 붙이지 않는다(blob 방지). */
     @Value("${clustering.cross-region.span-cap-alerts:30}")
-    private int crossRegionSpanCapAlerts;
+    private int crossRegionSpanCapAlerts;               // 동물 이벤트 알림 수 상한, 넘으면 안 붙임 (예: 30)
 
-    /** 동물 이벤트 시도 수 상한 — 이미 이 수 이상 시도에 걸친 이벤트에는 붙이지 않는다. */
     @Value("${clustering.cross-region.span-cap-sido:10}")
-    private int crossRegionSpanCapSido;
+    private int crossRegionSpanCapSido;                 // 동물 이벤트 시도 수 상한, 이 수 이상 걸치면 안 붙임 (예: 10)
 
-    /** 전국 통합 유형(쉼표 구분) — 지역 무관 단일 사건. 태풍처럼 시군구 단위로 쪼개져도 하나로 묶는다. */
     @Value("${clustering.global-types:태풍}")
-    private String globalTypesCsv;
+    private String globalTypesCsv;                      // 전국 통합 유형, 쉼표 구분 (예: "태풍" -> 시군구로 쪼개져도 한 사건)
 
-    /** 전국 통합 유형의 머지 윈도우(시간). 같은 윈도우 안의 같은 유형이면 한 사건. 기본 7일(168h). */
     @Value("${clustering.global-window-hours:168}")
-    private int globalWindowHours;
+    private int globalWindowHours;                      // 전국 통합 유형의 머지 윈도우, 시간 (예: 168 -> 7일)
 
-    /**
-     * 지역 한정 유형(유형:윈도우시간 CSV) — 산불·산사태·홍수·호우처럼 유형+시군구가 곧 사건인 재난.
-     * 태풍(global-types, 전국)과 달리 시군구 스코프. 윈도우는 유형별로 지정한다 — 산불·산사태·홍수 7일(168h)
-     * (산불은 14일(336h)에서 줄임), 호우 72h(2026-11-11 추가, 근거는 application.yml 주석). 호우특보는 비사건으로
-     * 앞단에서 빠지므로 매일 발령 체인이 생기지 않는다. 폭염·한파 등 계절 연속형은 넣지 말 것(sustained-types 담당).
-     */
     @Value("${clustering.regional-types:산불:168,산사태:168,홍수:168,호우:72}")
-    private String regionalTypesCsv;
+    private String regionalTypesCsv;                    // 지역 한정 유형:윈도우시간, 유형+시군구가 곧 사건 (예: "산불:168,호우:72")
 
-    /** 같은 시군구에 이벤트가 없을 때 인접 시군구 이벤트에 병합을 허용하는 지역 한정 유형(쉼표 구분). 현재 산불. */
     @Value("${clustering.regional-adjacent-types:산불}")
-    private String regionalAdjacentTypesCsv;
+    private String regionalAdjacentTypesCsv;            // 같은 시군구에 이벤트가 없을 때 인접 시군구 병합을 허용하는 유형 (예: "산불")
 
-    /** 지역 한정 유형의 인접 시군구 병합 윈도우(시간) — 인접 이벤트의 마지막 알림이 이 시간 이내여야 병합. */
     @Value("${clustering.regional-adjacent-window-hours:24}")
-    private int regionalAdjacentWindowHours;
+    private int regionalAdjacentWindowHours;            // 지역 한정 유형의 인접 시군구 병합 윈도우, 시간 (예: 24)
 
-    /** 지속형 유형(쉼표 구분) — "유형 + 시군구" 단위 하나의 이벤트로 이어 가는 유형. */
     @Value("${clustering.sustained-types:폭염,한파,대설,강풍,가축질병}")
-    private String sustainedTypesCsv;
+    private String sustainedTypesCsv;                   // 지속형 유형, 유형+시군구 하나의 이벤트로 이어 감 (예: "폭염,한파,대설")
 
-    /** 지속형 유형의 끊김 기준(시간) — 같은 유형+시군구의 마지막 알림 이후 이 시간이 지나면 새 이벤트. */
     @Value("${clustering.sustained-window-hours:168}")
-    private int sustainedWindowHours;
+    private int sustainedWindowHours;                   // 지속형 유형의 끊김 기준, 시간 (예: 168 -> 마지막 알림 후 7일 지나면 새 이벤트)
 
-    /** 사고성 유형의 인접 시군구 후보 조회 윈도우(시간) — 같은 시군구 윈도우보다 짧게. */
     @Value("${clustering.adjacent-window-hours:48}")
-    private int adjacentWindowHours;
+    private int adjacentWindowHours;                    // 사고성 유형의 인접 시군구 후보 조회 윈도우, 시간 (예: 48)
 
-    /** 인접 시군구 병합 허용 이벤트 나이 상한(시간) — 후보 이벤트 첫 알림부터 새 알림까지. 인접 경로 전용. */
     @Value("${clustering.adjacent-max-event-age-hours:72}")
-    private int adjacentMaxEventAgeHours;
+    private int adjacentMaxEventAgeHours;               // 인접 시군구 병합 허용 이벤트 나이 상한, 시간 (예: 72)
 
     // 아래는 위 CSV·정규식 설정을 처음 쓸 때 한 번 파싱해 두는 캐시다(null 이면 아직 파싱 전).
-    /** accidentTypesCsv 파싱 결과 — 사고성 유형 집합. */
-    private Set<String> accidentTypes;
-    /** animalKeywords 컴파일 결과 — 동물·비정형 알림 판별 정규식. */
-    private Pattern animalPattern;
-    /** globalTypesCsv 파싱 결과 — 전국 통합 유형 집합. */
-    private Set<String> globalTypes;
-    /** regionalTypesCsv 파싱 결과 — 지역 한정 유형 → 머지 윈도우(시간). */
-    private Map<String, Integer> regionalTypeWindows;
-    /** sustainedTypesCsv 파싱 결과 — 지속형 유형 집합. */
-    private Set<String> sustainedTypes;
+    private Set<String> accidentTypes;                 // accidentTypesCsv 파싱 결과, 사고성 유형 집합 (null 이면 파싱 전)
+    private Pattern animalPattern;                     // animalKeywords 컴파일 결과, 동물 알림 판별 정규식
+    private Set<String> globalTypes;                   // globalTypesCsv 파싱 결과, 전국 통합 유형 집합
+    private Map<String, Integer> regionalTypeWindows;  // regionalTypesCsv 파싱 결과, 유형 -> 머지 윈도우 (예: 산불 -> 168)
+    private Set<String> sustainedTypes;                // sustainedTypesCsv 파싱 결과, 지속형 유형 집합
 
     /**
      * 신규 알림에 대해 임베딩 생성 + 클러스터링 수행.
@@ -1199,15 +1150,16 @@ public class EventClusteringService {
         return sigungu.size();
     }
 
+    // 알림에 연결된 지역들에서 법정동 코드만 뽑아 배열로 돌려주는 함수 (코드가 null·공백이면 빼고, 지역이 없으면 빈 배열)
+    // 입력 데이터 -> 출력 데이터: 알림 501 (지역 2건: 4113510100 성남시 분당구, 4113510200) -> ["4113510100", "4113510200"]
+    // 부가 데이터 변화: 없음 (읽기만 하고 알림·지역·DB 값은 바꾸지 않음)
     private String[] extractRegionCodes(DisasterAlert alert) {
         List<DisasterAlertRegion> regions = alert.getDisasterAlertRegions();
-        if (regions == null || regions.isEmpty()) return new String[0];
-        List<String> codes = new ArrayList<>();
-        for (DisasterAlertRegion r : regions) {
-            String code = r.getId().getDistrictCode();
-            if (code != null && !code.isBlank()) codes.add(code);
-        }
-        return codes.toArray(new String[0]);
+        if (regions == null) return new String[0];            // 지역 목록 자체가 없으면 빈 배열
+        return regions.stream()
+                .map(region -> region.getId().getDistrictCode())  // 지역마다 법정동 코드를 꺼낸다
+                .filter(code -> code != null && !code.isBlank())   // null·공백 코드는 뺀다
+                .toArray(String[]::new);                                 // String 배열로 모은다 (지역이 0건이면 빈 배열)
     }
 
     private String extractFirstRegionName(DisasterAlert alert) {

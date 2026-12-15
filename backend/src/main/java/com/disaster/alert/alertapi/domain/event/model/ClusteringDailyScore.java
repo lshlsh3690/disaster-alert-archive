@@ -28,45 +28,43 @@ public class ClusteringDailyScore {
 
     @Id
     @Column(name = "score_date")
-    private LocalDate scoreDate;
+    private LocalDate scoreDate;         // 채점한 날짜, 키 (예: 2026-12-12)
 
     @Column(name = "incident_count", nullable = false)
-    private int incidentCount;
+    private int incidentCount;           // 그 날짜 사건(INCIDENT) 알림 수 (예: 8)
 
-    /** 판정한 쌍 수(UNSURE·형식 실패 포함) */
     @Column(name = "pair_count", nullable = false)
-    private int pairCount;
+    private int pairCount;               // 판사가 판정한 쌍 수, UNSURE·형식 실패 포함 (예: 300)
 
-    /** 표본으로 줄이기 전의 판정 대상 쌍 수. 상한 이하인 날은 pairCount 와 같고, 이 컬럼 전의 옛 행은 null */
     @Column(name = "candidate_pair_count")
-    private Integer candidatePairCount;
+    private Integer candidatePairCount;  // 표본으로 줄이기 전의 판정 대상 쌍 수, 상한 이하인 날은 pairCount 와 같고 옛 행은 null (예: 12122)
 
     @Column(name = "correctly_merged", nullable = false)
-    private int correctlyMerged;
+    private int correctlyMerged;         // 시스템도 묶고 판사도 같은 사건으로 본 쌍 수 (예: 210)
 
     @Column(name = "over_merged", nullable = false)
-    private int overMerged;
+    private int overMerged;              // 시스템은 묶었는데 판사는 다른 사건으로 본 쌍 수, 과병합 (예: 5)
 
     @Column(name = "missed", nullable = false)
-    private int missed;
+    private int missed;                  // 시스템은 나눴는데 판사는 같은 사건으로 본 쌍 수, 과소병합 (예: 12)
 
     @Column(name = "unsure_count", nullable = false)
-    private int unsureCount;
+    private int unsureCount;             // 판사가 판단 불가로 답한 쌍 수 (예: 3)
 
     @Column(name = "format_failure_count", nullable = false)
-    private int formatFailureCount;
+    private int formatFailureCount;      // 판사 응답 형식이 깨져 읽지 못한 쌍 수 (예: 0)
 
     @Column(name = "judge_version", nullable = false, length = 16)
-    private String judgeVersion;
+    private String judgeVersion;         // 그날 판정한 판사 버전 (예: "v3")
 
     @Column(name = "prompt_tokens", nullable = false)
-    private long promptTokens;
+    private long promptTokens;           // 판사 호출에 쓴 입력 토큰 합 (예: 152000)
 
     @Column(name = "completion_tokens", nullable = false)
-    private long completionTokens;
+    private long completionTokens;       // 판사 호출에서 나온 출력 토큰 합 (예: 1800)
 
     @Column(name = "scored_at", nullable = false)
-    private LocalDateTime scoredAt;
+    private LocalDateTime scoredAt;      // 채점한 시각 (예: 2026-12-13 01:00:40)
 
     /**
      * 그날 채점 결과 한 줄을 만든다. 같은 날을 다시 채점하지 않으므로 갱신 메서드는 두지 않는다.

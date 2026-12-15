@@ -19,13 +19,13 @@ public class Agency {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private Long id;
+    private Long id;                  // 기관 번호, 자동 증가 (예: 1)
 
     @Column(name = "name", nullable = false, length = 100)
-    private String name;
+    private String name;              // 기관 이름, 처음 본 표기 그대로, 유일하지 않음 (예: "경주시")
 
     @Column(name = "created_at", nullable = false)
-    private LocalDateTime createdAt;
+    private LocalDateTime createdAt;  // 처음 등록된 시각 (예: 2026-12-15 10:30:00)
 
     private Agency(String name) {
         this.name = name;

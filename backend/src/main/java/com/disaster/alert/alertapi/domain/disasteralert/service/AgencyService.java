@@ -38,9 +38,11 @@ public class AgencyService {
      * 표기가 없는(또는 컬럼 길이를 넘는) 본문은 결과에 항목이 없다 — 호출한 쪽이 그 알림의 기관을 null 로 둔다.
      * 호출한 트랜잭션에 합류하므로, 저장된 기관·표기는 그 트랜잭션이 커밋될 때 함께 확정된다.
      */
+    // 입력: 재난문자 본문 목록 (["호우주의보 발효 [경주시]", "[세종시청] 오늘 …"]) -> 출력: 발신 기관 표기별 기관 Map ({"경주시": 기관, "세종시청": 기관}, 표기 없는 본문은 항목 없음)
     @Transactional
     public Map<String, Agency> resolveByMessages(Collection<String> messages) {
         // 1) 표기만 중복 없이 모은다 — 같은 표기가 여러 본문에 나와도 기관은 하나여야 한다
+        // 데이터 변화: 본문 3건 (["호우주의보 [경주시]", "[세종시청] 오늘 …", "[경주시] 폭염"]) -> 표기 2개 ({"경주시", "세종시청"})
         Set<String> labels = collectLabels(messages);
         Map<String, Agency> resolved = new HashMap<>();
         if (labels.isEmpty()) {
@@ -48,11 +50,13 @@ public class AgencyService {
         }
 
         // 2) 이미 등록된 표기는 한 번의 조회로 기존 기관에 연결한다(표기마다 조회하면 배치 크기만큼 쿼리가 나간다)
+        // 데이터 변화: 표기 2개 ({"경주시", "세종시청"}) -> 등록된 것만 기관에 연결 ({"경주시": 기존 기관})
         for (AgencyAlias alias : agencyAliasRepository.findAllById(labels)) {
             resolved.put(alias.getLabel(), alias.getAgency());
         }
 
         // 3) 남은 표기는 처음 보는 것 — 표기 그대로를 이름으로 기관을 만들고 표기를 연결한다(정규화는 나중 일)
+        // 데이터 변화: 남은 표기 "세종시청" -> agency·agency_alias 새 행 2개 저장 -> ({"경주시": 기존 기관, "세종시청": 새 기관})
         for (String label : labels) {
             if (!resolved.containsKey(label)) {
                 Agency created = agencyRepository.save(Agency.named(label));
@@ -63,6 +67,8 @@ public class AgencyService {
         return resolved;
     }
 
+    // 입력: 재난문자 본문 목록 (["호우주의보 [경주시]", "[세종시청] 오늘 …", "[경주시] 폭염"]) ->
+    // 출력: 중복 없는 발신 기관 표기 Set ({"경주시", "세종시청"}, 표기가 없거나 100자를 넘으면 제외)
     private Set<String> collectLabels(Collection<String> messages) {
         Set<String> labels = new LinkedHashSet<>();
         for (String message : messages) {

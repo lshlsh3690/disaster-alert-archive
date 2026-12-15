@@ -26,7 +26,6 @@ import java.util.Map;
 @Slf4j
 @Component
 public class OpenAiTranslationClient {
-
     /**
      * 번역만 {@code gpt-4o} 를 쓴다(임베딩·LLM 판정은 계속 {@code gpt-4o-mini}).
      *
@@ -58,48 +57,17 @@ public class OpenAiTranslationClient {
      * 염치 → {@code 廉置}, 염성 → {@code 廉城}). 지명을 모델에 맡기는 구조 자체가 한계다.
      */
     private static final String MODEL = "gpt-4o";
+    private static final double TEMPERATURE = 0.0;                    // 결정적 출력을 요청하는 온도 (재현성 보장은 아님)
+    private static final int MAX_LENGTH_RATIO = 6;                    // 원문 길이의 이 배수를 넘으면 설명 혼입으로 보고 버림
+    private static final int MIN_LENGTH_ALLOWANCE = 60;               // 이 길이까지는 길이 가드를 적용하지 않음
 
-    /**
-     * 번역은 창작이 아니므로 모델에 결정성을 요청한다.
-     *
-     * <p>다만 이것이 출력 재현성을 <b>보장하지는 않는다</b> — {@code temperature 0} 에서도 같은
-     * 원문이 다른 번역을 낼 수 있다. 같은 원문에 같은 번역이 보이는 것은 결과를 DB
-     * ({@code disaster_alert_translation} 등)에 캐시해 같은 키를 다시 호출하지 않기 때문이다.
-     */
-    private static final double TEMPERATURE = 0.0;
-
-    /**
-     * 번역문이 원문 길이의 이 배수를 넘으면 모델이 설명·주석을 덧붙인 것으로 보고 버린다.
-     * 재난문자는 안전 정보라, 원문에 없는 내용이 섞이는 것이 번역 실패보다 위험하다.
-     *
-     * <p>배수를 넉넉히(6배) 잡은 이유는 {@link #isSuspiciouslyLong} 주석 참고 — 정상 팽창을 잘못
-     * 걸러내면 그 언어 사용자에게만 조용히 원문이 노출된다. 설명이 덧붙은 응답은 보통 10배
-     * 이상이라 6배로도 걸러진다.
-     *
-     * <p>VI 제거(2026-08-11) 로 남은 언어 중 팽창하는 것은 EN(실측 2.5배)뿐이라 6배는 지금
-     * 여유가 크다. 그래도 값을 그대로 두는 쪽을 택했다 — 가드를 좁혀서 얻는 것(설명 혼입 탐지)
-     * 보다 잘못 좁혔을 때 잃는 것(정상 번역 폐기 → 조용한 원문 노출)이 크기 때문이다.
-     */
-    private static final int MAX_LENGTH_RATIO = 6;
-
-    /**
-     * 길이 가드의 하한. "호우" 같은 짧은 재난 유형은 배수만 적용하면 정상 번역
-     * ("Heavy rain")도 걸리므로, 이 길이까지는 무조건 허용한다.
-     */
-    private static final int MIN_LENGTH_ALLOWANCE = 60;
-
-    /**
-     * {@link SupportedLanguage} 와 반드시 같은 집합을 유지해야 한다. enum 에만 언어를 추가하면
-     * {@link #translate} 가 런타임에 {@link IllegalArgumentException} 을 던진다(이원화 상태는
-     * spec 005 의 미해결 항목으로 기록돼 있다).
-     */
-    private static final Map<String, String> LANGUAGE_NAMES = Map.of(
+    private static final Map<String, String> LANGUAGE_NAMES = Map.of( // 언어 코드 → 프롬프트용 언어 이름 (SupportedLanguage와 같은 집합)
             "EN", "영어",
             "JA", "일본어",
             "ZH", "중국어 간체"
     );
 
-    private final ChatClient chatClient;
+    private final ChatClient chatClient;                              // OpenAI 호출 클라이언트
 
     public OpenAiTranslationClient(ChatClient.Builder chatClientBuilder) {
         this.chatClient = chatClientBuilder.build();

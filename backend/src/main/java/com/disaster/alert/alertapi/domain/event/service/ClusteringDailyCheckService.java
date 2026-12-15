@@ -32,7 +32,7 @@ public class ClusteringDailyCheckService {
             """;
 
     // 미배정 = 이벤트가 없는(event_id 가 비어 있는) 사건 알림
-    private static final String COUNT_UNASSIGNED = """
+    private static final String COUNT_UNASSIGNED_EVENT = """
             SELECT COUNT(*) FROM disaster_alert
             WHERE created_at >= ? AND created_at < ? AND alert_kind = 'INCIDENT'
               AND event_id IS NULL
@@ -73,7 +73,7 @@ public class ClusteringDailyCheckService {
 
         // 2) 세 건수를 각각 센다
         int incident = jdbcTemplate.queryForObject(COUNT_INCIDENTS, Integer.class, from, to);
-        int unassigned = jdbcTemplate.queryForObject(COUNT_UNASSIGNED, Integer.class, from, to);
+        int unassigned = jdbcTemplate.queryForObject(COUNT_UNASSIGNED_EVENT, Integer.class, from, to);
         int noEmbedding = jdbcTemplate.queryForObject(COUNT_NO_EMBEDDING, Integer.class, from, to);
 
         // 3) 같은 날짜 줄이 있으면 엔티티 메서드로 덮어쓴다 - 재시도·수동 재실행이 중복 줄을 만들지 않는다.

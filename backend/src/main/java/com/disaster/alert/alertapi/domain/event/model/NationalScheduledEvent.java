@@ -13,28 +13,14 @@ import java.util.regex.Pattern;
  * 판정 규칙이라 JPA·Spring 에 의존하지 않는 순수 클래스로 둔다(헌법 VI).
  */
 public enum NationalScheduledEvent {
-    /** 대학수학능력시험(수능). */
-    SUNEUNG,
-    /** 민방위훈련. */
-    CIVIL_DEFENSE_DRILL;
+    SUNEUNG,              // 대학수학능력시험(수능)
+    CIVIL_DEFENSE_DRILL;  // 민방위훈련
 
-    /**
-     * 행사 문자가 오는 유형. 한파·산불 같은 사고 유형 문자는 본문에 "수능 당일"이 들어 있어도
-     * (한파 안내가 수능 날씨를 언급) 원래 기준을 따라야 하므로 제외한다 — 훈련 경계경보만 {@code 민방공}.
-     */
-    private static final Set<String> EVENT_TYPES = Set.of("기타", "민방공");
+    private static final Set<String> EVENT_TYPES = Set.of("기타", "민방공");  // 행사 문자가 오는 유형 (사고 유형 문자는 본문에 "수능"이 있어도 제외)
 
-    /**
-     * 수능 본문 키워드 — "대학수학능력시험" 전체 이름, 또는 "수능" 바로 뒤(공백 허용)에 일·당일·시험·부정.
-     * 그냥 "수능" 만 찾으면 지명 "수능리"(산불 문자)와 "연수능허대축제"가 걸린다(2026-11-19 운영 데이터).
-     * 뒤 글자를 한정하는 것만으로 두 오탐이 모두 빠져 앞 글자 조건은 두지 않았다.
-     * 운영 본문 "수능 시험 부정 방지 문자입니다", "수능부정행위 방지" 모두 이 꼴이다.
-     */
-    private static final Pattern SUNEUNG_PATTERN =
+    private static final Pattern SUNEUNG_PATTERN =                       // 수능 본문 키워드: "대학수학능력시험" 또는 "수능" 뒤에 일·당일·시험·부정 (지명 "수능리" 제외)
             Pattern.compile("대학수학능력시험|수능\\s*(?:일|당일|시험|부정)");
-
-    /** 민방위훈련 본문 키워드 — 한글 표기와 영문 병기("Civil Defense Drill/Exercise", 대소문자 무시). */
-    private static final Pattern DRILL_PATTERN =
+    private static final Pattern DRILL_PATTERN =                         // 민방위훈련 본문 키워드: 한글 표기와 영문 "Civil Defense Drill/Exercise" (대소문자 무시)
             Pattern.compile("민방위\\s*훈련|Civil\\s+Defense\\s+(?:Drill|Exercise)", Pattern.CASE_INSENSITIVE);
 
     /**

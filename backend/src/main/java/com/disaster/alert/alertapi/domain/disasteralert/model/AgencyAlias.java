@@ -19,14 +19,14 @@ public class AgencyAlias {
 
     @Id
     @Column(name = "label", nullable = false, length = 100)
-    private String label;
+    private String label;             // 본문 대괄호 안에서 뽑은 표기 그대로, 키 (예: "경주시")
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "agency_id", nullable = false)
-    private Agency agency;
+    private Agency agency;            // 이 표기가 가리키는 기관 (예: 기관 1번 "경주시")
 
     @Column(name = "created_at", nullable = false)
-    private LocalDateTime createdAt;
+    private LocalDateTime createdAt;  // 처음 등록된 시각 (예: 2026-12-15 10:30:00)
 
     private AgencyAlias(String label, Agency agency) {
         this.label = label;

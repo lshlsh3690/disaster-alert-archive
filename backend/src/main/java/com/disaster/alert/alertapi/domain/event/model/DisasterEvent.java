@@ -43,28 +43,28 @@ public class DisasterEvent {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private Long id;
+    private Long id;                     // 이벤트 고유 번호(자동 증가).
 
     @Column(name = "event_title", nullable = false, length = 200)
-    private String eventTitle;
+    private String eventTitle;           // 화면에 보이는 이벤트 제목. 예: "강릉시 산불", "태풍 종다리".
 
     @Column(name = "primary_disaster_type", length = 50)
-    private String primaryDisasterType;
+    private String primaryDisasterType;  // 대표 재난 유형(첫 알림 기준). 유형이 없으면 "UNKNOWN".
 
     @Column(name = "primary_region_code", length = 20)
-    private String primaryRegionCode;
+    private String primaryRegionCode;    // 대표 지역의 법정동 코드(첫 알림 기준).
 
     @Column(name = "primary_region_name", length = 100)
-    private String primaryRegionName;
+    private String primaryRegionName;    // 대표 지역 이름(첫 알림 기준). 제목에 쓰인다.
 
     @Column(name = "first_alert_at", nullable = false)
-    private LocalDateTime firstAlertAt;
+    private LocalDateTime firstAlertAt;  // 이벤트의 첫 알림 시각. 생성 후 바뀌지 않는다.
 
     @Column(name = "last_alert_at", nullable = false)
-    private LocalDateTime lastAlertAt;
+    private LocalDateTime lastAlertAt;   // 가장 최근 알림 시각. 병합될 때 더 늦은 시각일 때만 갱신되고, 진행 중 판정의 기준이다.
 
     @Column(name = "alert_count", nullable = false)
-    private int alertCount;
+    private int alertCount;              // 이 이벤트에 묶인 알림 수. 병합될 때마다 1씩 늘고, 알림의 순번으로도 쓰인다.
 
     /** 유형별 cooldown 시간. 생성 시 1회 산정, 이후 불변. active 파생 판정 기준. */
     @Column(name = "cooldown_hours", nullable = false)
@@ -87,7 +87,7 @@ public class DisasterEvent {
 
     @CreatedDate
     @Column(name = "created_at", nullable = false, updatable = false)
-    private LocalDateTime createdAt;
+    private LocalDateTime createdAt;     // 이벤트 행이 만들어진 시각(자동 기록). 알림 시각과는 다르다.
 
     /** 제목 생성 시 disaster_type 이 정보 부족하다고 간주하는 값 목록. */
     private static final java.util.Set<String> UNINFORMATIVE_TYPES =

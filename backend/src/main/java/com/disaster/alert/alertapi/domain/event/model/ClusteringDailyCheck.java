@@ -25,19 +25,19 @@ public class ClusteringDailyCheck {
 
     @Id
     @Column(name = "check_date")
-    private LocalDate checkDate;
+    private LocalDate checkDate;      // 검사한 날짜, 키 (예: 2026-12-14)
 
     @Column(name = "incident_count", nullable = false)
-    private int incidentCount;
+    private int incidentCount;        // 그 날짜 사건(INCIDENT) 알림 수 (예: 320)
 
     @Column(name = "unassigned_count", nullable = false)
-    private int unassignedCount;
+    private int unassignedCount;      // 이벤트에 못 들어간 미배정 알림 수 (예: 4)
 
     @Column(name = "no_embedding_count", nullable = false)
-    private int noEmbeddingCount;
+    private int noEmbeddingCount;     // 임베딩이 없는 알림 수 (예: 0)
 
     @Column(name = "checked_at", nullable = false)
-    private LocalDateTime checkedAt;
+    private LocalDateTime checkedAt;  // 마지막으로 검사한 시각 (예: 2026-12-15 00:30:12)
 
     public static ClusteringDailyCheck of(LocalDate checkDate, int incidentCount, int unassignedCount,
                                           int noEmbeddingCount, LocalDateTime checkedAt) {
