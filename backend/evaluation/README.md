@@ -203,7 +203,7 @@ echo "CREATE INDEX idx_disaster_alert_embedding_hnsw ON disaster_alert USING hns
 # 'EventClusteringBackfillTool 완료' 로그가 나오면 Ctrl+C (LLM 판정 비용이 그 키에 기록된다, 6만 건에 약 $0.05)
 ./gradlew bootRun --args="--spring.profiles.active=backfill --spring.datasource.url=jdbc:postgresql://localhost:5432/$DB --backfill.recluster=true $EMB $PROXY"
 ./gradlew bootRun --args="--spring.profiles.active=eval --spring.datasource.url=jdbc:postgresql://localhost:5432/$DB \
-  --eval.dataset=cluster-eval-2026-11 --eval.bcubed=evaluation/datasets/bcubed-2026-05.labels.json \
+  --eval.dataset=cluster-eval-2026-11 \
   --eval.report=evaluation/reports/<날짜>-embed-$ALIAS.md"
 ```
 

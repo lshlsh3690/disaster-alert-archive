@@ -3,7 +3,6 @@ package com.disaster.alert.alertapi.domain.event.evaluation;
 import com.disaster.alert.alertapi.domain.event.evaluation.AssignmentReader.PairFacts;
 import com.disaster.alert.alertapi.domain.event.evaluation.LabelJson.LabeledPair;
 import com.disaster.alert.alertapi.domain.event.evaluation.PairCounter.Observation;
-import com.disaster.alert.alertapi.domain.event.evaluation.RecheckCandidateFinder.Rule;
 import com.disaster.alert.alertapi.domain.event.evaluation.ReportFormatter.Row;
 import com.disaster.alert.alertapi.domain.event.repository.EvaluationLabelRepository;
 import lombok.RequiredArgsConstructor;
@@ -20,22 +19,15 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.LocalDateTime;
-import java.util.HashMap;
 import java.util.List;
-import java.util.Locale;
-import java.util.Map;
 import java.util.Optional;
-import java.util.OptionalDouble;
-import java.util.Set;
 
 /**
  * 클러스터링 평가 실행 진입점. 사용법은 specs/006-clustering-evaluation/quickstart.md "실행" 절.
  *
  * <p>라벨은 접속한 DB 에서만 읽어 이벤트 배정과 비교한다.
  * {@code --eval.dataset=<셋 이름>}(필수)은 관리자 화면에서 관리하는 평가 셋 라벨(evaluation_pair_label)을 정답으로 쓴다.
- * {@code --eval.report}(선택) 경로에 마크다운 리포트를 쓴다. {@code --eval.bcubed}(선택)에 B-cubed 정답 JSON 을
- * 주면 알림 단위 점수 절이 리포트 맨 끝에 붙는다. {@code --eval.recheck=D,E,G,I}(선택)를 주면 채점 대신
- * 재확인 후보 목록({@link RecheckRunner})만 낸다.
+ * {@code --eval.report}(선택) 경로에 마크다운 리포트를 쓴다.
  */
 @Slf4j
 @Component
@@ -44,7 +36,6 @@ import java.util.Set;
 public class EvaluationRunTool implements ApplicationRunner {
 
     private final AssignmentReader assignmentReader;
-    private final RecheckRunner recheckRunner;
     private final EvaluationLabelRepository evaluationLabelRepository;
     private final ConfigurableApplicationContext context;
 
@@ -66,21 +57,6 @@ public class EvaluationRunTool implements ApplicationRunner {
         //    저장 경로도 여기서 확인한다 - 옵션이 잘못됐는데 채점이 다 끝난 뒤에야 실패하지 않도록
         Path reportPath = args.containsOption("eval.report")
                 ? Path.of(singleValue(args, "eval.report", "--eval.report=<리포트 경로> 값이 비어 있습니다")) : null;
-        //    B-cubed 정답(--eval.bcubed)도 같은 이유로 여기서 읽는다. 없으면 null(알림 단위 절을 쓰지 않음)
-        //    예) 쌍 채점 + 알림 단위 점수:
-        //    ./gradlew bootRun --args='--spring.profiles.active=eval --spring.datasource.url=jdbc:postgresql://localhost:5432/disaster_alert_eval_v6 --eval.dataset=cluster-eval-2026-11 --eval.bcubed=evaluation/datasets/bcubed-2026-05.labels.json --eval.report=evaluation/reports/<새 리포트 이름>.md'
-        BCubedGold bcubedGold = readBCubedGold(args);
-
-        //    --eval.recheck 가 있으면 채점 대신 재확인 후보 목록만 내고 끝낸다(무료, 판정 없음)
-        //    예) ./gradlew bootRun --args='--spring.profiles.active=eval --spring.datasource.url=jdbc:postgresql://localhost:5432/disaster_alert_eval_v6 --eval.dataset=cluster-eval-2026-11 --eval.bcubed=evaluation/datasets/bcubed-2026-05.labels.json --eval.recheck=D,E,G,I --eval.report=evaluation/reports/<후보 목록 이름>.md'
-        if (args.containsOption("eval.recheck")) {
-            Set<Rule> rules = RecheckRunner.parseRules(
-                    singleValue(args, "eval.recheck", "--eval.recheck=<규칙 목록, 예: D,E,G,I> 값이 비어 있습니다"));
-            writeReport(recheckRunner.run(dataset, rules, pairs, bcubedGold), reportPath);
-            System.exit(SpringApplication.exit(context, () -> 0));
-            return;
-        }
-
         // 2) 쌍마다 두 알림의 이벤트 배정을 DB 에서 읽어 관측으로 만들고 센다
         //    pairs → 관측: [Observation(25154, 28106, SAME, assigned=true, sameEvent=false), ...]
         //    관측 → result: PairCountResult(correctlyMerged=2, missed=2, overMerged=1, correctlySeparated=1, excludedUnsure=0,
@@ -97,10 +73,6 @@ public class EvaluationRunTool implements ApplicationRunner {
         // 4) 리포트는 균형 정확도·두 비율·보조 비율·판단 없는 기준선 순이며(기준선은 포매터가 개수에서 구한다),
         //    항상 로그로 쓰고 경로가 있으면 파일로도 쓴다.
         String report = ReportFormatter.format(dataset, LocalDateTime.now(), result, rows);
-        //    알림 단위 점수는 쌍 리포트 맨 끝에 새 절로 붙인다 - 틀린 쌍 표의 위치가 흔들리지 않아 두 리포트를 diff 로 비교하기 쉽다
-        if (bcubedGold != null) {
-            report += formatBCubedSection(scoreBCubed(bcubedGold));
-        }
         writeReport(report, reportPath);
 
         // 5) 끝나면 종료한다. System.exit 로 넘겨야 프로세스 종료 코드가 결과와 같아진다(안 넘기면 정상 실행도 1 로 끝났다)
@@ -113,41 +85,6 @@ public class EvaluationRunTool implements ApplicationRunner {
         if (reportPath != null) {
             Files.writeString(reportPath, report, StandardCharsets.UTF_8);
         }
-    }
-
-    // 정답에 점수 대상으로 올라간 알림(events + solo)의 이벤트 배정을 DB 에서 읽어 B-cubed 로 계산한다.
-    // 분류 불가 알림은 점수에서 빠지므로 배정을 읽지 않는다(DB 조회만 늘고 결과는 같다). 미배정은 맵에 넣지 않고, 점수기가 혼자인 이벤트로 계산한다
-    private BCubedResult scoreBCubed(BCubedGold gold) {
-        Map<Long, Long> systemEventOf = new HashMap<>();
-        for (Long alertId : gold.clusterOf().keySet()) {
-            assignmentReader.findEventId(alertId).ifPresent(eventId -> systemEventOf.put(alertId, eventId));
-        }
-        return BCubedScorer.score(gold.clusterOf(), gold.unsure(), systemEventOf);
-    }
-
-    // 쉬운 말만 쓴다(영어 지표 이름 금지)
-    private static String formatBCubedSection(BCubedResult r) {
-        return "\n## 알림 단위 점수\n"
-                + "- 맞게 묶은 비율 " + percent(r.precisionRate()) + " (알림마다 구해 평균)\n"
-                + "- 빠짐없이 묶은 비율 " + percent(r.completenessRate()) + " (알림마다 구해 평균)\n"
-                + "- 점수 대상 " + r.scored() + "건(정답 파일에 있는 알림끼리만 비교, 미배정 " + r.unassigned() + "건은 혼자인 이벤트로 포함), 제외: 분류 불가 " + r.excludedUnsure()
-                + "건\n";
-    }
-
-    private static String percent(OptionalDouble rate) {
-        return rate.isPresent() ? String.format(Locale.ROOT, "%.1f%%", rate.getAsDouble()) : "-";
-    }
-
-    // --eval.bcubed 가 없으면 null. 있으면 정답 JSON 을 끝까지 읽는다(형식 오류·검토 미완료면 여기서 실패)
-    private static BCubedGold readBCubedGold(ApplicationArguments args) throws IOException {
-        if (!args.containsOption("eval.bcubed")) {
-            return null;
-        }
-        Path path = Path.of(singleValue(args, "eval.bcubed", "--eval.bcubed=<B-cubed 정답 JSON 경로> 값이 비어 있습니다"));
-        if (!Files.isRegularFile(path)) {
-            throw new IllegalArgumentException("B-cubed 정답 JSON 파일이 없습니다: " + path);
-        }
-        return BCubedLabelJson.parse(Files.readString(path, StandardCharsets.UTF_8));
     }
 
     // 두 알림 모두 이벤트에 있을 때만 assigned, 그때만 같은 이벤트 여부를 비교한다
