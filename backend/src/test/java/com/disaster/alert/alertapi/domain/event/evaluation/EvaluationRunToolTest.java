@@ -18,7 +18,7 @@ import static org.mockito.Mockito.when;
 class EvaluationRunToolTest {
 
     private final EvaluationLabelRepository labelRepository = mock(EvaluationLabelRepository.class);
-    private final EvaluationRunTool tool = new EvaluationRunTool(mock(AssignmentReader.class), mock(RecheckRunner.class),
+    private final EvaluationRunTool tool = new EvaluationRunTool(mock(AssignmentReader.class),
             labelRepository, mock(ConfigurableApplicationContext.class));
 
     @Test
