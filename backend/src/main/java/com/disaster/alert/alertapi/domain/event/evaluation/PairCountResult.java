@@ -18,17 +18,27 @@ public record PairCountResult(int correctlyMerged, int missed, int overMerged, i
 
     /** 다른 사건 쌍 중 따로 둔 비율(%). 다른 사건 쌍 자체가 없으면 empty다. */
     public OptionalDouble separation() {
-        return ratio(correctlySeparated, differentEventPairs());
+        return ratio(correctlySeparated, differentEventPairs);
     }
 
     /**
      * 구성비와 무관하게 두 클래스의 정답률을 같은 비중으로 읽는 대표 지표(%).
      * 한쪽 클래스라도 없으면 전체 품질을 비교할 수 없으므로 empty다.
+     *
+     * <p>공식: 균형정확도 = (재현율 + 특이도) / 2 = (TP/(TP+FN) + TN/(TN+FP)) / 2
+     * <ul>
+     *   <li>TP = correctlyMerged (같은 사건을 맞게 묶음)</li>
+     *   <li>FN = missed (같은 사건인데 따로 둠 = 과소병합)</li>
+     *   <li>FP = overMerged (다른 사건인데 묶음 = 과병합)</li>
+     *   <li>TN = correctlySeparated (다른 사건을 맞게 나눔)</li>
+     *   <li>TP+FN = sameEventPairs (같은 사건 쌍 수), TN+FP = differentEventPairs (다른 사건 쌍 수)</li>
+     * </ul>
+     * 예: (129/146 + 70/81) / 2 ≈ 87.4%
      */
     public OptionalDouble balancedAccuracy() {
         // 1) 한쪽 분모가 없을 때 다른 쪽 정답률만 대표 점수로 쓰지 않는다.
-        int same = sameEventPairs();
-        int different = differentEventPairs();
+        int same = sameEventPairs;
+        int different = differentEventPairs;
         if (same <= 0 || different <= 0) {
             return OptionalDouble.empty();
         }
@@ -49,7 +59,7 @@ public record PairCountResult(int correctlyMerged, int missed, int overMerged, i
      * 같은 사건 쌍이 하나도 없으면 empty.
      */
     public OptionalDouble completeness() {
-        return ratio(correctlyMerged, sameEventPairs());
+        return ratio(correctlyMerged, sameEventPairs);
     }
 
     /** 맞게 묶은 비율의 분모 = 시스템이 묶은 쌍 수(맞게 묶음 + 과병합). 리포트가 분자/분모를 그대로 보일 때 쓴다. */
