@@ -18,7 +18,7 @@ class ReportFormatterTest {
 
     private static PairCountResult guideExample() {
         // 가이드 예시(쌍 6개)의 결과: 맞게 묶음 2, 과소병합 2, 과병합 1, 맞게 나눔 1
-        return new PairCountResult(2, 2, 1, 1, 0, 0, OptionalDouble.of(50.0), OptionalDouble.of(100.0 / 3),
+        return new PairCountResult(2, 2, 1, 1, 4, 2, 0, 0, OptionalDouble.of(50.0), OptionalDouble.of(100.0 / 3),
                 List.of());
     }
 
@@ -28,7 +28,7 @@ class ReportFormatterTest {
     void 요약은_균형_정확도를_먼저_보이고_두_비율과_보조_비율과_기준선을_담는다() {
         // Given: 맞게 묶음 39·과소병합 21·과병합 3·맞게 나눔 27로 같은 사건 60쌍, 다른 사건 30쌍이다.
         // 모르겠음 6쌍은 분모에서 빼며, 묶은 쌍 수는 보조 항목에서 확인한다.
-        PairCountResult result = new PairCountResult(39, 21, 3, 27, 6, 0,
+        PairCountResult result = new PairCountResult(39, 21, 3, 27, 60, 30, 6, 0,
                 OptionalDouble.of(21 * 100.0 / 60), OptionalDouble.of(3 * 100.0 / 42), List.of());
 
         // When: 요약과 틀린 쌍 표를 함께 만들되 대표 지표가 요약 첫 줄인지 확인한다.
@@ -61,7 +61,7 @@ class ReportFormatterTest {
     @Test
     void 분모가_0이면_비율_자리에_대시() {
         // Given: 두 클래스의 분모가 모두 없는 결과이며 모르겠음 1쌍만 제외된다.
-        PairCountResult result = new PairCountResult(0, 0, 0, 0, 1, 0, OptionalDouble.empty(), OptionalDouble.empty(), List.of());
+        PairCountResult result = new PairCountResult(0, 0, 0, 0, 0, 0, 1, 0, OptionalDouble.empty(), OptionalDouble.empty(), List.of());
 
         // 실행
         String report = ReportFormatter.format("ds", RUN_AT, result, List.of());

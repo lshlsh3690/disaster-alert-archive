@@ -22,10 +22,6 @@ public final class ReportFormatter {
     public record Row(long alertA, long alertB, ErrorType kind, PairFacts facts) {
     }
 
-    private static final String WRONG_PAIRS_HEADING = "## 과소병합 쌍 / 과병합 쌍";
-
-    private static final DateTimeFormatter RUN_AT_FORMAT = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm");
-
     /**
      * 같은 평가 집합의 판단 없는 기준선(전부 묶음·전부 따로)을 요약에 함께 표시한 리포트를 반환한다.
      * 기준선은 결과 개수만으로 정해지므로 호출자가 따로 계산해 넘기지 않는다. 계산 불가 비율·점수는 대시로 쓴다.
@@ -37,13 +33,13 @@ public final class ReportFormatter {
         StringBuilder sb = new StringBuilder();
         // 1) 머리: 데이터셋 이름과 실행 시각만
         sb.append("# 클러스터링 평가 - ").append(datasetName).append('\n');
-        sb.append("- 실행 시각: ").append(runAt.format(RUN_AT_FORMAT)).append("\n\n");
+        sb.append("- 실행 시각: ").append(runAt.format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm"))).append("\n\n");
 
         // 2) 요약을 새 계약에 맞추되 머리글과 틀린 쌍 표는 기존 위치·형식을 유지한다.
         appendSummary(sb, result, allMerged, allSeparated);
 
         // 3) 틀린 쌍 표: 이유는 계산하지 않고 사실만 적는다
-        sb.append(WRONG_PAIRS_HEADING).append('\n');
+        sb.append("## 과소병합 쌍 / 과병합 쌍").append('\n');
         // "종류" 칸은 맨 끝: 앞 6칸 구성을 그대로 두어 옛 6칸 표와 같은 방식으로 읽히게 한다
         appendTableHeader(sb);
         for (Row r : wrongRows) {

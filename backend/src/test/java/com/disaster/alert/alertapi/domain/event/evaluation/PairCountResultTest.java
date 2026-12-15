@@ -15,9 +15,9 @@ class PairCountResultTest {
     @Test
     void 같은_사건_쌍만_두배여도_균형_정확도는_85퍼센트다() {
         // Given: (맞게 묶음, 과소병합, 과병합, 맞게 나눔)의 구성비를 1:1에서 2:1로 바꾼다.
-        PairCountResult balanced = new PairCountResult(8, 2, 1, 9, 0, 0,
+        PairCountResult balanced = new PairCountResult(8, 2, 1, 9, 10, 10, 0, 0,
                 OptionalDouble.empty(), OptionalDouble.empty(), List.of());
-        PairCountResult moreSamePairs = new PairCountResult(16, 4, 1, 9, 0, 0,
+        PairCountResult moreSamePairs = new PairCountResult(16, 4, 1, 9, 20, 10, 0, 0,
                 OptionalDouble.empty(), OptionalDouble.empty(), List.of());
 
         // When: 두 결과의 개수에서 대표 지표를 구한다. 반올림한 비율을 다시 평균내지 않는다.
