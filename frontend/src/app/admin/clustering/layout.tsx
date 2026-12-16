@@ -6,12 +6,13 @@ import { usePathname, useRouter } from "next/navigation";
 import { useAuthStore } from "@/store/authStore";
 import Button from "@/components/ui/Button";
 
-// 클러스터링 관리자 화면들(검증 대시보드, 평가 셋 라벨)의 공통 틀. 관리자 확인과 화면 사이 탭을 여기 한 곳에 둔다.
+// 클러스터링 관리자 화면들(검증 대시보드, 평가 셋 라벨, 일일 채점)의 공통 틀. 관리자 확인과 화면 사이 탭을 여기 한 곳에 둔다.
 // ADMIN 이 아니면 안내 모달 뒤 다른 화면으로 보내고 요청을 보내지 않는다 — 각 화면(children)은 ADMIN 일 때만 마운트된다.
 
 const TABS = [
   { href: "/admin/clustering", label: "클러스터링 검증" },
   { href: "/admin/clustering/eval-labels", label: "평가 셋 라벨" },
+  { href: "/admin/clustering/daily-score", label: "일일 채점" },
 ];
 
 /**
@@ -47,7 +48,7 @@ function RedirectNotice({ message, target }: { message: string; target: string }
   );
 }
 
-/** 두 화면 사이를 오가는 탭. 지금 화면은 강조하고 aria-current 를 단다. */
+/** 화면 사이를 오가는 탭. 지금 화면은 강조하고 aria-current 를 단다. */
 function AdminTabs() {
   const pathname = usePathname();
   return (
