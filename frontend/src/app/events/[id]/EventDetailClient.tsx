@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useEvent } from "@/lib/queries/useEvents";
 import { useSigungu } from "@/lib/queries/useAlerts";
+import { useEventNews } from "@/lib/queries/useEventNews";
 import { useLanguageStore } from "@/store/languageStore";
 import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
@@ -13,6 +14,16 @@ import { formatEventPeriod } from "@/utils/eventDate";
 import { REPETITIVE_TYPES } from "@/constants/eventTypes";
 import type { EventAlertItem } from "@/types/events";
 import PermalinkCopy from "@/components/PermalinkCopy";
+import EventNewsSection from "@/components/EventNewsSection";
+
+// 관련 기사 칸을 본문 오른쪽에 두는 배치(2026-11-29 사용자 결정). 본문 카드 720 + 사이 32 + 기사 칸 340 +
+// 좌우 여백 24×2 = 1140px 이 필요하고, 윈도 기본 스크롤바(17px)가 뷰포트 폭에서 빠져도 들어가도록 1157px 부터
+// 옆에 둔다. 그보다 좁으면 기사 칸은 타임라인 아래에 그대로 쌓인다.
+// 기사 칸은 1·2행(제목 카드·타임라인)에 걸쳐 따라오고, 화면보다 길면 칸 안에서 스크롤된다.
+const NEWS_SIDE_LAYOUT =
+  "min-[1157px]:grid min-[1157px]:max-w-[1140px] min-[1157px]:grid-cols-[minmax(0,1fr)_340px] min-[1157px]:grid-rows-[auto_1fr] min-[1157px]:items-start min-[1157px]:gap-x-8 min-[1157px]:gap-y-5 min-[1157px]:space-y-0";
+const NEWS_SIDE_COLUMN =
+  "min-[1157px]:sticky min-[1157px]:top-6 min-[1157px]:col-start-2 min-[1157px]:row-[1/span_2] min-[1157px]:max-h-[calc(100vh-3rem)] min-[1157px]:overflow-y-auto";
 
 function splitRegion(name?: string | null) {
   const parts = (name ?? "").trim().split(/\s+/);
@@ -29,6 +40,7 @@ export default function EventDetailClient({ eventId }: { eventId?: number } = {}
   const lang = useLanguageStore((s) => s.language);
   const { t } = useTranslation();
   const { data, isLoading } = useEvent(id, lang);
+  const { data: news } = useEventNews(data?.representativeSn);
   // 반복형 유형의 날짜별 타임라인은 처음부터 모두 펼쳐 둔다 — 접은 날짜만 기억한다
   const [collapsedDates, setCollapsedDates] = useState<Set<string>>(new Set());
   const allExpanded = collapsedDates.size === 0;
@@ -94,10 +106,13 @@ export default function EventDetailClient({ eventId }: { eventId?: number } = {}
 
   const title = data.translatedTitle ?? data.eventTitle;
   const period = formatEventPeriod(data.firstAlertAt, data.lastAlertAt, { sameDay: t("events.sameDay"), daysSpan: t("events.daysSpan") });
+  // HIDDEN(실종자 사건 등)이면 칸을 두지 않는다. 응답 전에는 칸을 잡아 두어, 기사가 와도 본문이 옆으로 밀리지 않게 한다
+  const sn = data.representativeSn;
+  const showNews = sn != null && news?.status !== "HIDDEN";
 
   return (
     <main className="bg-[var(--canvas)] min-h-[calc(100vh-48px)]">
-      <div className="mx-auto max-w-3xl space-y-5 px-4 py-8 sm:px-6">
+      <div className={`mx-auto max-w-3xl space-y-5 px-4 py-8 sm:px-6 ${showNews ? NEWS_SIDE_LAYOUT : ""}`}>
       {/* 헤더 */}
       <div className="space-y-3 rounded-[var(--radius-panel-card)] border border-[var(--line)] bg-[var(--surface)] p-5 shadow-[0_10px_30px_rgba(28,39,60,0.04)]">
         <div className="flex items-start justify-between gap-3">
@@ -199,6 +214,7 @@ export default function EventDetailClient({ eventId }: { eventId?: number } = {}
           })}
         </div>
       </section>
+      {showNews && <EventNewsSection sn={sn} className={NEWS_SIDE_COLUMN} />}
       </div>
     </main>
   );
