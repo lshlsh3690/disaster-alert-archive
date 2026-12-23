@@ -14,8 +14,6 @@ import { useTranslation } from "react-i18next";
 import { METROS } from "@/ui/metros";
 import type { MemberFavoriteRegion } from "@/types/memberFavoriteRegion";
 
-const MAX_REGIONS = 5;
-
 // 관심지역의 legalDistrictCode 앞 2자리(시도 코드) → 시도명 폴백 매핑
 // (regionName 문자열에서 시도를 못 찾을 때 사용)
 const SIDO_BY_CODE_PREFIX: Record<string, string> = {
@@ -91,10 +89,6 @@ export default function FavoriteRegionsPage() {
       setErrorMsg(t("userRegions.alreadyRegisteredError"));
       return;
     }
-    if (regions.length >= MAX_REGIONS) {
-      setErrorMsg(t("userRegions.maxReachedError", { max: MAX_REGIONS }));
-      return;
-    }
     addMutation.mutate(selectedSigunguCode);
   };
 
@@ -123,7 +117,7 @@ export default function FavoriteRegionsPage() {
       <header>
         <h1 className="text-2xl font-bold tracking-tight text-[var(--ink)]">{t("userRegions.title")}</h1>
         <p className="mt-1 text-[13px] text-[var(--text-muted)]">
-          {t("userRegions.description", { max: MAX_REGIONS })}
+          {t("userRegions.description")}
         </p>
       </header>
 
@@ -160,7 +154,7 @@ export default function FavoriteRegionsPage() {
           <div className="mb-4 flex items-center justify-between">
             <h2 className="text-lg font-semibold text-[var(--ink)]">{t("userRegions.registeredTitle")}</h2>
             <span className="text-[13px] text-[var(--text-muted)]">
-              {regions.length} / {MAX_REGIONS}
+              {regions.length}
             </span>
           </div>
 
@@ -250,11 +244,7 @@ export default function FavoriteRegionsPage() {
 
             <button
               onClick={handleAdd}
-              disabled={
-                !selectedSigunguCode ||
-                addMutation.isPending ||
-                regions.length >= MAX_REGIONS
-              }
+              disabled={!selectedSigunguCode || addMutation.isPending}
               className="h-11 w-full rounded-[var(--radius-control)] bg-[var(--blue)] text-sm font-semibold text-white transition hover:brightness-95 disabled:cursor-not-allowed disabled:opacity-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-[var(--blue)]"
             >
               {addMutation.isPending ? t("userRegions.adding") : t("userRegions.addButton")}

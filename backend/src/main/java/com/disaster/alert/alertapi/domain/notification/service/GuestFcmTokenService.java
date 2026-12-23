@@ -1,7 +1,5 @@
 package com.disaster.alert.alertapi.domain.notification.service;
 
-import com.disaster.alert.alertapi.domain.common.exception.CustomException;
-import com.disaster.alert.alertapi.domain.common.exception.ErrorCode;
 import com.disaster.alert.alertapi.domain.member.model.Member;
 import com.disaster.alert.alertapi.domain.notification.dto.FcmTokenDtos;
 import com.disaster.alert.alertapi.domain.notification.model.FcmToken;
@@ -22,8 +20,6 @@ import java.util.List;
 @Transactional
 public class GuestFcmTokenService {
 
-    private static final int MAX_GUEST_REGIONS = 5;
-
     private final FcmTokenRepository fcmTokenRepository;
     private final GuestFcmRegionRepository guestFcmRegionRepository;
     private final EntityManager entityManager;
@@ -35,10 +31,6 @@ public class GuestFcmTokenService {
     public void registerGuestToken(FcmTokenDtos.GuestRegisterRequest request) {
         String token = request.token();
         List<String> codes = request.legalDistrictCodes();
-
-        if (codes.size() > MAX_GUEST_REGIONS) {
-            throw new CustomException(ErrorCode.GUEST_REGION_LIMIT_EXCEEDED);
-        }
 
         // fcm_token UPSERT (member_id = null)
         // token 은 전역 UNIQUE(V114) 이므로 findByToken 은 항상 단건이다. (이전엔 게스트 토큰에

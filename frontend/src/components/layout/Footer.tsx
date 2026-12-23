@@ -1,6 +1,7 @@
 // frontend/src/components/Footer.tsx
 "use client";
 import { useTranslation } from "react-i18next";
+import DonationButton from "./DonationButton";
 
 export default function Footer() {
   const { t } = useTranslation();
@@ -16,6 +17,7 @@ export default function Footer() {
       >
         github.com/lshlsh3690/disaster-alert-archive
       </a>
+      <DonationButton />
     </footer>
   );
 }

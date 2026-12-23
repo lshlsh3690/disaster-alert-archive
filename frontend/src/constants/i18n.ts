@@ -125,6 +125,7 @@ export const i18n = {
 
     // 푸터
     footer: "© 2025 재난 안전문자 플랫폼 | 문의: lshlsh3690@gmail.com",
+    donation: "☕ 후원하기 (Buy Me a Coffee)",
 
     login: {
       title: "로그인",
@@ -308,7 +309,7 @@ export const i18n = {
 
     userRegions: {
       title: "관심지역 설정",
-      description: "최대 {max}개의 관심지역을 등록하고 재난문자 알림을 받을 수 있습니다.",
+      description: "관심지역을 등록하고 재난문자 알림을 받을 수 있습니다.",
       guestBannerTitle: "비로그인 상태입니다.",
       guestBannerBody1: "관심지역은 이 기기의 브라우저에 임시 저장됩니다.",
       guestBannerLogin: "로그인",
@@ -329,7 +330,6 @@ export const i18n = {
       addHint: "시/도 전체 또는 시/군/구 단위로 등록할 수 있습니다. 시/군/구 목록에서 \"{sido} 전체\"를 선택하면 해당 시/도 전체 알림을 받게 됩니다.",
       selectRegionError: "지역을 선택해주세요.",
       alreadyRegisteredError: "이미 등록된 지역입니다.",
-      maxReachedError: "관심지역은 최대 {max}개까지 등록할 수 있습니다.",
     },
 
     metros: {
@@ -714,6 +714,7 @@ export const i18n = {
     },
 
     footer: "© 2025 Disaster Alert Platform | Contact: lshlsh3690@gmail.com",
+    donation: "☕ Support us (Buy Me a Coffee)",
 
     login: {
       title: "Log In",
@@ -897,7 +898,7 @@ export const i18n = {
 
     userRegions: {
       title: "Favorite Regions",
-      description: "Register up to {max} favorite regions and receive disaster alerts.",
+      description: "Register favorite regions and receive disaster alerts.",
       guestBannerTitle: "You're not logged in.",
       guestBannerBody1: "Favorite regions are stored temporarily in this device's browser.",
       guestBannerLogin: "Log in",
@@ -918,7 +919,6 @@ export const i18n = {
       addHint: "You can register an entire province or an individual district. Selecting \"All of {sido}\" from the district list subscribes you to alerts for the whole province.",
       selectRegionError: "Please select a region.",
       alreadyRegisteredError: "This region is already registered.",
-      maxReachedError: "You can register up to {max} favorite regions.",
     },
 
     metros: {
@@ -1231,6 +1231,7 @@ export const i18n = {
     },
 
     footer: "© 2025 災害速報プラットフォーム | お問い合わせ: lshlsh3690@gmail.com",
+    donation: "☕ 支援する (Buy Me a Coffee)",
 
     login: {
       title: "ログイン",
@@ -1414,7 +1415,7 @@ export const i18n = {
 
     userRegions: {
       title: "関心地域の設定",
-      description: "最大{max}件の関心地域を登録し、災害速報の通知を受け取れます。",
+      description: "関心地域を登録し、災害速報の通知を受け取れます。",
       guestBannerTitle: "未ログイン状態です。",
       guestBannerBody1: "関心地域はこの端末のブラウザに一時保存されます。",
       guestBannerLogin: "ログイン",
@@ -1435,7 +1436,6 @@ export const i18n = {
       addHint: "都道府県全体または市区町村単位で登録できます。市区町村リストで「{sido}全体」を選択すると、その都道府県全体の通知を受け取れます。",
       selectRegionError: "地域を選択してください。",
       alreadyRegisteredError: "すでに登録されている地域です。",
-      maxReachedError: "関心地域は最大{max}件まで登録できます。",
     },
 
     metros: {
@@ -1748,6 +1748,7 @@ export const i18n = {
     },
 
     footer: "© 2025 灾害预警平台 | 联系方式: lshlsh3690@gmail.com",
+    donation: "☕ 赞助我们 (Buy Me a Coffee)",
 
     login: {
       title: "登录",
@@ -1931,7 +1932,7 @@ export const i18n = {
 
     userRegions: {
       title: "关注地区设置",
-      description: "最多可注册{max}个关注地区并接收灾害预警通知。",
+      description: "注册关注地区并接收灾害预警通知。",
       guestBannerTitle: "当前为未登录状态。",
       guestBannerBody1: "关注地区将临时保存在本设备的浏览器中。",
       guestBannerLogin: "登录",
@@ -1952,7 +1953,6 @@ export const i18n = {
       addHint: "可以按整个省级地区或区县单位注册。在区县列表中选择\"{sido}全部\"即可接收该省级地区的全部通知。",
       selectRegionError: "请选择地区。",
       alreadyRegisteredError: "该地区已注册。",
-      maxReachedError: "关注地区最多可注册{max}个。",
     },
 
     metros: {

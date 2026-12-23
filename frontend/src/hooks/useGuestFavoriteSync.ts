@@ -14,7 +14,7 @@ import { FAVORITE_REGIONS_KEY } from "@/lib/queries/useFavoriteRegions";
 export function useGuestFavoriteSync() {
   const isLoggedIn = useAuthStore((s) => s.user !== null);
   const guestRegions = useGuestFavoriteRegionsStore((s) => s.regions);
-  const clearGuest = useGuestFavoriteRegionsStore((s) => s.clear);
+  const removeGuest = useGuestFavoriteRegionsStore((s) => s.remove);
   const queryClient = useQueryClient();
   const syncedRef = useRef(false);
 
@@ -34,11 +34,18 @@ export function useGuestFavoriteSync() {
           for (const region of toSync) {
             try {
               await addFavoriteRegion({ legalDistrictCode: region.legalDistrictCode });
-            } catch {
-              // 한도 초과 등 개별 실패는 조용히 무시
+              removeGuest(region.legalDistrictCode);
+            } catch (e) {
+              // 이미 등록된 지역(409)만 비운다. 그 밖의 실패는 브라우저에 남겨 지역이 사라지지 않게 한다.
+              if ((e as { response?: { status?: number } })?.response?.status === 409) {
+                removeGuest(region.legalDistrictCode);
+              }
             }
           }
-          clearGuest();
+          // 서버에 이미 있던 지역은 병합 대상이 아니므로 로컬에서 정리한다
+          guestRegions
+            .filter((r) => serverCodes.has(r.legalDistrictCode))
+            .forEach((r) => removeGuest(r.legalDistrictCode));
           queryClient.invalidateQueries({ queryKey: FAVORITE_REGIONS_KEY });
         }
 
@@ -51,5 +58,5 @@ export function useGuestFavoriteSync() {
         syncedRef.current = false;
       }
     })();
-  }, [isLoggedIn, guestRegions, clearGuest, queryClient]);
+  }, [isLoggedIn, guestRegions, removeGuest, queryClient]);
 }
