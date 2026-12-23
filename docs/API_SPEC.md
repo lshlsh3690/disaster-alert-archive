@@ -66,7 +66,7 @@
 | GET | `/{id}` | 상세 조회 |
 | GET | `/latest` | 최신 목록 |
 | GET | `/{id}/weather` | 해당 알림 시점 기상 조회 |
-| GET | `/dashboard/summary` | 대시보드 요약 |
+| GET | `/dashboard/summary` | 대시보드 요약 (공식 문자·사용자 제보의 오늘/최근 7일 건수, KST 오늘 포함) |
 | GET | `/stats`, `/stats/sido`, `/stats/sigungu`, `/stats/daily`, `/stats/hourly`, `/stats/monthly-type`, `/stats/daily-type` | 지역별·기간별·유형별 통계 |
 | GET | `/stats/weather-correlation`, `/stats/weather-by-type`, `/stats/weather-by-region` | 기상 상관 통계 |
 | GET | `/stats/weather-correlation-hourly`, `/stats/weather-by-type-hourly`, `/stats/weather-by-region-hourly` | 기상 상관 통계(시간 단위) |

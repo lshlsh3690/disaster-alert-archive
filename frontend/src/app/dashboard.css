@@ -84,8 +84,12 @@
 .dash-summary a:hover b {
   color: inherit;
 }
-.dash-seg {
+/* 기간(오늘|최근 7일)과 보기 단위(시도|시군구) 세그먼트를 한 줄에 둔다. 좁으면 다음 줄로 내려간다 */
+.dash-segs {
   align-self: flex-start;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
   margin-top: 14px;
 }
 .dash-seg > button {

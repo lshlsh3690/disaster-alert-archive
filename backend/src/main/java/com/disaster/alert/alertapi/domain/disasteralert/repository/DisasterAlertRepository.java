@@ -140,11 +140,14 @@ public interface DisasterAlertRepository extends JpaRepository<DisasterAlert, Lo
     List<LatestAlertResponse> latestAlertsByIds(@Param("ids") List<Long> ids);
 
     /**
-     * {@code createdAt}은 타임존 정보 없는 TIMESTAMP에 KST 벽시계 값으로 저장되므로,
+     * 주어진 시각 이후에 들어온 재난문자 수를 센다.
+     * <p>예: 2026-12-18T00:00 → 12월 18일 0시부터 지금까지의 건수(대시보드 최근 7일)
+     *
+     * <p>{@code createdAt}은 타임존 정보 없는 TIMESTAMP에 KST 벽시계 값으로 저장되므로,
      * DB 세션 타임존(기본 UTC)에 좌우되는 {@code CURRENT_DATE} 대신 호출 측에서
      * KST 기준 자정 시각을 명시적으로 계산해 넘긴다 (자정~오전 9시 사이에 전날 데이터까지
-     * "오늘"로 잘못 카운트되던 버그 수정).
+     * "오늘"로 잘못 카운트되던 버그 수정). 시작 시각은 {@code DashboardWindow} 가 만든다.
      */
-    @Query("select count(d) from DisasterAlert d where d.createdAt >= :startOfDay")
-    long countToday(@Param("startOfDay") LocalDateTime startOfDay);
+    @Query("select count(d) from DisasterAlert d where d.createdAt >= :since")
+    long countCreatedSince(@Param("since") LocalDateTime since);
 }
