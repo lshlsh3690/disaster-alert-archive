@@ -6,7 +6,6 @@ import com.disaster.alert.alertapi.domain.legaldistrict.model.LegalDistrict;
 import com.disaster.alert.alertapi.domain.legaldistrict.repository.LegalDistrictRepository;
 import com.disaster.alert.alertapi.domain.member.dto.MemberFavoriteRegionDtos;
 import com.disaster.alert.alertapi.domain.member.model.MemberFavoriteRegion;
-import com.disaster.alert.alertapi.domain.member.model.MemberRole;
 import com.disaster.alert.alertapi.domain.member.repository.MemberFavoriteRegionRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -17,8 +16,6 @@ import java.util.List;
 @Service
 @RequiredArgsConstructor
 public class MemberFavoriteRegionService {
-
-    private static final int USER_MAX_FAVORITE_REGION_COUNT = 5;
 
     private final MemberFavoriteRegionRepository memberFavoriteRegionRepository;
     private final LegalDistrictRepository legalDistrictRepository;
@@ -31,26 +28,19 @@ public class MemberFavoriteRegionService {
                 .toList();
     }
 
+    /**
+     * 회원의 관심 지역을 추가한다. 등록 개수에는 제한이 없다.
+     * <p>예: 이미 10개를 등록한 회원이 새 코드를 추가 → 11번째 관심 지역으로 저장
+     */
     @Transactional
-    public MemberFavoriteRegionDtos.Response addFavoriteRegion(Long memberId, MemberRole role, String legalDistrictCode) {
+    public MemberFavoriteRegionDtos.Response addFavoriteRegion(Long memberId, String legalDistrictCode) {
         LegalDistrict legalDistrict = legalDistrictRepository.findByCode(legalDistrictCode)
                 .orElseThrow(() -> new CustomException(ErrorCode.LEGAL_DISTRICT_NOT_FOUND));
         if (memberFavoriteRegionRepository.existsByIdMemberIdAndIdLegalDistrictCode(memberId, legalDistrictCode)) {
             throw new CustomException(ErrorCode.FAVORITE_REGION_ALREADY_EXISTS);
         }
-        int limit = getLimitByRole(role);
-        if (limit != Integer.MAX_VALUE && memberFavoriteRegionRepository.countByIdMemberId(memberId) >= limit) {
-            throw new CustomException(ErrorCode.FAVORITE_REGION_LIMIT_EXCEEDED);
-        }
         MemberFavoriteRegion saved = memberFavoriteRegionRepository.save(MemberFavoriteRegion.of(memberId, legalDistrictCode));
         return new MemberFavoriteRegionDtos.Response(legalDistrictCode, legalDistrict.getName(), saved.getCreatedAt());
-    }
-
-    private int getLimitByRole(MemberRole role) {
-        return switch (role) {
-            case ADMIN -> Integer.MAX_VALUE;
-            default -> USER_MAX_FAVORITE_REGION_COUNT;
-        };
     }
 
     @Transactional

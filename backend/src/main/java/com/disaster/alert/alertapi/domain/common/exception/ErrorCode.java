@@ -21,7 +21,6 @@ public enum ErrorCode {
 
     USER_ALERT_NOT_FOUND(404, "A109", "사용자 재난 알림을 찾을 수 없습니다."),
     NOTIFICATION_LOG_NOT_FOUND(404, "NL404", "알림 내역을 찾을 수 없습니다."),
-    GUEST_REGION_LIMIT_EXCEEDED(400, "FCM400", "관심 지역은 최대 5개까지 등록할 수 있습니다."),
     FCM_TOKEN_FORBIDDEN(403, "FCM403", "본인 소유의 FCM 토큰만 삭제할 수 있습니다."),
 
     DISASTER_ALERT_NOT_FOUND(404, "D404", "공식 재난문자를 찾을 수 없습니다."),
@@ -43,7 +42,6 @@ public enum ErrorCode {
     INVALID_OPEN_API_TOKEN(401, "OA401", "OpenAPI Token이 유효하지 않습니다."),
 
     FAVORITE_REGION_ALREADY_EXISTS(409, "MR409", "이미 등록된 관심 지역입니다."),
-    FAVORITE_REGION_LIMIT_EXCEEDED(400, "MR400", "관심 지역은 최대 5개까지 등록할 수 있습니다."),
     FAVORITE_REGION_NOT_FOUND(404, "MR404", "등록되지 않은 관심 지역입니다."),
 
 

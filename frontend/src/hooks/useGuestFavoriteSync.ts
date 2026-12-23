@@ -35,7 +35,7 @@ export function useGuestFavoriteSync() {
             try {
               await addFavoriteRegion({ legalDistrictCode: region.legalDistrictCode });
             } catch {
-              // 한도 초과 등 개별 실패는 조용히 무시
+              // 중복 등 개별 실패는 조용히 무시
             }
           }
           clearGuest();

@@ -1,7 +1,6 @@
 package com.disaster.alert.alertapi.domain.member.controller;
 
 import com.disaster.alert.alertapi.domain.member.dto.MemberFavoriteRegionDtos;
-import com.disaster.alert.alertapi.domain.member.model.MemberRole;
 import com.disaster.alert.alertapi.domain.member.service.MemberFavoriteRegionService;
 import com.disaster.alert.alertapi.global.dto.ApiResponse;
 import jakarta.validation.Valid;
@@ -36,11 +35,10 @@ public class MemberFavoriteRegionController {
     @PostMapping
     public ResponseEntity<ApiResponse<MemberFavoriteRegionDtos.Response>> addFavoriteRegion(
             @AuthenticationPrincipal(expression = "id") Long memberId,
-            @AuthenticationPrincipal(expression = "role") MemberRole role,
             @Valid @RequestBody MemberFavoriteRegionDtos.AddRequest request
     ) {
         // 프론트에서 관심지역을 추가한 후 메시지에, region Name을 활용할 수도 있으니, 객체까지 반환하도록 함
-        MemberFavoriteRegionDtos.Response response = memberFavoriteRegionService.addFavoriteRegion(memberId, role, request.legalDistrictCode());
+        MemberFavoriteRegionDtos.Response response = memberFavoriteRegionService.addFavoriteRegion(memberId, request.legalDistrictCode());
         return ResponseEntity.status(HttpStatus.CREATED).body(ApiResponse.success("관심 지역이 추가되었습니다.", response));
     }
 
