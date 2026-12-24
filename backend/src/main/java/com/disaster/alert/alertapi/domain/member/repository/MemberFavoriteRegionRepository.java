@@ -11,7 +11,6 @@ public interface MemberFavoriteRegionRepository
 
     List<MemberFavoriteRegion> findByIdMemberId(Long memberId);
 
-    long countByIdMemberId(Long memberId);
 
     boolean existsByIdMemberIdAndIdLegalDistrictCode(Long memberId, String legalDistrictCode);
 
