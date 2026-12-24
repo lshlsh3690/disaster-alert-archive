@@ -1,6 +1,7 @@
 package com.disaster.alert.alertapi.domain.disasteralert.controller;
 
 import com.disaster.alert.alertapi.domain.disasteralert.dto.*;
+import com.disaster.alert.alertapi.domain.disasteralert.model.DashboardWindow;
 import com.disaster.alert.alertapi.domain.disasteralert.model.RegionCodeUnit;
 import com.disaster.alert.alertapi.domain.disasteralert.service.DisasterAlertService;
 import com.disaster.alert.alertapi.domain.useralert.service.UserDisasterAlertService;
@@ -206,12 +207,15 @@ public class DisasterAlertController {
     }
 
     /**
-     * 대시보드 요약 통계 (카운트만 반환하므로 lang 파라미터 없음).
+     * 대시보드 요약 통계 (카운트만 반환하므로 lang 파라미터 없음). 오늘과 최근 7일(KST, 오늘 포함) 건수를 함께 준다.
      */
     @GetMapping("/dashboard/summary")
     public ResponseEntity<DashboardSummaryResponse> getDashboardSummary() {
+        DashboardWindow window = DashboardWindow.now();
         long totalUserCount = userDisasterAlertService.countAllActive();
-        long todayUserCount = userDisasterAlertService.countTodayActive();
-        return ResponseEntity.ok(disasterAlertService.getDashboardSummary(todayUserCount, totalUserCount));
+        long todayUserCount = userDisasterAlertService.countActiveSince(window.todayStart());
+        long weekUserCount = userDisasterAlertService.countActiveSince(window.weekStart());
+        return ResponseEntity.ok(
+                disasterAlertService.getDashboardSummary(window, todayUserCount, weekUserCount, totalUserCount));
     }
 }

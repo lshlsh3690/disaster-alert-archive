@@ -20,8 +20,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.time.LocalDate;
-import java.time.ZoneId;
+import java.time.LocalDateTime;
 import java.util.Objects;
 
 @Slf4j
@@ -29,8 +28,6 @@ import java.util.Objects;
 @RequiredArgsConstructor
 @Transactional
 public class UserDisasterAlertService {
-
-    private static final ZoneId KST = ZoneId.of("Asia/Seoul");
 
     private final UserDisasterAlertRepository userDisasterAlertRepository;
     private final UserDisasterAlertRegionRepository userDisasterAlertRegionRepository;
@@ -178,9 +175,13 @@ public class UserDisasterAlertService {
         return userDisasterAlertRepository.countAllActive();
     }
 
+    /**
+     * 주어진 시각 이후에 올라온, 삭제되지 않은 사용자 제보 수를 센다.
+     * <p>예: 2026-12-18T00:00 → 최근 7일 제보 수
+     */
     @Transactional(readOnly = true)
-    public long countTodayActive() {
-        return userDisasterAlertRepository.countTodayActive(LocalDate.now(KST).atStartOfDay());
+    public long countActiveSince(LocalDateTime since) {
+        return userDisasterAlertRepository.countActiveCreatedSince(since);
     }
 
     /* -------------------- 헬퍼 -------------------- */

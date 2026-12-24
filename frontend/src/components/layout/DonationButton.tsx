@@ -13,15 +13,13 @@ export default function DonationButton() {
   const { t } = useTranslation();
   if (!DONATION_URL) return null;
   return (
-    <div className="mt-2">
-      <a
-        href={DONATION_URL}
-        target="_blank"
-        rel="noopener noreferrer"
-        className="inline-block rounded-[var(--radius-control)] border border-[var(--line)] px-3 py-1.5 font-medium text-[var(--text-body)] hover:bg-[var(--blue-soft)] hover:text-[var(--blue)]"
-      >
-        {t("donation")}
-      </a>
-    </div>
+    <a
+      href={DONATION_URL}
+      target="_blank"
+      rel="noopener noreferrer"
+      className="inline-block max-w-full rounded-[var(--radius-control)] border border-[var(--line)] px-3 py-1 font-medium text-[var(--text-body)] hover:bg-[var(--blue-soft)] hover:text-[var(--blue)]"
+    >
+      {t("donation")}
+    </a>
   );
 }

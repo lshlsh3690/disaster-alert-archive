@@ -6,6 +6,7 @@ import com.disaster.alert.alertapi.domain.common.exception.ErrorCode;
 import com.disaster.alert.alertapi.domain.disasteralert.constant.StatsCacheNames;
 import com.disaster.alert.alertapi.domain.disasteralert.dto.*;
 import com.disaster.alert.alertapi.domain.disasteralert.model.Agency;
+import com.disaster.alert.alertapi.domain.disasteralert.model.DashboardWindow;
 import com.disaster.alert.alertapi.domain.disasteralert.model.DisasterAlert;
 import com.disaster.alert.alertapi.domain.disasteralert.model.DisasterLevel;
 import com.disaster.alert.alertapi.domain.disasteralert.model.RegionCodeUnit;
@@ -39,7 +40,6 @@ import org.springframework.transaction.TransactionDefinition;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionTemplate;
 
-import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
@@ -562,11 +562,18 @@ public class DisasterAlertService {
         return new DisasterAlertStatResponse(total, regionStats, levelStats, typeStats);
     }
 
-    public DashboardSummaryResponse getDashboardSummary(long todayUserCount, long totalUserCount) {
-        long todayOfficial = disasterAlertRepository.countToday(LocalDate.now(KST).atStartOfDay());
+    /**
+     * 공식 재난문자 수를 오늘·최근 7일·전체로 세고, 호출 측이 같은 기간으로 센 사용자 제보 수와 합쳐 요약을 만든다.
+     * <p>예: window=(12-24 0시, 12-18 0시) → 공식 문자는 12-24 이후 건수와 12-18 이후 건수를 센다
+     */
+    public DashboardSummaryResponse getDashboardSummary(
+            DashboardWindow window, long todayUserCount, long weekUserCount, long totalUserCount) {
+        long todayOfficial = disasterAlertRepository.countCreatedSince(window.todayStart());
+        long weekOfficial = disasterAlertRepository.countCreatedSince(window.weekStart());
         long totalOfficial = disasterAlertRepository.count();
         long combined = totalOfficial + totalUserCount;
-        return new DashboardSummaryResponse(todayOfficial, todayUserCount, totalUserCount, combined);
+        return new DashboardSummaryResponse(
+                todayOfficial, todayUserCount, weekOfficial, weekUserCount, totalUserCount, combined);
     }
 
     /**

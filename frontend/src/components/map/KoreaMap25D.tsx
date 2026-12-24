@@ -10,6 +10,8 @@ import { useSigunguRegions, useEmdRegions } from "@/lib/queries/useMapRegions";
 import { BASE_VIEWBOX, fitViewBox, unionBBox, type BBox } from "@/lib/mapViewBox";
 import { useAnimatedViewBox } from "./useAnimatedViewBox";
 import { groupToMetros, Metro } from "@/ui/metros";
+import { isMapStatsPending } from "./statsPending";
+import { kstPeriodRange } from "@/lib/kstDate";
 import styles from "./KoreaMap25D.module.css";
 
 const skRegions = KOREA_SIDO.filter((r) => r.kind === "sk");
@@ -90,12 +92,6 @@ const colorForCount = (n: number, cap: number) => {
   const i = Math.min(2, Math.floor(t));
   return hexLerp(RAMP[i + 1], RAMP[i + 2], t - i);
 };
-
-function todayRange() {
-  const d = new Date();
-  const s = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-  return { startDate: s, endDate: s };
-}
 
 interface KoreaMap25DProps {
   height?: string;
@@ -182,11 +178,13 @@ export default function KoreaMap25D({
   const zoomed = level === "emd" || activeSido !== null; // 확대한 상태(지도 전체가 아님)
   const needSigunguData = level !== "sido";
 
-  const today = useMemo(() => todayRange(), []);
-  const dateParams = params ?? (todayOnly ? today : {});
+  // 브라우저 시간대가 한국이 아니어도 한국 날짜의 오늘을 센다
+  const today = useMemo(() => kstPeriodRange("today", Date.now()), []);
+  const dateParams = useMemo<AlertSearchRequest>(() => params ?? (todayOnly ? today : {}), [params, todayOnly, today]);
 
   // 시도 단계: 기존 이름 기준 시도 통계 / 시군구·읍면동 단계: 코드 기준 통계 — 폴리곤 코드와 직접 매칭
-  const { data: sidoData } = useSidoStats(dateParams);
+  const sidoQuery = useSidoStats(dateParams);
+  const sidoData = sidoQuery.data;
   const statsQuery = useRegionCodeStats(dateParams, level === "emd" ? "EMD" : "SIGUNGU", level !== "sido");
   const sigunguQuery = useSigunguRegions(needSigunguData);
   const emdQuery = useEmdRegions(drillSigungu !== null ? drillSigungu.slice(0, 2) : null);
@@ -254,9 +252,10 @@ export default function KoreaMap25D({
       .map((r) => ({ key: r.c, label: r.n, d: r.d, c: r.p }));
   }, [level, activeSido, drillSigungu, sigunguQuery.data, emdQuery.data]);
 
-  // 통계 쿼리는 keepPreviousData 라 단위가 바뀐 직후(시군구→읍면동)에는 이전 단위의 코드 목록이 남아 있다.
-  // 그대로 칠하면 모든 구역이 거짓 "0건"으로 보이므로, 새 응답이 올 때까지는 건수를 모르는 상태로 둔다.
-  const statsPending = level !== "sido" && (statsQuery.isPending || statsQuery.isPlaceholderData);
+  // 통계 쿼리는 keepPreviousData 라 단위(시군구→읍면동)나 기간이 바뀐 직후에는 이전 값이 남아 있다.
+  // 그대로 칠하면 거짓 "0건"이나 이전 기간의 건수·색이 보이므로, 새 응답이 올 때까지는 건수를 모르는 상태로 둔다.
+  // 시도 단계는 시도 통계, 그 아래 단계는 코드 통계를 기다린다.
+  const statsPending = isMapStatsPending(level === "sido" ? sidoQuery : statsQuery);
 
   const countMap = useMemo(() => {
     const m = new Map<string, number>();
@@ -514,13 +513,12 @@ export default function KoreaMap25D({
         q.set("sido", sido);
         if (rest.length > 0) q.set("sigungu", rest.join(" "));
       }
-      if (todayOnly) {
-        q.set("startDate", today.startDate);
-        q.set("endDate", today.endDate);
-      }
+      // 지도가 센 기간(오늘 또는 넘겨받은 기간) 그대로 목록을 좁힌다
+      if (dateParams.startDate) q.set("startDate", dateParams.startDate);
+      if (dateParams.endDate) q.set("endDate", dateParams.endDate);
       router.push(`/alerts?${q.toString()}#list`);
     },
-    [onSelect, onRegionSelect, todayOnly, today, router]
+    [onSelect, onRegionSelect, dateParams, router]
   );
 
   // 시도를 누르면 그 시도의 시군구로, 시군구를 누르면 그 시군구의 읍면동으로 확대하고, 읍면동을 누르면 알림 목록으로 이동한다.
@@ -676,7 +674,7 @@ export default function KoreaMap25D({
           viewBox={`${viewBox.x} ${viewBox.y} ${viewBox.w} ${viewBox.h}`}
           className={`${styles.svg} korea-map__svg`}
           role="img"
-          aria-label={t("dashboard.mapAriaLabel")}
+          aria-label={countLabel ? t("dashboard.mapAriaLabelRange", { label: countLabel }) : t("dashboard.mapAriaLabel")}
           aria-busy={statsPending}
           onMouseLeave={onLeave}
         >
@@ -827,7 +825,7 @@ export default function KoreaMap25D({
         </span>
         <span className={styles.legendScale}>
           <span>0{mapUnit}</span>
-          <span>{t("dashboard.legendMax", { count: colorCap })}</span>
+          <span>{statsPending ? "…" : t("dashboard.legendMax", { count: colorCap })}</span>
         </span>
       </div>
     </div>

@@ -93,6 +93,8 @@ export type LatestAlert = z.infer<typeof ZLatestAlert>;
 export const ZDashboardSummary = z.object({
   todayOfficialCount: z.number(),
   todayUserCount: z.number(),
+  weekOfficialCount: z.number(), // 최근 7일(KST 오늘 포함)
+  weekUserCount: z.number(),
   totalUserCount: z.number(),
   totalCombinedCount: z.number(),
 });
