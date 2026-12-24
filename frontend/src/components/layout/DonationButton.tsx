@@ -17,7 +17,7 @@ export default function DonationButton() {
       href={DONATION_URL}
       target="_blank"
       rel="noopener noreferrer"
-      className="inline-block shrink-0 whitespace-nowrap rounded-[var(--radius-control)] border border-[var(--line)] px-3 py-1 font-medium text-[var(--text-body)] hover:bg-[var(--blue-soft)] hover:text-[var(--blue)]"
+      className="inline-block max-w-full rounded-[var(--radius-control)] border border-[var(--line)] px-3 py-1 font-medium text-[var(--text-body)] hover:bg-[var(--blue-soft)] hover:text-[var(--blue)]"
     >
       {t("donation")}
     </a>

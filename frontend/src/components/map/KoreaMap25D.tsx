@@ -674,7 +674,7 @@ export default function KoreaMap25D({
           viewBox={`${viewBox.x} ${viewBox.y} ${viewBox.w} ${viewBox.h}`}
           className={`${styles.svg} korea-map__svg`}
           role="img"
-          aria-label={t("dashboard.mapAriaLabel")}
+          aria-label={countLabel ? t("dashboard.mapAriaLabelRange", { label: countLabel }) : t("dashboard.mapAriaLabel")}
           aria-busy={statsPending}
           onMouseLeave={onLeave}
         >

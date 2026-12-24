@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useState, type KeyboardEvent } from "react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useDashboardSummary } from "@/lib/queries/useAlerts";
@@ -40,6 +40,20 @@ const KST_STAMP = new Intl.DateTimeFormat("en-CA", {
 function kstStamp(ms: number) {
   const p = Object.fromEntries(KST_STAMP.formatToParts(new Date(ms)).map((x) => [x.type, x.value]));
   return `${p.year}.${p.month}.${p.day} ${p.hour}:${p.minute}`;
+}
+
+/**
+ * 기간 라디오 그룹의 방향키 조작. 오른쪽·아래는 다음, 왼쪽·위는 이전 기간을 고르고 초점도 함께 옮긴다.
+ * <p>예: 최근 7일에서 ← → 오늘 선택 + 오늘 버튼에 초점
+ */
+function onPeriodKeyDown(e: KeyboardEvent<HTMLButtonElement>, current: HomePeriod, select: (p: HomePeriod) => void) {
+  const step = e.key === "ArrowRight" || e.key === "ArrowDown" ? 1 : e.key === "ArrowLeft" || e.key === "ArrowUp" ? -1 : 0;
+  if (step === 0) return;
+  e.preventDefault();
+  const next = HOME_PERIODS[(HOME_PERIODS.indexOf(current) + step + HOME_PERIODS.length) % HOME_PERIODS.length];
+  select(next);
+  const buttons = e.currentTarget.parentElement?.querySelectorAll<HTMLButtonElement>('[role="radio"]');
+  buttons?.[HOME_PERIODS.indexOf(next)]?.focus();
 }
 
 export default function HomeClient() {
@@ -98,7 +112,15 @@ export default function HomeClient() {
           <div className="dash-segs">
             <div className="krds-segment dash-seg" role="radiogroup" aria-label={t("dashboard.periodLabel")}>
               {HOME_PERIODS.map((p) => (
-                <button key={p} type="button" role="radio" aria-checked={period === p} onClick={() => setPeriod(p)}>
+                <button
+                  key={p}
+                  type="button"
+                  role="radio"
+                  aria-checked={period === p}
+                  tabIndex={period === p ? 0 : -1}
+                  onClick={() => setPeriod(p)}
+                  onKeyDown={(e) => onPeriodKeyDown(e, period, setPeriod)}
+                >
                   {t(`dashboard.period.${p}`)}
                 </button>
               ))}
