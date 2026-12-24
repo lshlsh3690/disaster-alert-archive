@@ -127,6 +127,16 @@ export const i18n = {
     footer: "© 2025 재난 안전문자 플랫폼 | 문의: lshlsh3690@gmail.com",
     donation: "☕ 후원하기 (Buy Me a Coffee)",
 
+    // 후원 감사 페이지
+    thanks: {
+      title: "후원해 주신 분들",
+      breadcrumbHome: "홈",
+      description: "Buy Me a Coffee로 후원해 주셔서 고맙습니다. 공개로 후원하신 분만 표시합니다.",
+      empty: "아직 공개로 후원해 주신 분이 없습니다.",
+      unavailable: "지금은 후원자 목록을 보여 드릴 수 없습니다.",
+      anonymous: "익명의 후원자",
+    },
+
     login: {
       title: "로그인",
       submit: "로그인",
@@ -719,6 +729,15 @@ export const i18n = {
     footer: "© 2025 Disaster Alert Platform | Contact: lshlsh3690@gmail.com",
     donation: "☕ Support us (Buy Me a Coffee)",
 
+    thanks: {
+      title: "Our supporters",
+      breadcrumbHome: "Home",
+      description: "Thank you for supporting us on Buy Me a Coffee. Only public supporters are listed.",
+      empty: "No public supporters yet.",
+      unavailable: "The supporter list can't be shown right now.",
+      anonymous: "Anonymous supporter",
+    },
+
     login: {
       title: "Log In",
       submit: "Log In",
@@ -1239,6 +1258,15 @@ export const i18n = {
     footer: "© 2025 災害速報プラットフォーム | お問い合わせ: lshlsh3690@gmail.com",
     donation: "☕ 支援する (Buy Me a Coffee)",
 
+    thanks: {
+      title: "ご支援くださった方々",
+      breadcrumbHome: "ホーム",
+      description: "Buy Me a Coffee でのご支援、ありがとうございます。公開でご支援くださった方のみ表示しています。",
+      empty: "まだ公開でご支援くださった方はいません。",
+      unavailable: "現在、支援者の一覧を表示できません。",
+      anonymous: "匿名の支援者",
+    },
+
     login: {
       title: "ログイン",
       submit: "ログイン",
@@ -1758,6 +1786,15 @@ export const i18n = {
 
     footer: "© 2025 灾害预警平台 | 联系方式: lshlsh3690@gmail.com",
     donation: "☕ 赞助我们 (Buy Me a Coffee)",
+
+    thanks: {
+      title: "赞助者名单",
+      breadcrumbHome: "首页",
+      description: "感谢您通过 Buy Me a Coffee 赞助我们。这里只显示公开赞助的赞助者。",
+      empty: "目前还没有公开赞助的赞助者。",
+      unavailable: "暂时无法显示赞助者名单。",
+      anonymous: "匿名赞助者",
+    },
 
     login: {
       title: "登录",

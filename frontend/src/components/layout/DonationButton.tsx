@@ -7,7 +7,7 @@ const DONATION_URL = process.env.NEXT_PUBLIC_BUYMEACOFFEE_URL?.trim();
 
 /**
  * Buy Me a Coffee 후원 링크. NEXT_PUBLIC_BUYMEACOFFEE_URL 이 비어 있으면 아무것도 그리지 않는다.
- * 후원 대가(혜택)나 후원자 목록은 두지 않는다.
+ * 후원 대가(혜택)는 두지 않는다. 공개 후원자 목록은 /thanks 에 있다.
  */
 export default function DonationButton() {
   const { t } = useTranslation();
