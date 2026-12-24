@@ -222,7 +222,7 @@ function AlertsClientInner() {
     const qs = new URLSearchParams();
     if (v.sido) qs.set("sido", v.sido);
     if (v.sigungu) qs.set("sigungu", v.sigungu);
-    // 날짜는 비어 있어도 키를 남긴다. 날짜 키가 아예 없는 URL 은 "오늘"로 채워지므로(parseAlertsSearchForm),
+    // 날짜는 비어 있어도 키를 남긴다. 날짜 키가 아예 없는 URL 은 "최근 7일"로 채워지므로(parseAlertsSearchForm),
     // 사용자가 날짜를 지우고 검색했을 때(전체 기간)는 빈 값(`startDate=&endDate=`)으로 그 의도를 남겨야 한다.
     qs.set("startDate", v.startDate ?? "");
     qs.set("endDate", v.endDate ?? "");
@@ -234,7 +234,7 @@ function AlertsClientInner() {
   };
 
   const onReset = () => {
-    // 초기화는 처음 들어온 상태(날짜 = 오늘)로 돌린다. 이미 /alerts 에 쿼리 없이 있으면 URL 이 그대로라 URL 동기화
+    // 초기화는 처음 들어온 상태(날짜 = 최근 7일)로 돌린다. 이미 /alerts 에 쿼리 없이 있으면 URL 이 그대로라 URL 동기화
     // effect 가 다시 돌지 않으므로, 기본값을 여기서 직접 폼과 조회 조건에 넣는다.
     const defaults = parseAlertsSearchForm(new URLSearchParams());
     reset({ startDate: defaults.startDate, endDate: defaults.endDate });
@@ -256,7 +256,7 @@ function AlertsClientInner() {
     router.push(`/alerts?${qs.toString()}`, { scroll: false });
   }, [searchParams, router]);
 
-  // 통계 링크는 목록이 실제로 쓰는 날짜를 넘긴다. URL 에 날짜 키가 없으면 목록은 오늘로 조회하는데(parseAlertsSearchForm),
+  // 통계 링크는 목록이 실제로 쓰는 날짜를 넘긴다. URL 에 날짜 키가 없으면 목록은 최근 7일로 조회하는데(parseAlertsSearchForm),
   // URL 을 그대로 넘기면 /stats 는 날짜 없음 = 전체 기간으로 열린다. /stats 는 빈 값("")을 "전체"로 바꾸지 않고 그대로
   // 조회 조건에 넣으므로, 전체 기간이면 빈 키를 남기지 않고 키를 뺀다.
   const statsQs = new URLSearchParams(searchParams.toString());
