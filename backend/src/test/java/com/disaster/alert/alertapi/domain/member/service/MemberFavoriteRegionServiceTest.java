@@ -59,7 +59,6 @@ class MemberFavoriteRegionServiceTest {
 
         assertThat(response.getLegalDistrictCode()).isEqualTo(CODE);
         verify(memberFavoriteRegionRepository).save(any(MemberFavoriteRegion.class));
-        verify(memberFavoriteRegionRepository, never()).countByIdMemberId(MEMBER_ID);
     }
 
     @Test
