@@ -52,6 +52,10 @@ logging:
 server:
   port: 8080
 
+# Buy Me a Coffee 웹훅의 Signing Secret. 비어 있으면 모든 웹훅을 거절한다.
+bmc:
+  webhook-secret: ${BMC_WEBHOOK_SECRET:}
+
 cookie:
   secure: false  # 로컬 http 개발용. 운영은 application-prod.yml 에서 true
   domain: ${COOKIE_DOMAIN:}  # 로컬은 비워둠, 운영은 env로 주입
