@@ -10,6 +10,7 @@
 | [다른 임베딩 모델로 재클러스터링](#다른-임베딩-모델로-재클러스터링) | `backfill` → `eval` | 모델 임베딩(유료 모델만) + LLM 판정 | 직접 종료 → 자동 종료 |
 | [사건/비사건 분류기 평가](#사건비사건-분류기-평가) | `alert-kind-eval` | 라벨 1건당 약 $0.0003 | 자동 종료 |
 | [사건/비사건 분류 백필](#사건비사건-분류-백필) | `alert-kind-backfill` | 미분류 1건당 약 $0.0003 | 직접 종료 |
+| [판사·폴백 모델 비교](#판사폴백-모델-비교) | 없음(Gradle) | **유료**(`--confirm-paid` 필요) | 자동 종료 |
 | [법정동 매핑 백필](#법정동-매핑-백필) | `region-backfill` | 없음 | 직접 종료 |
 | [누락 기간 알림 백필](#누락-기간-알림-백필) | `alert-missing-backfill` | 없음 | 직접 종료 |
 
@@ -274,3 +275,19 @@ BACKFILL_FROM_DATE=20260830 ./gradlew bootRun --args="--spring.profiles.active=a
 한 번에 최대 5만 건(1,000건씩 50페이지)만 조회하고, 응답이 비거나 파싱에 실패해도 멈춘 뒤 완료 로그를 남긴다. 끝나면 진행 로그의 `누적 조회 N/M` 에서 N 과 M 이 같은지 확인한다. 다르면 시작 날짜를 늦춰 다시 돌린다.
 
 > 위 두 도구는 `--spring.datasource.url` 이 없으면 `.env` 의 DB 에 저장한다. 다른 DB 에 넣으려면 그 옵션을 함께 준다.
+
+## 판사·폴백 모델 비교
+
+라벨 272쌍으로 후보 모델이 판사와 클러스터링 폴백을 얼마나 해내는지 센다. 방법과 탈락 규칙은 [candidate-selection.md](../../specs/judge-candidate-selection/candidate-selection.md) 6절에 있다. DB 에 접속하지 않는다. `backend/` 에서 실행한다.
+
+```bash
+./gradlew modelComparison                                  # 무료: 문제 수와 예상 비용만
+./gradlew modelComparison --args="run --confirm-paid"      # 유료: 폴백·판사, 기준선+API 후보, 3회
+./gradlew modelComparison --args="report"                  # 무료: 저장된 결과를 다시 센다
+```
+
+- 키는 환경변수 `OPENAI_API_KEY` 에서만 읽는다. 운영 키를 쓰면 분당 토큰 한도를 운영 번역·판정과 나눠 쓴다.
+- 옵션: `--role=fallback|judge`, `--models=gpt-6-luna,gpt-5.6-luna`, `--runs=3`, `--max-usd=8`, `--out=<폴더>`.
+- 결과는 `evaluation/results/model-comparison/` 에 호출마다 한 줄씩 쌓이고 `report.md` 로 요약된다. 다시 실행하면 빠진 호출만 채운다.
+- 로컬 모델은 `llama-server` 를 따로 띄우고 `LOCAL_LLM_URL=http://127.0.0.1:<포트>` 와 `--models=local:<이름>` 을 준다. 운영 `disaster-llama`(임베딩, 8081)는 쓰지 않는다. 기준선 결과가 같은 폴더에 있어야 센다.
+- 입력 스냅샷 `datasets/model-comparison-input.json` 은 [export_model_comparison_input.sql](scripts/export_model_comparison_input.sql) 로 만들었다(SELECT 만 한다). 라벨 셋이 바뀌면 다시 만든다.
