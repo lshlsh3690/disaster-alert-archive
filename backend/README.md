@@ -139,11 +139,10 @@ Q-클래스는 컴파일 시 `src/main/generated` 에 생성된다 (`build.gradl
   2026-08-11 에 제거했다(시드가 없어 지역명이 영어로 나오는 반쪽 상태였고 오역 검증 수단도 없었다).
   새 언어를 추가할 땐 `SupportedLanguage`, `OpenAiTranslationClient.LANGUAGE_NAMES`, 법정동 시드
   마이그레이션, 프론트 `constants/language.ts`·`i18n.ts` 를 함께 늘려야 한다.
-- **번역만 상위 모델(`gpt-4o`)을 쓴다** — `spring.ai.openai.chat` 기본값은 `gpt-4o-mini` 지만
-  `OpenAiTranslationClient.MODEL` 이 per-call 로 오버라이드한다. **mini 로 내리지 말 것** —
-  TH 제거로 최초 상향 사유는 소멸했지만 실제로 되돌려 보니 JA 에서 발신기관 한자 표기 7/10→5/10,
-  `폭염`→`猛暑` 6/6→2/6 로 후퇴했다(수치는 해당 상수 javadoc). 지명·용어를 시드/대조표로
-  떼어낸 뒤에야 재검토 대상이다.
+- **번역만 다른 모델(`gpt-6-luna`)을 쓴다** — `spring.ai.openai.chat` 기본값은 `gpt-4o-mini` 지만
+  `OpenAiTranslationClient.MODEL` 이 per-call 로 오버라이드한다(`reasoning_effort` `none`, 온도 0).
+  2026-12-26 에 종료 예정인 `gpt-4o` 에서 바꿨다. 일본어 결과가 20자 이상인데 가나가 없으면 한 번 다시 부른다.
+  비교 수치는 `specs/005-translation-pipeline/model-selection.md`.
 - **시도 코드 파생(`substring(0,2)`)에 공용 헬퍼가 없다** — `AlertNotificationService`,
   `EventClusteringService`, `DisasterAlertRepositoryImpl` 에 각각 구현돼 있다. 지역 매칭을 건드릴 때 셋을 함께 본다.
 - **자동 알림 경로가 없다** — 2026-08-12 에 Sentry 를 제거해서, 장애를 알아채는 수단은 로그뿐이다.

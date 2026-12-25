@@ -8,7 +8,7 @@
 키는 환경변수가 없으면 화면에 보이지 않게 입력받고, 어느 파일에도 쓰지 않는다.
 표준 라이브러리만 쓴다.
 """
-import argparse, getpass, hashlib, html, http.client, json, os, random, re, sys, textwrap, time
+import argparse, getpass, hashlib, html, http.client, json, os, random, re, sys, textwrap, time, unicodedata
 import urllib.error, urllib.request
 from pathlib import Path
 
@@ -42,14 +42,15 @@ TERMS = {
 }
 
 # 지명 시드에는 옛 한자, 번체, 오기(谷成郡)가 섞여 있다. 양쪽을 한 글자체로 바꿔 견준다
-VARIANT_CHARS = str.maketrans("區淸榮荣龜龟實实靈灵濟济寧羅驪蓮蘆", "区清栄栄亀亀実実霊霊済済宁罗骊莲芦")
+VARIANT_CHARS = str.maketrans("區淸榮荣龜龟實实靈灵濟济寧羅驪蓮蘆德", "区清栄栄亀亀実実霊霊済済宁罗骊莲芦徳")
 EN_PROVINCES = {"Gyeongsangbuk": "North Gyeongsang", "Gyeongsangnam": "South Gyeongsang",
                 "Chungcheongbuk": "North Chungcheong", "Chungcheongnam": "South Chungcheong",
                 "Jeollabuk": "North Jeolla", "Jeollanam": "South Jeolla"}
 
 
 def norm(s):
-    return s.translate(VARIANT_CHARS).replace("谷成", "谷城").lower()
+    # NFKC : 시드에 섞인 호환용 한자(麟 U+F9F3 등)를 보통 한자로 바꾼다
+    return unicodedata.normalize("NFKC", s).translate(VARIANT_CHARS).replace("谷成", "谷城").lower()
 
 
 def load_prompt_template():
