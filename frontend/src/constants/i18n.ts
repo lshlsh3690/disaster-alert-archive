@@ -85,6 +85,11 @@ export const i18n = {
 
     // 재난 문자 상세
     alertDetail: {
+      recipientTitle: "문자 수신 지역",
+      recipientNote: "재난이 발생한 위치가 아니라 이 문자를 받은 지역입니다.",
+      recipientNationwide: "전국",
+      recipientZoom: "수신 지역 확대",
+      recipientMissing: "정확한 범위를 표시하지 못한 지역(상위 지역을 대신 칠했을 수 있음): {names}",
       title: "재난 문자 상세",
       notFound: "데이터가 없습니다.",
       original: "원문",
@@ -680,6 +685,11 @@ export const i18n = {
     },
 
     alertDetail: {
+      recipientTitle: "Alert recipient areas",
+      recipientNote: "These are the areas that received this message, not where the disaster occurred.",
+      recipientNationwide: "Nationwide",
+      recipientZoom: "Recipient areas, zoomed in",
+      recipientMissing: "Areas not drawn exactly (a larger area may be shaded instead): {names}",
       title: "Alert Details",
       notFound: "No data available.",
       original: "Original",
@@ -1200,6 +1210,11 @@ export const i18n = {
     },
 
     alertDetail: {
+      recipientTitle: "メッセージ受信地域",
+      recipientNote: "災害の発生場所ではなく、このメッセージを受信した地域です。",
+      recipientNationwide: "全国",
+      recipientZoom: "受信地域の拡大図",
+      recipientMissing: "正確な範囲を表示できなかった地域（上位の地域を代わりに塗っている場合があります）: {names}",
       title: "災害速報詳細",
       notFound: "データがありません。",
       original: "原文",
@@ -1720,6 +1735,11 @@ export const i18n = {
     },
 
     alertDetail: {
+      recipientTitle: "短信接收地区",
+      recipientNote: "这是收到该短信的地区，并非灾害发生地点。",
+      recipientNationwide: "全国",
+      recipientZoom: "接收地区放大图",
+      recipientMissing: "未能准确显示范围的地区（可能以上级地区代替着色）：{names}",
       title: "灾害预警详情",
       notFound: "暂无数据。",
       original: "原文",

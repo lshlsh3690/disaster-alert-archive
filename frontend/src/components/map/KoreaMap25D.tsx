@@ -41,7 +41,7 @@ const RegionLayer = memo(function RegionLayer({
   className,
   fillRule,
 }: {
-  regions: RenderRegion[];
+  regions: Pick<RenderRegion, "key" | "d">[];
   fillFor: (key: string) => string;
   className: string;
   fillRule: "evenodd" | undefined;
@@ -93,7 +93,21 @@ const colorForCount = (n: number, cap: number) => {
   return hexLerp(RAMP[i + 1], RAMP[i + 2], t - i);
 };
 
+/** 재난문자 수신 지역 표시. 건수 색·통계·조작 없이 넘겨받은 구역만 칠한다 */
+export interface MapRecipient {
+  shapes: Pick<RenderRegion, "key" | "d">[];
+  /** 주면 이 상자로 확대하고 시군구 경계를 바탕에 깐다. 없으면 전국 */
+  zoom?: BBox;
+  /** 작아서 안 보이는 수신 지역의 위치를 알려 주는 원의 중심 */
+  ring?: [number, number] | null;
+  ariaLabel: string;
+}
+const RECIPIENT_FILL = "#256ef4"; // 사이트 기본 파랑. 긴급 단계 색(주황·빨강)과 겹치지 않는다
+const recipientFill = () => RECIPIENT_FILL;
+
 interface KoreaMap25DProps {
+  /** 주면 건수 지도가 아니라 수신 지역 지도가 된다 */
+  recipient?: MapRecipient;
   height?: string;
   depth?: number; // 지도 두께(viewBox 단위)
   raise?: number; // 호버 시 솟아오르는 높이
@@ -148,6 +162,7 @@ export default function KoreaMap25D({
   focusSido,
   focusSigungu,
   onStatusChange,
+  recipient,
 }: KoreaMap25DProps) {
   const { t } = useTranslation();
   const router = useRouter();
@@ -173,9 +188,10 @@ export default function KoreaMap25D({
   const [drillSido, setDrillSido] = useState<string | null>(null);
   const [drillSigungu, setDrillSigungu] = useState<string | null>(null);
   const activeSido = mode === "sido" ? drillSido : null;
-  const level: MapLevel =
-    drillSigungu !== null ? "emd" : mode === "sigungu" || activeSido !== null ? "sigungu" : "sido";
-  const zoomed = level === "emd" || activeSido !== null; // 확대한 상태(지도 전체가 아님)
+  const level: MapLevel = recipient
+    ? recipient.zoom ? "sigungu" : "sido"
+    : drillSigungu !== null ? "emd" : mode === "sigungu" || activeSido !== null ? "sigungu" : "sido";
+  const zoomed = recipient ? !!recipient.zoom : level === "emd" || activeSido !== null; // 확대한 상태(지도 전체가 아님)
   const needSigunguData = level !== "sido";
 
   // 브라우저 시간대가 한국이 아니어도 한국 날짜의 오늘을 센다
@@ -183,9 +199,9 @@ export default function KoreaMap25D({
   const dateParams = useMemo<AlertSearchRequest>(() => params ?? (todayOnly ? today : {}), [params, todayOnly, today]);
 
   // 시도 단계: 기존 이름 기준 시도 통계 / 시군구·읍면동 단계: 코드 기준 통계 — 폴리곤 코드와 직접 매칭
-  const sidoQuery = useSidoStats(dateParams);
+  const sidoQuery = useSidoStats(dateParams, !recipient);
   const sidoData = sidoQuery.data;
-  const statsQuery = useRegionCodeStats(dateParams, level === "emd" ? "EMD" : "SIGUNGU", level !== "sido");
+  const statsQuery = useRegionCodeStats(dateParams, level === "emd" ? "EMD" : "SIGUNGU", !recipient && level !== "sido");
   const sigunguQuery = useSigunguRegions(needSigunguData);
   const emdQuery = useEmdRegions(drillSigungu !== null ? drillSigungu.slice(0, 2) : null);
 
@@ -255,7 +271,7 @@ export default function KoreaMap25D({
   // 통계 쿼리는 keepPreviousData 라 단위(시군구→읍면동)나 기간이 바뀐 직후에는 이전 값이 남아 있다.
   // 그대로 칠하면 거짓 "0건"이나 이전 기간의 건수·색이 보이므로, 새 응답이 올 때까지는 건수를 모르는 상태로 둔다.
   // 시도 단계는 시도 통계, 그 아래 단계는 코드 통계를 기다린다.
-  const statsPending = isMapStatsPending(level === "sido" ? sidoQuery : statsQuery);
+  const statsPending = !recipient && isMapStatsPending(level === "sido" ? sidoQuery : statsQuery);
 
   const countMap = useMemo(() => {
     const m = new Map<string, number>();
@@ -332,10 +348,11 @@ export default function KoreaMap25D({
   // 확대 영역(viewBox). 읍면동 단계는 시군구 경계 상자로, 시도를 확대한 시군구 단계는 시도 영역으로, 아니면 지도 전체로
   // 부드럽게 이동한다. 확대할 데이터가 아직 오지 않았으면 도착할 때까지 지도 전체에 머문다.
   const targetViewBox = useMemo(() => {
+    if (recipient?.zoom) return fitViewBox(recipient.zoom);
     if (level === "emd") return drilledSigungu?.b ? fitViewBox(drilledSigungu.b) : BASE_VIEWBOX;
     if (activeSido !== null && sidoBBox) return fitViewBox(sidoBBox);
     return BASE_VIEWBOX;
-  }, [level, drilledSigungu, activeSido, sidoBBox]);
+  }, [recipient?.zoom, level, drilledSigungu, activeSido, sidoBBox]);
   const viewBox = useAnimatedViewBox(targetViewBox);
   // 확대할수록 호버 입체감(솟아오르는 높이)도 같은 비율로 줄여 화면에서 보이는 크기를 일정하게 유지한다.
   // 솟아오름(lift)은 항상 "기본 배율 기준 단위"(0~raise)로 보관하고 그릴 때만 zoom 을 곱한다. 확대 애니메이션 도중에
@@ -482,7 +499,7 @@ export default function KoreaMap25D({
 
   // 확대한 상태에서 Esc 로 한 단계 위로 돌아간다
   useEffect(() => {
-    if (!zoomed) return;
+    if (!zoomed || recipient) return;
     const onKey = (e: KeyboardEvent) => {
       const el = e.target as HTMLElement | null;
       if (el && (el.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName))) return;
@@ -490,7 +507,7 @@ export default function KoreaMap25D({
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [zoomed, goBack]);
+  }, [zoomed, recipient, goBack]);
 
   // kind: "sido" 는 시도명 그대로, "district" 는 공식 명칭 "시도 시군구 [읍면동]" 을 나눠서 보낸다.
   const goToAlerts = useCallback(
@@ -617,54 +634,56 @@ export default function KoreaMap25D({
   return (
     <div className={`${styles.koreaMap} korea-map`}>
       <div ref={containerRef} className={`${styles.canvas} korea-map__canvas`} style={{ height }}>
-        <div className={`${styles.controls} ${compact ? styles.controlsCompact : ""}`}>
-          {/* 보기 단위: 선택지를 접어 두지 않고 항상 펼쳐 보여 준다(드롭다운은 화살표 아래에 뭐가 있는지 알 수 없었다) */}
-          {showModeToggle && (
-            <div className={`krds-segment ${styles.segmented}`} role="radiogroup" aria-label={t("dashboard.mapViewLabel")}>
-              {MAP_MODES.map((m) => (
-                <button
-                  key={m}
-                  type="button"
-                  role="radio"
-                  aria-checked={mode === m}
-                  className={styles.segment}
-                  onClick={() => onModeChange(m)}
-                >
-                  {modeLabels[m]}
-                </button>
-              ))}
-            </div>
-          )}
+        {!recipient && (
+          <div className={`${styles.controls} ${compact ? styles.controlsCompact : ""}`}>
+            {/* 보기 단위: 선택지를 접어 두지 않고 항상 펼쳐 보여 준다(드롭다운은 화살표 아래에 뭐가 있는지 알 수 없었다) */}
+            {showModeToggle && (
+              <div className={`krds-segment ${styles.segmented}`} role="radiogroup" aria-label={t("dashboard.mapViewLabel")}>
+                {MAP_MODES.map((m) => (
+                  <button
+                    key={m}
+                    type="button"
+                    role="radio"
+                    aria-checked={mode === m}
+                    className={styles.segment}
+                    onClick={() => onModeChange(m)}
+                  >
+                    {modeLabels[m]}
+                  </button>
+                ))}
+              </div>
+            )}
 
-          {emdWide.length > 0 && (
-            <div className={styles.wideNote} role="note">
-              {emdWide.map((w) => t("dashboard.mapWideBanner", { name: w.name, count: w.count })).join(" · ")}
-            </div>
-          )}
+            {emdWide.length > 0 && (
+              <div className={styles.wideNote} role="note">
+                {emdWide.map((w) => t("dashboard.mapWideBanner", { name: w.name, count: w.count })).join(" · ")}
+              </div>
+            )}
 
-          {zoomed && (
-            <div className={styles.drillBar}>
-              <button type="button" className={styles.drillBack} onClick={goBack}>
-                ← {backLabel}
-              </button>
-              {drillTitle && <span className={styles.drillName}>{drillTitle}</span>}
-              {/* 목록 페이지에 붙인 경우(onRegionSelect)는 확대하는 클릭이 이미 목록 필터를 바꾸므로 "알림 목록 보기" 가 필요 없다 */}
-              {drillTitle && !onRegionSelect && (
-                <button
-                  type="button"
-                  className={styles.drillGo}
-                  onClick={() =>
-                    level === "emd"
-                      ? goToAlerts(drilledSigungu?.n ?? "", "district")
-                      : goToAlerts(drilledSido?.ko ?? "", "sido")
-                  }
-                >
-                  {t("dashboard.mapViewAlerts")}
+            {zoomed && (
+              <div className={styles.drillBar}>
+                <button type="button" className={styles.drillBack} onClick={goBack}>
+                  ← {backLabel}
                 </button>
-              )}
-            </div>
-          )}
-        </div>
+                {drillTitle && <span className={styles.drillName}>{drillTitle}</span>}
+                {/* 목록 페이지에 붙인 경우(onRegionSelect)는 확대하는 클릭이 이미 목록 필터를 바꾸므로 "알림 목록 보기" 가 필요 없다 */}
+                {drillTitle && !onRegionSelect && (
+                  <button
+                    type="button"
+                    className={styles.drillGo}
+                    onClick={() =>
+                      level === "emd"
+                        ? goToAlerts(drilledSigungu?.n ?? "", "district")
+                        : goToAlerts(drilledSido?.ko ?? "", "sido")
+                    }
+                  >
+                    {t("dashboard.mapViewAlerts")}
+                  </button>
+                )}
+              </div>
+            )}
+          </div>
+        )}
 
         {geoLoading && <div className={styles.status}>{t("dashboard.mapLoading")}</div>}
         {geoError && <div className={styles.status}>{t("dashboard.mapLoadError")}</div>}
@@ -672,9 +691,9 @@ export default function KoreaMap25D({
         <svg
           ref={svgRef}
           viewBox={`${viewBox.x} ${viewBox.y} ${viewBox.w} ${viewBox.h}`}
-          className={`${styles.svg} korea-map__svg`}
+          className={`${styles.svg}${recipient?.zoom ? ` ${styles.svgClipped}` : ""} korea-map__svg`}
           role="img"
-          aria-label={countLabel ? t("dashboard.mapAriaLabelRange", { label: countLabel }) : t("dashboard.mapAriaLabel")}
+          aria-label={recipient?.ariaLabel ?? (countLabel ? t("dashboard.mapAriaLabelRange", { label: countLabel }) : t("dashboard.mapAriaLabel"))}
           aria-busy={statsPending}
           onMouseLeave={onLeave}
         >
@@ -711,6 +730,13 @@ export default function KoreaMap25D({
           {/* 지역 윗면 (건수 기반 색농도) */}
           <RegionLayer regions={regions} fillFor={fillFor} className={regionClass} fillRule={fillRule} />
 
+          {recipient && (
+            <g className={styles.recipient}>
+              <RegionLayer regions={recipient.shapes} fillFor={recipientFill} className={styles.recipientArea} fillRule="evenodd" />
+              {recipient.ring && <circle cx={recipient.ring[0]} cy={recipient.ring[1]} r={24} className={styles.recipientRing} />}
+            </g>
+          )}
+
           {/* 호버 지역: 입체 블록 (바닥→윗면 벽 겹쌓기 + 윗면 + 그림자) */}
           {hoveredRegion && (
             <>
@@ -737,7 +763,7 @@ export default function KoreaMap25D({
           )}
 
           {/* 투명 hit-layer: 위치 고정이라 호버 감지가 안정적 */}
-          {regions.map((r) => (
+          {!recipient && regions.map((r) => (
             <path
               key={`hit${r.key}`}
               d={r.d}
@@ -816,18 +842,20 @@ export default function KoreaMap25D({
       </div>
 
       {/* 범례: 5단계 램프. 상한 건수 이상은 가장 진한 색 */}
-      <div className={`${styles.legend} legend`}>
-        <span className={styles.legendTitle}>{countLabel ?? t("dashboard.legendTitle")}</span>
-        <span className={styles.legendRamp}>
-          {RAMP.map((c) => (
-            <i key={c} className={styles.legendSq} style={{ background: c }} />
-          ))}
-        </span>
-        <span className={styles.legendScale}>
-          <span>0{mapUnit}</span>
-          <span>{statsPending ? "…" : t("dashboard.legendMax", { count: colorCap })}</span>
-        </span>
-      </div>
+      {!recipient && (
+        <div className={`${styles.legend} legend`}>
+          <span className={styles.legendTitle}>{countLabel ?? t("dashboard.legendTitle")}</span>
+          <span className={styles.legendRamp}>
+            {RAMP.map((c) => (
+              <i key={c} className={styles.legendSq} style={{ background: c }} />
+            ))}
+          </span>
+          <span className={styles.legendScale}>
+            <span>0{mapUnit}</span>
+            <span>{statsPending ? "…" : t("dashboard.legendMax", { count: colorCap })}</span>
+          </span>
+        </div>
+      )}
     </div>
   );
 }

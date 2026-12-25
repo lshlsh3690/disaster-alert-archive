@@ -52,11 +52,12 @@ export function useAlertStats(params: AlertSearchRequest) {
   });
 }
 
-export function useSidoStats(params: AlertSearchRequest) {
+export function useSidoStats(params: AlertSearchRequest, enabled = true) {
   return useQuery({
     queryKey: ["alert-stats-sido", params],
     queryFn: () => fetchLatestAlertsBySido(params),
     placeholderData: keepPreviousData,
+    enabled,
   });
 }
 
