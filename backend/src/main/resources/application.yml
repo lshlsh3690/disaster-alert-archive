@@ -22,6 +22,10 @@ spring:
         order_updates: true
         id:
           new_generator_mappings: true  # 추가
+        # 트랜잭션이 끝나면 DB 연결을 돌려준다. open-in-view 상태에서는 요청이 끝날 때까지 잡고 있어,
+        # 기사 핵심어 LLM 호출처럼 느린 외부 호출 동안 연결 풀이 마를 수 있다
+        connection:
+          handling_mode: DELAYED_ACQUISITION_AND_RELEASE_AFTER_TRANSACTION
   mail:
     host: smtp.gmail.com
     port: 587
@@ -198,6 +202,19 @@ clustering:
     span-cap-sido: 10                         # 최대 걸친 시도 수
     mover-keywords: "찾습니다|실종|수배|가출|배회|탈출|출몰|멧돼지|들개|늑대"   # 현재 읽는 코드 없음(옛 게이트)
     animal-keywords: "탈출|출몰|멧돼지|들개|늑대"   # 인물(이름+나이) 아닌 동물·비정형만 임베딩+LLM
+
+# 사건 관련 뉴스 기사(specs/010-news-event-link). 출처는 연합뉴스 공개 RSS.
+# 운영 스케줄러가 기사를 모아 두고, 화면이 기사 API 를 부를 때 그 안에서 찾는다. 기타 유형만 핵심어 추출에 LLM 을 사건당 한 번 쓴다.
+news:
+  # 끄면 기사 API 가 HIDDEN 을 돌려주고 수집·LLM 호출을 하지 않는다
+  enabled: ${NEWS_ENABLED:true}
+  refresh-hours: 6            # 다시 검색하는 주기
+  grace-days: 3               # 마지막 알림 뒤 며칠까지 발행된 기사를 사건 기사로 보나(FR-004). 화재는 1일
+  max-articles: 5             # 사건당 표시·저장 기사 수(FR-001)
+  feed-urls:                  # 연합뉴스 공개 RSS. 피드마다 최신 120건만 준다
+    - https://www.yna.co.kr/rss/local.xml
+    - https://www.yna.co.kr/rss/society.xml
+  collect-interval-ms: 300000 # 수집 주기 5분
 
 springdoc:
   swagger-ui:

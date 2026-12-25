@@ -1,5 +1,6 @@
 package com.disaster.alert.alertapi.domain.disasteralert.repository;
 
+import com.disaster.alert.alertapi.domain.disasteralert.dto.AlertSummary;
 import com.disaster.alert.alertapi.domain.disasteralert.dto.AlertSummaryDto;
 import com.disaster.alert.alertapi.domain.disasteralert.dto.LatestAlertResponse;
 import com.disaster.alert.alertapi.domain.disasteralert.model.DisasterAlert;
@@ -28,20 +29,19 @@ public interface DisasterAlertRepository extends JpaRepository<DisasterAlert, Lo
      * <p>대표 알림 = 같은 사건 알림 중 {@code created_at} 오름차순, 같으면 {@code sn} 오름차순 첫 알림
      * ({@code DisasterEventRepository#findRepresentativeSn} 과 같은 규칙). 사건에 안 묶였으면 null.
      *
-     * @return 0행 또는 1행. 열 순서: disaster_alert_id, sn, message, created_at, disaster_type, emergency_level,
-     *         event_id, representative_sn
+     * @return sn 은 UNIQUE 라 한 건 이하. 수집된 적 없는 sn 이면 빈 값
      */
-    @Query(value = """
-            SELECT a.disaster_alert_id, a.sn, a.message, a.created_at, a.disaster_type, a.emergency_level,
-                   a.event_id,
-                   (SELECT r.sn FROM disaster_alert r
-                    WHERE r.event_id = a.event_id
-                    ORDER BY r.created_at, r.sn
-                    LIMIT 1) AS representative_sn
-            FROM disaster_alert a
+    @Query("""
+            SELECT new com.disaster.alert.alertapi.domain.disasteralert.dto.AlertSummary(
+                a.id, a.sn, a.message, a.createdAt, a.disasterType, a.emergencyLevel, a.event.id,
+                (SELECT r.sn FROM DisasterAlert r
+                  WHERE r.event.id = a.event.id
+                  ORDER BY r.createdAt, r.sn
+                  LIMIT 1))
+            FROM DisasterAlert a
             WHERE a.sn = :sn
-            """, nativeQuery = true)
-    List<Object[]> findSnLookupRows(@org.springframework.data.repository.query.Param("sn") Long sn);
+            """)
+    Optional<AlertSummary> findAlertSummaryBySn(@org.springframework.data.repository.query.Param("sn") Long sn);
 
     @Query("SELECT d.sn FROM DisasterAlert d WHERE d.sn IN :snList")
     List<Long> findExistingSn(@Param("snList") List<Long> snList);
