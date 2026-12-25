@@ -146,7 +146,7 @@ docker compose -f docker-compose.dev.yml up postgres   # Postgres(pgvector/pgvec
 
 VI/TH 는 2026-08-11 에 제거했습니다 — 법정동 명칭 시드가 EN/JA/ZH 뿐이라 본문만 모국어이고 지역명은 영어로 나오는 반쪽 상태였고, 오역을 검증할 수단도 없었습니다(한글 잔존·기호 개수 같은 기계적 검사는 오역이어도 전부 통과합니다). 이제 번역 대상 언어와 법정동 시드 언어가 **일치**합니다 — 새 언어를 추가할 때 이 둘을 함께 늘리지 않으면 그 불일치가 다시 생깁니다.
 
-모델은 `application.yml`의 `spring.ai.openai.chat` 기본값(`gpt-4o-mini`)이 아니라 `OpenAiTranslationClient.MODEL`이 per-call로 **`gpt-6-luna`를 오버라이드**하고 `reasoning_effort` 는 `none`, 온도는 0 으로 보냅니다. LLM 판정은 그대로 `gpt-4o-mini`를 씁니다(임베딩은 OpenAI 가 아니라 llama.cpp).
+모델은 `application.yml`의 `spring.ai.openai.chat` 기본값(`gpt-4o-mini`)이 아니라 `OpenAiTranslationClient.MODEL`이 per-call로 **`gpt-6-luna`를 오버라이드**하고 `reasoning_effort` 는 `none`, 온도는 0 으로 보냅니다. 클러스터링 폴백도 호출마다 `gpt-6-luna`를 지정하고, 기본값 `gpt-4o-mini`는 문자 분류(`AlertKindClassifier`)가 씁니다(임베딩은 OpenAI 가 아니라 llama.cpp).
 
 2026-12-26 에 `gpt-4o`(2027-01-14 종료)에서 바꿨습니다. 100건 비교에서 발신기관 지명은 크게 나아졌고(214/261 → 260/261), 재난 용어(211/219 → 206/219)와 형식 1건은 통과 기준에 조금 못 미쳤습니다 — 알고 바꾼 것입니다. 수치와 기준은 `specs/005-translation-pipeline/model-selection.md` 에 있습니다. 일본어가 중국어로 나온 사례가 있어, **JA 결과가 20자 이상인데 가나가 하나도 없으면 한 번 다시 부르고 그래도 없으면 예외(원문 폴백)** 로 처리합니다. 짧은 유형명·제목은 한자만으로 정상일 수 있어 검사하지 않습니다.
 
