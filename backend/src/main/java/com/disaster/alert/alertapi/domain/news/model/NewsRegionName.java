@@ -75,7 +75,7 @@ public record NewsRegionName(String query, List<String> aliases, List<String> re
         String queryPrefix = MERGED_SIDO.equals(sido) ? "광주" : sidoShort;
         // "경기" 는 운동 경기도 뜻하므로 시군구와 붙어 있을 때만 시도로 본다
         List<String> required = "경기".equals(sidoShort)
-                ? List.of(sido, "경기 " + sigunguShort, "경기" + sigunguShort)
+                ? List.of(sido, "경기 " + sigunguShort, "경기" + sigunguShort, "[경기]", "경기 남부", "경기남부", "경기 북부")
                 : requiredSido(sido, sidoShort);
         return build(sigungu, sigunguShort, queryPrefix + " " + sigunguShort, required);
     }

@@ -48,6 +48,15 @@ class NewsReviewCasesTest {
     }
 
     @Test
+    void wordsAttachedToRegionStay() {
+        // 지역명에 바로 붙여 쓴 정상 제목
+        assertThat(titles(NewsRegionName.of("경상북도 청도군"), "청도산불 폭우로 진화"))
+                .containsExactly("청도산불 폭우로 진화");
+        assertThat(titles(NewsRegionName.of("부산광역시"), "부산항 폭우 피해")).containsExactly("부산항 폭우 피해");
+        assertThat(titles(NewsRegionName.of("경기도 광주시"), "[경기] 광주시 폭우")).containsExactly("[경기] 광주시 폭우");
+    }
+
+    @Test
     void htmlPageIsNotFeed() {
         // 점검 안내 페이지
         assertThatThrownBy(() -> YonhapNewsRss.parse("<html><body>점검 중</body></html>"))

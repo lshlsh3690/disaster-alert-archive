@@ -16,9 +16,9 @@ import java.util.stream.Collectors;
 @NoArgsConstructor(access = AccessLevel.PRIVATE)
 public final class NewsTitleFilter {
 
-    private static final List<String> REGION_SUFFIXES = List.of(
-            "시", "군", "구", "도", "읍", "면", "동", "서", "에", "은", "는", "이", "가", "의", "와", "과", "로", "만",
-            "권", "지역", "일대", "남부", "북부", "중부");
+    // 지역명 뒤에 이 말이 붙으면 다른 이름이다("서울랜드"). 허용 목록으로 하면 "청도산불"·"부산항" 같은 정상 제목이 빠진다
+    private static final List<String> OTHER_NAME_SUFFIXES = List.of(
+            "랜드", "대학", "대병원", "대공원", "신문", "일보", "방송", "항공", "은행", "우유");
 
     /** 출처가 준 순서를 유지하며 조건을 만족하는 기사만 최대 {@code max} 건 돌려준다. */
     public static List<NewsItem> filter(List<NewsItem> items, NewsRegionName region,
@@ -103,10 +103,8 @@ public final class NewsTitleFilter {
         }
     }
 
-    // 지역명 뒤에 한글이 붙으면 조사나 행정 단위일 때만 같은 지역이다. "서울랜드" 는 서울이 아니다
     private static boolean endsAsRegion(String title, int end) {
-        return end >= title.length() || !isHangul(title.charAt(end))
-                || REGION_SUFFIXES.stream().anyMatch(suffix -> title.startsWith(suffix, end));
+        return OTHER_NAME_SUFFIXES.stream().noneMatch(suffix -> title.startsWith(suffix, end));
     }
 
     private static boolean isHangul(char c) {
