@@ -14,6 +14,7 @@ export const ZAlert = z.object({
   disasterType: z.string().nullable().optional(),
   originalRegion: z.string().nullable().optional(),
   regionNames: z.array(z.string()).default([]),
+  legalDistrictNames: z.array(z.string()).optional(), // 상세 응답에만 있다
   eventId: z.number().nullable().optional(),
   translatedMessage: z.string().nullable().optional(),
   translatedDisasterType: z.string().nullable().optional(),
