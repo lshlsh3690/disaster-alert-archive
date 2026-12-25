@@ -51,9 +51,6 @@ services:
         NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION: ${NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION:-}
         NEXT_PUBLIC_NAVER_SITE_VERIFICATION: ${NEXT_PUBLIC_NAVER_SITE_VERIFICATION:-}
         NEXT_PUBLIC_BUYMEACOFFEE_URL: ${NEXT_PUBLIC_BUYMEACOFFEE_URL:-}
-    environment:
-      # 감사 페이지(/thanks)가 실행 중에 읽는다. 브라우저 번들에 넣지 않으려고 빌드 인자가 아니라 환경변수로 넘긴다
-      BMC_API_TOKEN: ${BMC_API_TOKEN:-}
     container_name: disaster-frontend
     restart: unless-stopped
     depends_on:
