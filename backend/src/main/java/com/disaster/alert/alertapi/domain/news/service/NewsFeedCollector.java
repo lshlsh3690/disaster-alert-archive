@@ -40,6 +40,9 @@ public class NewsFeedCollector {
                 save(client.fetch(feedUrl));
             } catch (NewsFeedException e) {
                 failure = e; // 다음 피드는 계속 받는다
+            } catch (RuntimeException e) {
+                // 저장 실패도 같게 다룬다
+                failure = new NewsFeedException("연합뉴스 RSS 저장 실패: " + e.getClass().getSimpleName());
             }
         }
         if (failure != null) {

@@ -32,8 +32,14 @@ public final class NewsKeywordSanitizer {
     private static final Pattern CONTACT_OR_PLATE = Pattern.compile(
             "\\d{2,4}[-.\\s)]*\\d{3,4}[-.\\s]*\\d{4}|\\d{3,4}-\\d{4}|\\d{2,3}\\s?[가-힣]\\s?\\d{4}");
 
+    // 모델이 "씨" 를 떼고 돌려줘도 본문에서 사람으로 불린 말이면 뺀다
+    private static boolean calledAsPerson(String word, List<String> bodies) {
+        return bodies.stream().anyMatch(body ->
+                body.contains(word + "씨") || body.contains(word + "군(") || body.contains(word + "양("));
+    }
+
     /** 걸러 남은 핵심어를 입력 순서대로 최대 2개 돌려준다. 남는 게 없으면 빈 목록(= 핵심어 없음). */
-    public static List<String> sanitize(List<String> raw, List<String> regionAliases) {
+    public static List<String> sanitize(List<String> raw, List<String> regionAliases, List<String> bodies) {
         return raw.stream()
                 .map(word -> word.replaceAll("\\s+", " ").trim())
                 .filter(word -> !word.isEmpty())
@@ -41,6 +47,7 @@ public final class NewsKeywordSanitizer {
                 .filter(word -> !CONTACT_OR_PLATE.matcher(word).find())
                 .filter(word -> MissingPersonIdentity.name(word) == null)
                 .filter(word -> !regionAliases.contains(word))
+                .filter(word -> !calledAsPerson(word, bodies))
                 .filter(word -> !GENERIC_WORDS.contains(word))
                 .distinct()
                 .limit(MAX_KEYWORDS)

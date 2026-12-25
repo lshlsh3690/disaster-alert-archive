@@ -73,7 +73,11 @@ public record NewsRegionName(String query, List<String> aliases, List<String> re
         //    "광주"를 그대로 쓰므로, 검색어에 "전남광주"를 붙이면 그 기사들이 출처 단계에서부터 안 걸린다
         //    (제목 대조용 requiredAliases 에만 옛 이름을 넣는 것으로는 부족하다).
         String queryPrefix = MERGED_SIDO.equals(sido) ? "광주" : sidoShort;
-        return build(sigungu, sigunguShort, queryPrefix + " " + sigunguShort, requiredSido(sido, sidoShort));
+        // "경기" 는 운동 경기도 뜻하므로 시군구와 붙어 있을 때만 시도로 본다
+        List<String> required = "경기".equals(sidoShort)
+                ? List.of(sido, "경기 " + sigunguShort, "경기" + sigunguShort)
+                : requiredSido(sido, sidoShort);
+        return build(sigungu, sigunguShort, queryPrefix + " " + sigunguShort, required);
     }
 
     /** 제목에서 시도를 알아볼 이름들 — 정식 이름과 약칭, 통합 시도는 옛 광주·전남 이름도. */

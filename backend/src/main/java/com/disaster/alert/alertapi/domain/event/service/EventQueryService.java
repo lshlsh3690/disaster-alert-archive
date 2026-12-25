@@ -122,7 +122,7 @@ public class EventQueryService {
 
         // 사건 영구 링크(/archive/events/{대표 sn})용 대표 알림 sn — 규칙은 findRepresentativeSn 한 곳에 둔다
         Long representativeSn = representativeSn(id);
-        boolean missingPerson = rows.stream().map(EventTimelineRow::message).anyMatch(MissingPersonIdentity::isPerson);
+        boolean missingPerson = rows.stream().map(EventTimelineRow::message).anyMatch(MissingPersonIdentity::isMissingNotice);
 
         Optional<SupportedLanguage> langOpt = SupportedLanguage.fromRequestParam(lang);
         if (langOpt.isEmpty()) {

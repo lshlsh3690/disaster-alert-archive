@@ -31,8 +31,8 @@
 
 ## 모아 둔 기사 (Flyway `V154__create_news_feed_article.sql`, 2026-11-30)
 
-`news_feed_article` — `yna_no bigint PK`(출처 번호), `title varchar(500)`, `published_at timestamp`. 본문·링크는 없다.
-`event_news_article.url` 에는 원문 대신 제목 검색 주소가 들어간다(research R11).
+`news_feed_article` — `url varchar(500) PK`(기사 원문 주소), `title varchar(500)`, `published_at timestamp`, `image_url varchar(500)`(없으면 null). 본문은 없다.
+`event_news_article.url` 에는 연합뉴스 원문 주소, `image_url` 에는 사진 주소가 들어간다(research R12).
 
 ## 엔티티 (`domain/news/model`)
 

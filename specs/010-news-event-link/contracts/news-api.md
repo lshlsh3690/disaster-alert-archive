@@ -23,7 +23,8 @@
         "title": "폭염 속 부산 북구 986가구 정전…3시간여 만에 복구",
         "press": "연합뉴스",
         "publishedAt": "2026-08-09T21:40:00",
-        "url": "https://news.google.com/rss/articles/CBMi..."
+        "url": "https://www.yna.co.kr/view/AKR20261225050300004",
+        "imageUrl": "https://img.yna.co.kr/photo/a.jpg"
       }
     ]
   }
@@ -40,7 +41,7 @@
 
 `articles[]` 에는 관련도 점수·순위 번호를 넣지 않는다(FR-006). 시각은 기존 API 와 같이 오프셋 없는 KST `LocalDateTime` 문자열이다.
 
-`searchUrl`(HIDDEN 이면 null): "지역 + 유형" 뉴스 검색 주소. 기사가 없을 때 화면이 버튼으로 연다. `articles[].url` 은 원문이 아니라 제목 검색 주소다(출처가 링크를 주지 않는다, research R11).
+`searchUrl`(HIDDEN 이면 null): "지역 + 유형" 뉴스 검색 주소. 기사가 없을 때 화면이 버튼으로 연다. `articles[].url` 은 연합뉴스 원문 주소이고 `imageUrl` 은 사진이 없으면 null 이다(research R12).
 
 ### `status`
 

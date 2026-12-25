@@ -43,7 +43,13 @@ public final class YonhapNewsRss {
      * <p>예 : {@code <item><title>청도 주택서 불</title><link>https://www.yna.co.kr/view/AKR1</link>...} -> [(주소, 제목, 시각, 사진)]
      */
     public static List<NewsFeedArticle> parse(String xml) {
-        NodeList items = read(xml).getElementsByTagName("item");
+        Document document = read(xml);
+        // 점검 안내 같은 다른 문서를 "기사 0건" 으로 받지 않는다
+        if (!"rss".equals(document.getDocumentElement().getTagName())
+                || document.getElementsByTagName("channel").getLength() == 0) {
+            throw new NewsFeedException("연합뉴스 RSS 형식이 아니다");
+        }
+        NodeList items = document.getElementsByTagName("item");
         List<NewsFeedArticle> articles = new ArrayList<>(); // articles : 읽은 기사
         for (int i = 0; i < items.getLength(); i++) {
             Element item = (Element) items.item(i);

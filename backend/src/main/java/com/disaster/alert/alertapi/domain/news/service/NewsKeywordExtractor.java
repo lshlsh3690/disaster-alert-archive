@@ -74,7 +74,7 @@ public class NewsKeywordExtractor {
                     .build();
             ChatResponse response = chatModel.call(new Prompt(buildPrompt(bodies), options));
             String raw = response.getResult().getOutput().getText();
-            return Optional.of(NewsKeywordSanitizer.sanitize(parseKeywords(raw), regionAliases));
+            return Optional.of(NewsKeywordSanitizer.sanitize(parseKeywords(raw), regionAliases, bodies));
         } catch (Exception e) {
             // 정상 흐름에서도 생기는 외부 실패라 warn — 6시간 뒤 다시 시도한다(R3). 본문은 개인 정보가 있어 남기지 않는다
             log.warn("뉴스 핵심어 추출 실패: {}", e.toString());
@@ -93,7 +93,7 @@ public class NewsKeywordExtractor {
      * {@code {"keywords": [...]}} 의 문자열 원소. 배열이 아니라 문자열 하나만 온 경우도 받아 준다 —
      * temperature 0 이라 같은 사건은 같은 응답이 나오므로, 특정 사건에서 모델이 매번 배열이 아닌
      * 형식으로만 답하면 6시간마다 유료 호출이 영원히 실패로 반복된다(code-reviewer 지적). 그 밖의
-     * 형식(숫자·객체 등)은 그대로 예외를 던져 실패로 센다.
+     * 형식(숫자·객체, 배열 안의 문자열 아닌 원소)은 그대로 예외를 던져 실패로 센다.
      */
     private List<String> parseKeywords(String raw) throws Exception {
         JsonNode keywords = objectMapper.readTree(raw).path("keywords");
@@ -104,11 +104,12 @@ public class NewsKeywordExtractor {
             throw new IllegalStateException("keywords 배열이 없는 응답");
         }
         List<String> result = new ArrayList<>();
-        keywords.forEach(node -> {
-            if (node.isTextual()) {
-                result.add(node.asText());
+        for (JsonNode node : keywords) {
+            if (!node.isTextual()) {
+                throw new IllegalStateException("문자열이 아닌 keywords 원소");
             }
-        });
+            result.add(node.asText());
+        }
         return result;
     }
 }

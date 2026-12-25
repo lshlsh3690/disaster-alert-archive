@@ -75,7 +75,7 @@ public class EventNewsService {
         // 기사 검색에 필요한 이벤트 정보를 가져옴(재난 유형, 대표 지역, 첫·마지막 알림 시각, 진행 여부, 문자 본문, 알림별 지역명)
         EventNewsSubject subject = eventQueryService.newsSubject(lookup.eventId());
         // 실종자 사건은 이름이 검색어·기사에 섞이지 않도록 아예 찾지 않는다(FR-000, R7)
-        if (subject.messages().stream().anyMatch(MissingPersonIdentity::isPerson)) {
+        if (subject.messages().stream().anyMatch(MissingPersonIdentity::isMissingNotice)) {
             return EventNewsResponse.hidden(representativeSn);
         }
         // 대표 지역이 없는 사건(primary_region_name 은 NULL 허용)은 지역으로 거를 수 없어 기사를 찾지 않는다

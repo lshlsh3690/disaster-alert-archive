@@ -22,7 +22,7 @@ class NewsKeywordSanitizerTest {
         List<String> raw = List.of("홍길동씨", "늑대", "대전", "안전");
 
         // 실행: 지역 별칭 ["대전"] 을 함께 넘긴다
-        List<String> result = NewsKeywordSanitizer.sanitize(raw, List.of("대전"));
+        List<String> result = NewsKeywordSanitizer.sanitize(raw, List.of("대전"), List.of());
 
         // 검증: 구체적인 사건 단어 하나만 남는다
         assertThat(result).containsExactly("늑대");
@@ -35,7 +35,7 @@ class NewsKeywordSanitizerTest {
         List<String> raw = List.of("낙석", "정령치로", "통제구간");
 
         // 실행
-        List<String> result = NewsKeywordSanitizer.sanitize(raw, List.of("남원"));
+        List<String> result = NewsKeywordSanitizer.sanitize(raw, List.of("남원"), List.of());
 
         // 검증: LLM 이 앞쪽에 더 중요한 단어를 적으므로 앞에서 2개
         assertThat(result).containsExactly("낙석", "정령치로");
@@ -45,7 +45,7 @@ class NewsKeywordSanitizerTest {
     @DisplayName("전화번호·차량번호와 저장 한도를 넘는 긴 말은 핵심어에서 뺀다")
     void dropsContactsPlatesAndOverlongWords() {
         assertThat(NewsKeywordSanitizer.sanitize(
-                java.util.List.of("010-1234-5678", "12가3456", "1588-1234", "가".repeat(41), "낙석"), java.util.List.of()))
+                java.util.List.of("010-1234-5678", "12가3456", "1588-1234", "가".repeat(41), "낙석"), java.util.List.of(), java.util.List.of()))
                 .containsExactly("낙석");
     }
 }

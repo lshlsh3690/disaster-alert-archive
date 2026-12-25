@@ -17,6 +17,13 @@ cd backend && set -a && source ../.env.dev && set +a && ./gradlew bootRun
 cd frontend && npm run dev
 ```
 
+로컬에서는 주기 수집이 돌지 않아 `news_feed_article` 이 비어 있다. 기사 화면(`FOUND`)을 보려면 사건 기간 안의 발행 시각과 대표 지역·유형 단어가 든 제목의 행을 직접 넣는다:
+
+```sql
+INSERT INTO news_feed_article (url, title, published_at)
+VALUES ('https://www.yna.co.kr/view/LOCAL1', '청도 호우 피해', '<사건 첫 알림 시각>');
+```
+
 로컬 DB 에 사건이 있어야 한다(운영 사본 덤프). 처음 띄우면 `V153` 이 적용된다. 기사는 모아 둔 연합뉴스에서 거른다(연합뉴스 RSS, 키 없음. 주기 수집은 `prod` 프로필에서만 돈다), 기타 유형 사건을 열면 핵심어 추출로 LLM 을 부른다(사건당 약 $0.00005 — 비용이 드는 실행은 사용자 승인 후).
 
 ## 1. 자동 테스트

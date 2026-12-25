@@ -2,6 +2,8 @@
 
 **입력**: `specs/010-news-event-link/` 의 [plan.md](plan.md), [spec.md](spec.md), [research.md](research.md), [data-model.md](data-model.md), [contracts/news-api.md](contracts/news-api.md), [quickstart.md](quickstart.md)
 
+> **지난 작업 기록이다. 그대로 실행하지 않는다.** 출처(Google RSS → 연합뉴스 RSS, research R12)와 진행 규칙(RED 승인 게이트, 자동 커밋)은 이후 바뀌었다.
+
 **작업 위치**: worktree `C:/tmp/wt-news-crawling`, 브랜치 `feature/news-crawling`. 메인 체크아웃이 아니다.
 
 ## 진행 규칙 (CLAUDE.md, 모든 단계에 적용)
