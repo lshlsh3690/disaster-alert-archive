@@ -20,6 +20,8 @@ public final class MissingPersonIdentity {
     private static final Pattern AGE = Pattern.compile("(\\d{1,3})\\s*세");
     private static final Pattern HEIGHT = Pattern.compile("(\\d{2,3})\\s*cm");
 
+    private static final Pattern SEARCHING = Pattern.compile("실종|배회|찾습니다|찾고");
+
     /** "OOO씨" 이름. 없으면 null. */
     public static String name(String message) {
         return group(NAME, message);
@@ -38,6 +40,22 @@ public final class MissingPersonIdentity {
     /** 실종 인물 문자인가 (이름+나이 추출 가능). */
     public static boolean isPerson(String message) {
         return name(message) != null && age(message) != null;
+    }
+
+    /**
+     * 사람을 찾는 문자인가. 뉴스 기사에서 빼는 판정이라 {@link #isPerson} 보다 넓게 본다(동일인 병합에는 쓰지 않는다).
+     *
+     * <p>message : 재난문자 본문
+     *
+     * <p>message -> 제외 여부
+     * <p>예 : "실종자 홍길동군(남,10세)을 찾습니다" -> true
+     */
+    public static boolean isMissingNotice(String message) {
+        if (isPerson(message)) {
+            return true;
+        }
+        // "씨" 가 없어도 나이와 찾는 말이 함께 있으면 사람을 찾는 문자다
+        return age(message) != null && SEARCHING.matcher(message).find();
     }
 
     private static String group(Pattern p, String message) {

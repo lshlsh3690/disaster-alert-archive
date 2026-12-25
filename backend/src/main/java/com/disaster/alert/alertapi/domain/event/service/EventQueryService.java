@@ -8,9 +8,11 @@ import com.disaster.alert.alertapi.domain.disasteralert.repository.DisasterAlert
 import com.disaster.alert.alertapi.domain.event.dto.EventAlertItem;
 import com.disaster.alert.alertapi.domain.event.dto.EventDetailResponse;
 import com.disaster.alert.alertapi.domain.event.dto.EventListResponse;
+import com.disaster.alert.alertapi.domain.event.dto.EventNewsSubject;
 import com.disaster.alert.alertapi.domain.event.dto.EventSearchRequest;
 import com.disaster.alert.alertapi.domain.event.dto.EventTimelineRow;
 import com.disaster.alert.alertapi.domain.event.model.DisasterEvent;
+import com.disaster.alert.alertapi.domain.event.model.MissingPersonIdentity;
 import com.disaster.alert.alertapi.domain.event.repository.DisasterEventRepository;
 import com.disaster.alert.alertapi.domain.event.repository.DisasterEventTranslationRepository;
 import com.disaster.alert.alertapi.domain.legaldistrict.service.LegalDistrictTranslationService;
@@ -26,6 +28,7 @@ import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.time.ZoneId;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -119,11 +122,12 @@ public class EventQueryService {
 
         // 사건 영구 링크(/archive/events/{대표 sn})용 대표 알림 sn — 규칙은 findRepresentativeSn 한 곳에 둔다
         Long representativeSn = representativeSn(id);
+        boolean missingPerson = rows.stream().map(EventTimelineRow::message).anyMatch(MissingPersonIdentity::isMissingNotice);
 
         Optional<SupportedLanguage> langOpt = SupportedLanguage.fromRequestParam(lang);
         if (langOpt.isEmpty()) {
             List<EventAlertItem> timeline = buildTimeline(rows, regionNamesByAlert, null, null, null, null);
-            return EventDetailResponse.of(event, now, timeline, representativeSn);
+            return EventDetailResponse.of(event, now, timeline, representativeSn, missingPerson);
         }
 
         SupportedLanguage language = langOpt.get();
@@ -150,7 +154,8 @@ public class EventQueryService {
 
         List<EventAlertItem> timeline = buildTimeline(
                 rows, regionNamesByAlert, alertTrMap, alertIdToCodes, codeToTranslated, language.getCode());
-        return EventDetailResponse.of(event, now, timeline, translatedTitle, language.getCode(), representativeSn);
+        return EventDetailResponse.of(event, now, timeline, translatedTitle, language.getCode(), representativeSn,
+                missingPerson);
     }
 
     /**
@@ -235,5 +240,34 @@ public class EventQueryService {
     /** 사건의 대표 알림 sn — 가장 먼저 발령된 알림, 같은 시각이면 작은 sn. 알림이 없으면 null. */
     public Long representativeSn(Long eventId) {
         return disasterEventRepository.findRepresentativeSn(eventId).orElse(null);
+    }
+
+    // ── 사건 관련 기사용 조회 (specs/010-news-event-link) ─────────────
+
+    /**
+     * 기사 찾기에 필요한 사건 정보 — 대표 유형·지역, 기간, 진행 여부, 서로 다른 본문(발령순).
+     * 진행 여부는 사건 상세와 같은 계산을 쓴다. 번역하지 않는다.
+     *
+     * @throws CustomException 없는 사건 (EVENT_NOT_FOUND)
+     */
+    public EventNewsSubject newsSubject(Long eventId) {
+        DisasterEvent event = disasterEventRepository.findById(eventId)
+                .orElseThrow(() -> new CustomException(ErrorCode.EVENT_NOT_FOUND, "id=" + eventId));
+        List<EventTimelineRow> rows = disasterEventRepository.findTimelineRows(eventId).stream()
+                .sorted(Comparator.comparing(EventTimelineRow::createdAt))
+                .toList();
+        List<String> messages = rows.stream().map(EventTimelineRow::message).distinct().toList();
+        Map<Long, List<String>> regionNames = loadRegionNames(rows);
+        List<List<String>> regionNamesByAlert = rows.stream()
+                .map(r -> regionNames.getOrDefault(r.alertId(), List.of()))
+                .toList();
+        return new EventNewsSubject(
+                event.getPrimaryDisasterType(),
+                event.getPrimaryRegionName(),
+                event.getFirstAlertAt(),
+                event.getLastAlertAt(),
+                event.isActive(LocalDateTime.now(KST)),
+                messages,
+                regionNamesByAlert);
     }
 }

@@ -54,6 +54,8 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.GET, "/api/v1/events/**").permitAll()
                         // 재난 기록관 — 연구자·기자가 로그인 없이 인용하는 공개 기록(specs/007)
                         .requestMatchers(HttpMethod.GET, "/api/v1/archive/**").permitAll()
+                        // 사건 관련 기사 — 사건 상세처럼 로그인 없이 읽는다(specs/010)
+                        .requestMatchers(HttpMethod.GET, "/api/v1/news/**").permitAll()
                         .requestMatchers("/api/v1/districts/**").permitAll()
                         // 공개 후원자 목록과 Buy Me a Coffee 웹훅(서명으로 검증)
                         .requestMatchers(HttpMethod.GET, "/api/v1/supporters").permitAll()

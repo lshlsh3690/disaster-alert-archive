@@ -3,7 +3,7 @@ package com.disaster.alert.alertapi.domain.archive.service;
 import com.disaster.alert.alertapi.domain.archive.dto.ArchiveEventResolveResponse;
 import com.disaster.alert.alertapi.domain.common.exception.CustomException;
 import com.disaster.alert.alertapi.domain.common.exception.ErrorCode;
-import com.disaster.alert.alertapi.domain.disasteralert.dto.AlertSnLookup;
+import com.disaster.alert.alertapi.domain.disasteralert.dto.AlertSummary;
 import com.disaster.alert.alertapi.domain.disasteralert.service.DisasterAlertQueryService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -29,7 +29,7 @@ public class ArchiveService {
      */
     public ArchiveEventResolveResponse resolveEvent(Long sn) {
         // 1) 없는 sn 은 404 — 링크가 잘못됐거나 수집된 적 없는 문자
-        AlertSnLookup alert = disasterAlertQueryService.findBySn(sn)
+        AlertSummary alert = disasterAlertQueryService.findAlertSummary(sn)
                 .orElseThrow(() -> new CustomException(ErrorCode.DISASTER_ALERT_NOT_FOUND));
 
         // 2) 사건에 안 묶인 알림은 오류가 아니라 정상 상태(비사건 분류 알림은 원래 묶이지 않는다) — 원문 요약만 준다
