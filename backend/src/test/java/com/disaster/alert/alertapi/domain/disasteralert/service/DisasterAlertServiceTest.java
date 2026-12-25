@@ -140,7 +140,7 @@ class DisasterAlertServiceTest {
                 """;
 
         // when
-        List<Long> savedIds = disasterAlertService.saveData(raw);
+        List<Long> savedIds = disasterAlertService.saveData(raw).savedIds();
 
         // then
         assertEquals(3, savedIds.size());

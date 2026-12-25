@@ -1,6 +1,8 @@
 package com.disaster.alert.alertapi.scheduler;
 
 import com.disaster.alert.alertapi.api.DisasterOpenApiClient;
+import com.disaster.alert.alertapi.api.HealthcheckPingClient;
+import com.disaster.alert.alertapi.domain.disasteralert.dto.SaveResult;
 import com.disaster.alert.alertapi.domain.disasteralert.service.AlertKindService;
 import com.disaster.alert.alertapi.domain.disasteralert.service.DisasterAlertService;
 import com.disaster.alert.alertapi.domain.event.service.EventClusteringService;
@@ -33,10 +35,10 @@ class DisasterFetchSchedulerClusteringFailureTest {
     @Test
     @DisplayName("1번 알림 클러스터링이 예외를 던져도 2번 알림은 끝까지 처리된다")
     void clusteringFailure_doesNotStopNextAlert() {
-        DisasterFetchScheduler scheduler = new DisasterFetchScheduler(openApiClient, alertService, translationService,
-                notificationService, alertKindService, clusteringService);
+        DisasterFetchScheduler scheduler = new DisasterFetchScheduler(openApiClient, mock(HealthcheckPingClient.class),
+                alertService, translationService, notificationService, alertKindService, clusteringService);
         when(openApiClient.fetchData()).thenReturn("응답");
-        when(alertService.saveData("응답")).thenReturn(List.of(1L, 2L));
+        when(alertService.saveData("응답")).thenReturn(new SaveResult(true, List.of(1L, 2L)));
         doThrow(new UnexpectedRollbackException("rollback-only")).when(clusteringService).clusterNewAlert(1L);
 
         scheduler.fetchAndSaveDisasterAlerts();
