@@ -46,6 +46,18 @@ public class OpenAiCompatibleCaller implements ModelCaller {
     }
 
     /**
+     * 프록시 주소를 해석한다. 원인 예외에는 비밀번호가 든 입력 전체가 실려 있어 붙이지 않는다.
+     * <p>예: "http://u:p^w@host" → "HTTPS_PROXY 형식이 잘못됐습니다"
+     */
+    private static URI proxyUri(String proxy) {
+        try {
+            return URI.create(proxy);
+        } catch (IllegalArgumentException e) {
+            throw new IllegalArgumentException("HTTPS_PROXY 형식이 잘못됐습니다");
+        }
+    }
+
+    /**
      * HTTPS_PROXY 가 있으면 그 프록시로 나가는 클라이언트를 만든다. localhost 는 프록시를 타지 않는다.
      * <p>예: "http://user:pass@localhost:3128" → localhost:3128 로 연결
      */
@@ -54,7 +66,7 @@ public class OpenAiCompatibleCaller implements ModelCaller {
         if (proxy == null || proxy.isBlank()) {
             return builder.build();
         }
-        URI uri = URI.create(proxy);
+        URI uri = proxyUri(proxy);
         ProxySelector selector = ProxySelector.of(new InetSocketAddress(uri.getHost(), uri.getPort()));
         builder.proxy(new ProxySelector() {
             @Override
@@ -75,7 +87,7 @@ public class OpenAiCompatibleCaller implements ModelCaller {
      * <p>예: "http://a:b@localhost:3128" → "Basic YTpi", "http://localhost:3128" → null
      */
     private static String proxyAuthorization(String proxy) {
-        String userInfo = proxy == null || proxy.isBlank() ? null : URI.create(proxy).getUserInfo();
+        String userInfo = proxy == null || proxy.isBlank() ? null : proxyUri(proxy).getUserInfo();
         return userInfo == null ? null : "Basic " + Base64.getEncoder().encodeToString(userInfo.getBytes(StandardCharsets.UTF_8));
     }
 

@@ -14,7 +14,12 @@ model_list:
       model: openai/text-embedding-3-large
       api_key: os.environ/OPENAI_API_KEY
 
-  # 재클러스터링의 LLM 폴백(EventLLMDecisionService, 공용 채팅 모델). 012 실행별 가상 키가 이 모델을 함께 허용한다
+  # 재클러스터링의 LLM 폴백(EventLLMDecisionService). 012 실행별 가상 키가 이 모델을 함께 허용한다
+  - model_name: gpt-6-luna
+    litellm_params:
+      model: openai/gpt-6-luna
+      api_key: os.environ/OPENAI_API_KEY
+  # 앱 기본 채팅 모델(문자 분류)
   - model_name: gpt-4o-mini
     litellm_params:
       model: openai/gpt-4o-mini

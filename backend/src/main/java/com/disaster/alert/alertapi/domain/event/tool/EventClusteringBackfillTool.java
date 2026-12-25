@@ -25,7 +25,7 @@ import java.util.Map;
  *   <li>기본: 임베딩이 없는 미배정 알림을 1건씩 임베딩+클러스터링 (순차, 느림)</li>
  *   <li>{@code --backfill.embed-only=true}: 임베딩만 <b>배치</b>로 생성·저장 (빠름, 클러스터링 X)</li>
  *   <li>{@code --backfill.recluster=true}: 저장된 임베딩으로 재클러스터링 (임베딩 호출 X, 튜닝용).
- *       단 사고성 유형의 borderline 후보는 LLM 폴백(gpt-4o-mini)을 호출하므로 완전히 공짜는 아니다</li>
+ *       단 사고성 유형의 borderline 후보는 LLM 폴백(gpt-6-luna)을 호출하므로 완전히 공짜는 아니다</li>
  *   <li>{@code --backfill.unassigned-since=2026-11-18}: 그 날짜(포함) 이후의 <b>미배정</b>(event_id IS NULL) 알림만
  *       지금 기준으로 다시 클러스터링. 이미 묶인 알림·이벤트는 건드리지 않아 이벤트 id 가 유지된다. 클러스터링 기준을
  *       바꾼 뒤 최근 알림에만 새 기준을 적용할 때 쓴다(2026-11-19 전국 예정 행사 도입 때 수능 문자 연결용으로 추가).
