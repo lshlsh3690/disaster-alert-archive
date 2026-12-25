@@ -39,7 +39,7 @@ docker exec -i postgres psql -U postgres -c "CREATE DATABASE $EVAL_DB_NAME;"
 docker exec -i postgres pg_restore -U postgres -d "$EVAL_DB_NAME" --no-owner < <덤프 파일>
 ```
 
-라벨은 알림 id 로 DB 를 찾으므로, 덤프에는 라벨된 알림이 같은 id 로 들어 있어야 하고 `embedding`·`alert_kind` 도 채워져 있어야 한다. 이미 있는 사본을 다른 이름으로 복제할 때는 `CREATE DATABASE <새 이름> TEMPLATE disaster_alert_eval_v5;` 를 쓴다.
+라벨은 알림 id 로 DB 를 찾으므로, 덤프에는 라벨된 알림이 같은 id 로 들어 있어야 하고 `embedding_qwen3`·`alert_kind` 도 채워져 있어야 한다. 이미 있는 사본을 다른 이름으로 복제할 때는 `CREATE DATABASE <새 이름> TEMPLATE disaster_alert_eval_v5;` 를 쓴다.
 
 ## 운영 일일 구조 검사
 
