@@ -148,6 +148,10 @@ EC2 정리 이후 SSH로 로그를 못 보게 되는 문제를 해결하기 위�
 
 `https://logs.disaster-alert-archive.co.kr` 접속 시 Cloudflare Access 로그인(이메일 인증) → 통과하면 Dozzle 웹 UI에서 `docker-compose.prod.yml` 의 모든 컨테이너의 실시간 로그를 볼 수 있다.
 
+- 이미지는 태그와 digest 로 고정한다. 올릴 때는 `docker-compose.prod.yml` 의 두 값을 함께 바꾸고 3번 명령을 다시 실행한다(배포 워크플로는 dozzle 을 다시 만들지 않는다).
+- 컨테이너 로그는 순환한다(`x-logging`, 컨테이너당 20MB x 5개). 그보다 오래된 로그는 Dozzle 과 `docker logs` 에서 볼 수 없다.
+- 로그 순환은 컨테이너를 다시 만들 때 적용된다. backend·frontend·llama 는 배포 때 적용되고, cloudflared·autoheal·dozzle·postgres 는 `up -d --no-deps <서비스>` 로 직접 다시 만들어야 한다.
+
 ## 구자원 제거 (검증 기간 종료 후, 별도 작업)
 
 검증 기간(예: 1~2주) 동안 이상 없으면 진행한다. 이 문서의 범위 밖이며 별도로 진행 시점에 다시 다룬다 — EC2 인스턴스 종료 전 최종 스냅샷을 남겨두는 것을 권장하고, Vercel 프로젝트는 삭제 전 한 번 더 커스텀 도메인이 완전히 해제됐는지 확인한다.
