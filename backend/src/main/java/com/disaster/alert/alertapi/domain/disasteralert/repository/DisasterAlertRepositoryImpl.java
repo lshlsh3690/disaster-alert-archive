@@ -7,6 +7,8 @@ import com.disaster.alert.alertapi.domain.weather.model.QWeatherObservation;
 import com.disaster.alert.alertapi.domain.disasteralert.model.DisasterAlert;
 import com.disaster.alert.alertapi.domain.disasteralert.model.DisasterLevel;
 import com.disaster.alert.alertapi.domain.disasteralert.model.QDisasterAlertRegion;
+import com.disaster.alert.alertapi.domain.disasteralert.model.RegionAlertCounts;
+import com.disaster.alert.alertapi.domain.disasteralert.model.RegionAlertCounts.Region;
 import com.disaster.alert.alertapi.domain.disasteralert.model.RegionCodeUnit;
 import com.disaster.alert.alertapi.domain.legaldistrict.model.QLegalDistrict;
 import com.disaster.alert.alertapi.domain.useralert.model.QUserDisasterAlert;
@@ -221,33 +223,67 @@ public class DisasterAlertRepositoryImpl implements DisasterAlertRepositoryCusto
                 .fetch();
     }
 
+    /**
+     * 지도 구역(시군구·읍면동)별 재난문자 건수를 많은 순으로 돌려준다.
+     *
+     * <p>request : {@link AlertSearchRequest}(region, districtCode, startDate, endDate, type, level, keyword)
+     * <p>unit : 건수를 셀 구역 단위 (SIGUNGU, EMD)
+     *
+     * <p>(request, unit) -> [(구역 코드, 건수)]
+     * <p>1. 조회 : 조건에 맞는 문자 -> 법정동별 문자 id 묶음 (시도 전체 문자는 제외)
+     * <p>2. 구역 : 법정동 표 -> 건수를 셀 구역 목록
+     * <p>3. 집계 : {@link RegionAlertCounts} 의 구역별 건수 -> 건수 내림차순
+     * <p>예 : "파주시 전체" 문자 1건, EMD -> 파주시 읍면동마다 1건
+     *
+     * <p>자바에서 세는 이유 : SQL 에서 읍면동을 조인하면 전체 단위 문자가 읍면동 수만큼 불어난다 (148만 행·약 1.4초 -> id 만 조회 약 30ms)
+     */
     @Override
     public List<DisasterAlertStatResponse.RegionCodeStat> getStatsByRegionCode(AlertSearchRequest request, RegionCodeUnit unit) {
-        // 법정동 코드 앞 N자리로 그룹핑 — sidoCodeExpr() 와 같은 이유(이름 파싱보다 저렴, 지도 폴리곤 코드와 직접 매칭).
-        // prefixLength 는 enum 상수라 템플릿 문자열에 바로 넣어도 안전하다.
-        StringTemplate regionCode = Expressions.stringTemplate(
-                "function('left', {0}, " + unit.prefixLength() + ")", legalDistrict.code);
+        // belowSido : 시도 전체가 아닌 법정동 조건, 시도 전체는 어느 구역에도 넣지 않는다 (4100000000 제외)
+        BooleanExpression belowSido = legalDistrict.code.substring(2, 5).ne("000");
+        // regionName : 한 번만 만드는 지역 이름 조건 ("경기도 파주시")
+        BooleanExpression regionName = regionNameOf(request);
 
-        // 시도 전체 코드(xx00000000, 3~5번째 자리가 000)는 시군구/읍면동 어디에도 귀속시킬 수 없어 제외한다.
-        // 읍면동 단위에서 시군구 전체 코드(6~8번째 자리가 000)는 "시군구코드+000"(예: 46880000) 항목으로 그대로 내려준다 —
-        // 읍면동까지 특정되지 않은 알림이라 어느 읍면동에도 속하지 않지만, 제외하면 화면이 그 알림을 0건으로 보여 주게 된다.
-        BooleanExpression belongsToUnit = legalDistrict.code.substring(2, 5).ne("000");
-
-        return queryFactory
-                .select(Projections.constructor(DisasterAlertStatResponse.RegionCodeStat.class,
-                        regionCode,
-                        disasterAlert.id.countDistinct()))
+        // alertIds : 법정동별 문자 id 묶음 ({Region(4148000000, "경기도 파주시") = [170001, 170002]})
+        // (4148000000, 170001), (4148000000, 170002) -> 4148000000 = [170001, 170002]
+        Map<Region, Set<Long>> alertIds = queryFactory
+                .select(legalDistrict.code, legalDistrict.name, disasterAlert.id)
                 .from(disasterAlert)
                 .join(disasterAlert.disasterAlertRegions, disasterAlertRegion)
                 .join(disasterAlertRegion.legalDistrict, legalDistrict)
                 .where(
-                        byAlertCondition(request),
-                        regionFilterOnJoin(request),
-                        belongsToUnit
+                        byAlertCondition(request, regionName),
+                        regionFilterOnJoin(request, regionName),
+                        belowSido
                 )
-                .groupBy(regionCode)
-                .orderBy(disasterAlert.id.countDistinct().desc(), regionCode.asc())
+                .fetch().stream()
+                .collect(Collectors.groupingBy(
+                        row -> new Region(row.get(legalDistrict.code), row.get(legalDistrict.name)),
+                        Collectors.mapping(row -> row.get(disasterAlert.id), Collectors.toSet())));
+
+        // isUnit : 지금 지도 단계에서 건수를 매길 지역만 고르는 DB 조건
+        // true : 건수를 매길 지역, false : 이 단계에서 건수를 매기지 않는 지역
+        // unit 이 SIGUNGU -> 시·군·구가 true (장안구 true, 파장동 false), EMD -> 읍면동이 true (장안구 false, 파장동 true)
+        BooleanExpression isUnit = unit == RegionCodeUnit.SIGUNGU
+                ? isWholeSigungu()
+                : legalDistrict.code.substring(5, 8).ne("000").and(legalDistrict.code.endsWith("00")); // 시군구 전체와 리 제외
+        // targets : 건수를 셀 구역 목록 ([Region(4111100000, "경기도 수원시 장안구")])
+        List<Region> targets = queryFactory
+                .select(Projections.constructor(Region.class, legalDistrict.code, legalDistrict.name))
+                .from(legalDistrict)
+                .where(
+                        legalDistrict.isActive.isTrue(),
+                        isUnit,
+                        regionFilterOnJoin(request, regionName) // 필터에 맞지 않는 구역에 행이 새로 생기지 않게 한다
+                )
                 .fetch();
+
+        // 집계 : {41111=2, 41113=1} -> [(41111, 2), (41113, 1)], 건수 내림차순, 같으면 코드순
+        return RegionAlertCounts.count(alertIds, targets, unit).entrySet().stream()
+                .map(e -> new DisasterAlertStatResponse.RegionCodeStat(e.getKey(), e.getValue()))
+                .sorted(Comparator.comparingLong(DisasterAlertStatResponse.RegionCodeStat::getCount).reversed()
+                        .thenComparing(DisasterAlertStatResponse.RegionCodeStat::getCode))
+                .toList();
     }
 
     /**
@@ -418,32 +454,118 @@ public class DisasterAlertRepositoryImpl implements DisasterAlertRepositoryCusto
         return name.trim().replaceAll("\\s+", " ").split(" ")[0];
     }
 
+    /**
+     * 검색 조건을 만든다. 지역 이름 조건도 여기서 새로 만든다.
+     *
+     * <p>condition : {@link AlertSearchRequest}(region, districtCode, startDate, endDate, type, level, keyword)
+     *
+     * <p>condition -> 문자 검색 조건
+     */
     private BooleanBuilder byAlertCondition(AlertSearchRequest condition) {
+        return byAlertCondition(condition, regionNameOf(condition));
+    }
+
+    /**
+     * 이미 만든 지역 이름 조건으로 검색 조건을 만든다.
+     *
+     * <p>condition : {@link AlertSearchRequest}(region, districtCode, startDate, endDate, type, level, keyword)
+     * <p>regionName : 지역 이름 조건, 없으면 null ("경기도 파주시")
+     *
+     * <p>(condition, regionName) -> 문자 검색 조건 (값이 있는 것만 AND)
+     */
+    private BooleanBuilder byAlertCondition(AlertSearchRequest condition, BooleanExpression regionName) {
         BooleanBuilder b = new BooleanBuilder();
-        //시간
+        // 문자 조건 : 값이 있는 항목만 더한다 (type="화재")
         if (condition.getStartDate() != null) b.and(dateGoe(condition.getStartDate()));
         if (condition.getEndDate() != null) b.and(dateLoe(condition.getEndDate()));
         if (condition.getType() != null) b.and(typeEq(condition.getType()));
         if (condition.getLevel() != null) b.and(levelEq(condition.getLevel()));
         if (condition.getKeyword() != null) b.and(keywordContains(condition.getKeyword()));
 
-        //지역
-        if (StringUtils.hasText(condition.getRegion())) b.and(regionExists(condition.getRegion()));
+        // 지역 조건 : 문자에 달린 지역 중 하나라도 맞으면 통과 (EXISTS)
+        if (regionName != null) b.and(regionExists(regionName));
         if (StringUtils.hasText(condition.getDistrictCode())) b.and(districtCodeExists(condition.getDistrictCode()));
         return b;
     }
 
+    /**
+     * 조인한 법정동에 거는 지역 조건을 만든다.
+     *
+     * <p>c : {@link AlertSearchRequest}(districtCode, region)
+     *
+     * <p>c -> 법정동 조건, 지역 검색이 없으면 null
+     */
     private BooleanExpression regionFilterOnJoin(AlertSearchRequest c) {
-        if (StringUtils.hasText(c.getDistrictCode())) {
-            return legalDistrict.code.eq(c.getDistrictCode());
-        }
-        if (StringUtils.hasText(c.getRegion())) {
-            return legalDistrict.name.startsWith(c.getRegion());
-        }
-        return null;
+        return StringUtils.hasText(c.getDistrictCode()) ? legalDistrict.code.eq(c.getDistrictCode()) : regionNameOf(c);
     }
 
-    private BooleanExpression regionExists(String region) {
+    /**
+     * 이미 만든 지역 이름 조건으로 조인한 법정동에 거는 조건을 고른다.
+     *
+     * <p>request : {@link AlertSearchRequest}(districtCode)
+     * <p>regionName : 지역 이름 조건, 없으면 null ("경기도 파주시")
+     *
+     * <p>(request, regionName) -> districtCode 가 있으면 코드 일치 조건, 없으면 regionName
+     */
+    private BooleanExpression regionFilterOnJoin(AlertSearchRequest request, BooleanExpression regionName) {
+        return StringUtils.hasText(request.getDistrictCode()) ? legalDistrict.code.eq(request.getDistrictCode()) : regionName;
+    }
+
+    /**
+     * 요청의 지역 이름 조건을 만든다. 만들 때마다 DB 를 한 번 조회한다.
+     *
+     * <p>c : {@link AlertSearchRequest}(region)
+     *
+     * <p>c -> {@link #regionNameMatches} 조건
+     * <p>예 : region=경기도 파주시 -> 파주시와 그 안의 지역 조건 / region 없음 -> null
+     */
+    private BooleanExpression regionNameOf(AlertSearchRequest c) {
+        return StringUtils.hasText(c.getRegion()) ? regionNameMatches(c.getRegion()) : null;
+    }
+
+    /**
+     * 지역 이름으로 문자를 거르는 조건을 만든다. 목록·통계·지도가 같이 써서 건수가 서로 같다.
+     *
+     * <p>region : 검색한 지역 이름 ("경기도 파주시 군내면")
+     *
+     * <p>region -> 법정동 검색 조건
+     * <p>1. 확인 : 법정동 표에 같은 명칭이 있는지 조회
+     * <p>2. 명칭의 일부 : "당산동" -> 당산동, 당산동1가
+     * <p>3. 공식 명칭 : "경기도 파주시 군내면" -> 군내면, 군내면 백연리, 파주시 전체
+     */
+    private BooleanExpression regionNameMatches(String region) {
+        // isOfficialName : 법정동 표에 똑같은 명칭이 있는지 (DB 조회 1번)
+        boolean isOfficialName = queryFactory.selectOne().from(legalDistrict)
+                .where(legalDistrict.nameCollateC.eq(region)) // name 에는 인덱스가 없다
+                .fetchFirst() != null;
+        // 명칭의 일부 : 그 글자가 들어간 지역 (LIKE %당산동%)
+        if (!isOfficialName) {
+            return legalDistrict.name.contains(region);
+        }
+        // 공식 명칭 : 자기 + 하위 + 감싸는 시군구 전체
+        return legalDistrict.name.eq(region)
+                .or(legalDistrict.name.startsWith(region + " ")) // 빈칸이 없으면 당산동이 당산동1가까지 찾는다
+                .or(legalDistrict.name.in(RegionAlertCounts.containingNames(region)).and(isWholeSigungu()));
+    }
+
+    /**
+     * 법정동이 시군구 전체를 가리키는지 거르는 조건을 만든다. {@link Region#isWholeSigungu()} 와 같은 규칙.
+     *
+     * <p>없음 -> 법정동 조건
+     * <p>예 : 4111000000(수원시) -> 참, 4100000000(경기도) -> 거짓
+     */
+    private BooleanExpression isWholeSigungu() {
+        return legalDistrict.code.endsWith("00000").and(legalDistrict.code.substring(2, 5).ne("000"));
+    }
+
+    /**
+     * 문자에 달린 지역 중 조건에 맞는 것이 있는지 보는 조건을 만든다.
+     *
+     * <p>regionName : 지역 이름 조건 ("경기도 파주시")
+     *
+     * <p>regionName -> EXISTS 조건
+     */
+    private BooleanExpression regionExists(BooleanExpression regionName) {
         QDisasterAlertRegion dar = QDisasterAlertRegion.disasterAlertRegion;
         QLegalDistrict ld = QLegalDistrict.legalDistrict;
         return JPAExpressions
@@ -451,7 +573,7 @@ public class DisasterAlertRepositoryImpl implements DisasterAlertRepositoryCusto
                 .from(dar)
                 .join(dar.legalDistrict, ld)
                 .where(dar.disasterAlert.eq(disasterAlert)
-                        .and(ld.name.contains(region)))
+                        .and(regionName))
                 .exists();
     }
 
