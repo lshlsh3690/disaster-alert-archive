@@ -11,7 +11,7 @@ import java.lang.annotation.Target;
 
 /**
  * /stats 집계 캐시 17개를 전부 비우는 어노테이션. 새 통계 캐시를 만들면 여기 목록에도 넣는다.
- * <p>예: {@code @EvictAllStatsCaches(condition = "!#result.isEmpty()")} → 저장된 알림이 있을 때만 17개를 모두 비운다
+ * <p>예: {@code @EvictAllStatsCaches(condition = "!#result.savedIds().isEmpty()")} → 저장된 알림이 있을 때만 17개를 모두 비운다
  */
 @Target(ElementType.METHOD)
 @Retention(RetentionPolicy.RUNTIME)

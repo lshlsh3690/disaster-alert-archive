@@ -68,6 +68,8 @@ cookie:
 disaster-alert:
   api:
     service-key: ${DISASTER_ALERT_SERVICE_KEY}
+  # 수집에 성공할 때마다 GET 을 보내는 Healthchecks.io ping URL(HealthcheckPingClient). 비어 있으면 보내지 않는다.
+  healthcheck-ping-url: ${HEALTHCHECK_PING_URL:}
 
 # 기상청 초단기실황 API (공공데이터포털 게이트웨이)
 # - 매시 정각 관측값을 매시 40분에 발표 → 스케줄러가 매시 45분에 호출

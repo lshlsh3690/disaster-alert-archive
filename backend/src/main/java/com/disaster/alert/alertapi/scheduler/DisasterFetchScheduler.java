@@ -1,6 +1,8 @@
 package com.disaster.alert.alertapi.scheduler;
 
 import com.disaster.alert.alertapi.api.DisasterOpenApiClient;
+import com.disaster.alert.alertapi.api.HealthcheckPingClient;
+import com.disaster.alert.alertapi.domain.disasteralert.dto.SaveResult;
 import com.disaster.alert.alertapi.domain.disasteralert.service.AlertKindService;
 import com.disaster.alert.alertapi.domain.disasteralert.service.DisasterAlertService;
 import com.disaster.alert.alertapi.domain.event.service.EventClusteringService;
@@ -11,14 +13,13 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
-import java.util.List;
-
 @Slf4j
 @Component
 @RequiredArgsConstructor
 public class DisasterFetchScheduler {
 
     private final DisasterOpenApiClient openApiClient;
+    private final HealthcheckPingClient healthcheckPingClient;
     private final DisasterAlertService alertService;
     private final TranslationService translationService;
     private final AlertNotificationService alertNotificationService;
@@ -39,10 +40,15 @@ public class DisasterFetchScheduler {
         }
 
         // 호출된 String 타입 데이터를 저장한다.
-        List<Long> newAlertIds = alertService.saveData(raw);
+        SaveResult result = alertService.saveData(raw);
+
+        // 수집 성공 신호 : 아래 알림별 처리(LLM·임베딩 호출)는 오래 걸릴 수 있어 그 전에 보낸다
+        if (result.succeeded()) {
+            healthcheckPingClient.ping();
+        }
 
         // 방금 저장된 새로운 재난안전문자들을 대상으로 실행
-        newAlertIds.forEach(alertId -> {
+        result.savedIds().forEach(alertId -> {
             // 번역 비동기 처리
             translationService.translateAndSaveAsync(alertId);
             // FCM 알림 트리거

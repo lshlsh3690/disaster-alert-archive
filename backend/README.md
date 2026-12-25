@@ -146,10 +146,11 @@ Q-클래스는 컴파일 시 `src/main/generated` 에 생성된다 (`build.gradl
   떼어낸 뒤에야 재검토 대상이다.
 - **시도 코드 파생(`substring(0,2)`)에 공용 헬퍼가 없다** — `AlertNotificationService`,
   `EventClusteringService`, `DisasterAlertRepositoryImpl` 에 각각 구현돼 있다. 지역 매칭을 건드릴 때 셋을 함께 본다.
-- **자동 알림 경로가 없다** — 2026-08-12 에 Sentry 를 제거해서, 장애를 알아채는 수단은 로그뿐이다.
-  그래서 로그 레벨이 유일한 신호 구분자다: 사람이 조치할 것만 `log.error` 로 남기고, 정상 흐름에서
-  늘 나는 것(4xx 비즈니스 예외, 죽은 FCM 토큰 등)은 `warn` 이하로 둔다. 이 구분이 무너지면
-  `error` 가 노이즈에 묻혀 진짜 장애를 못 찾는다.
+- **자동 알림은 재난문자 수집 중단 하나뿐이다** — 수집에 성공할 때마다 `HealthcheckPingClient` 가
+  Healthchecks.io 로 신호를 보낸다(`HEALTHCHECK_PING_URL`, 비우면 끔). 2026-08-12 에 Sentry 를 제거해서
+  그 밖의 장애를 알아채는 수단은 로그뿐이고, 로그 레벨이 유일한 신호 구분자다: 사람이 조치할 것만
+  `log.error` 로 남기고, 정상 흐름에서 늘 나는 것(4xx 비즈니스 예외, 죽은 FCM 토큰 등)은 `warn` 이하로
+  둔다. 이 구분이 무너지면 `error` 가 노이즈에 묻혀 진짜 장애를 못 찾는다.
 
 ---
 

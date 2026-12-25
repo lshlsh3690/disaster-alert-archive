@@ -76,24 +76,29 @@ public class DisasterAlertService {
     private EntityManager entityManager;
 
     // 입력: 공공 API 응답 JSON 문자열 ({"header":{"resultCode":"00"},"body":[{"SN":101,"MSG_CN":"[경주시] 호우주의보 발효","RCPTN_RGN_NM":"경상북도 경주시"}]})
-    // 출력: 새로 저장된 재난문자 id 목록 (예: [501], 이미 저장됐거나 오류·빈 응답이면 [])
-    // 새로 저장된 재난문자가 있을 때만(#result가 비어있지 않을 때만) /stats 캐시 전체 무효화.
+    // 출력: 성공 여부와 새로 저장된 재난문자 id 목록 (예: (true, [501]), 새 문자가 없으면 (true, []), API 오류·파싱 전부 실패·저장 실패면 (false, []))
+    // 새로 저장된 재난문자가 있을 때만(#result.savedIds()가 비어있지 않을 때만) /stats 캐시 전체 무효화.
     // 1분 스케줄러가 매번 돌아도 신규 alert가 없으면(대부분의 사이클) 캐시를 건드리지 않는다.
     @Transactional
-    @EvictAllStatsCaches(condition = "!#result.isEmpty()")  // 캐시를 전부 비우는 설정.
-    public List<Long> saveData(String raw) {
+    @EvictAllStatsCaches(condition = "!#result.savedIds().isEmpty()")  // 캐시를 전부 비우는 설정.
+    public SaveResult saveData(String raw) {
         if (raw == null || raw.isBlank()) {
             log.warn("saveData: 원시 응답이 null/blank 입니다. 저장을 건너뜁니다.");
-            return List.of();
+            return new SaveResult(false, List.of());
         }
         DisasterApiResponse response = parseResponse(raw);
         try {
-            if (checkAPIFailure(response)) return List.of();
+            if (checkAPIFailure(response)) return new SaveResult(false, List.of());
 
             List<DisasterAlertDto> dtos = response.getBody();
             if (dtos == null || dtos.isEmpty()) {
+                // 문자가 있다는데 하나도 읽지 못함 : 전부 파싱 실패했거나 body 형태가 바뀐 경우 (totalCount 3, 읽은 문자 0건 -> 실패)
+                if (response.getTotalCount() > 0) {
+                    log.warn("재난문자 응답의 totalCount 는 {}건인데 읽어낸 문자가 없습니다.", response.getTotalCount());
+                    return new SaveResult(false, List.of());
+                }
                 log.info("재난문자 데이터가 없습니다.");
-                return List.of();
+                return new SaveResult(true, List.of());
             }
 
             dtos.forEach(dto -> dto.setRegion(cleanRegionString(dto.getRegion())));
@@ -112,7 +117,7 @@ public class DisasterAlertService {
 
             if (newAlerts.isEmpty()) {
                 log.info("새로운 재난문자가 없습니다.");
-                return List.of();
+                return new SaveResult(true, List.of());
             }
 
             attachAgencies(newAlerts);
@@ -135,10 +140,11 @@ public class DisasterAlertService {
             }
             log.info("재난문자 {}건 저장 완료", savedIds.size());
             updateWeatherHourlyRollup(newAlerts, new HashSet<>(savedIds));
-            return savedIds;
+            // 한 건씩 다시 저장하다 빠진 문자가 있으면 실패 (새 문자 2건, 저장 1건 -> false)
+            return new SaveResult(savedIds.size() == newAlerts.size(), savedIds);
         } catch (Exception e) {
             log.error("재난문자 저장 중 오류 발생", e);
-            return List.of();
+            return new SaveResult(false, List.of());
         }
     }
 
@@ -310,10 +316,6 @@ public class DisasterAlertService {
         if (!"00".equals(response.getHeader().getResultCode())) {
             log.warn("재난문자 API 응답 오류: {}", response.getHeader().getResultMsg());
             return true;
-        } else if (response.getBody() == null || response.getBody().isEmpty()) {
-            log.warn("재난문자 데이터가 없습니다.");
-            return true;
-
         }
         return false;
     }
@@ -462,6 +464,10 @@ public class DisasterAlertService {
             DisasterApiResponse response = parseResponse(raw);
 
             if (checkAPIFailure(response)) return;
+            if (response.getBody().isEmpty()) {
+                log.warn("재난문자 데이터가 없습니다.");
+                return;
+            }
 
             int totalCount = response.getTotalCount();
             long existingCount = disasterAlertRepository.count();
