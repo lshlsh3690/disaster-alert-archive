@@ -9,6 +9,8 @@ const load = (file: string): MapRegion[] =>
   JSON.parse(readFileSync(path.join(__dirname, "../../public/map", file), "utf8")).regions;
 const sigungu = load("sigungu.json");
 const emd = load("emd/41.json");
+const emd51 = load("emd/51.json");
+const emd52 = load("emd/52.json");
 
 const resolve = (names: string[], originalRegion = names.join(",")) =>
   resolveRecipientRegions({ names, originalRegion, sidos: KOREA_SIDO, sigungu, emd });
@@ -43,6 +45,72 @@ describe("resolveRecipientRegions", () => {
     const { shapes, missing } = resolve(["경상남도 함안군", "경기도 없는군"]);
     expect(shapes).toHaveLength(1);
     expect(missing).toEqual(["경기도 없는군"]);
+  });
+});
+
+describe("전북 개편 전 문자", () => {
+  it.each(["전라북도", "전라북도 전주시", "전라북도 전주시 완산구", "전라북도 완주군"])("%s 는 지금 경계로 그린다", (name) => {
+    const { shapes, missing } = resolve([name]);
+    expect(shapes.length).toBeGreaterThan(0);
+    expect(shapes.every((s) => s.key.startsWith("52"))).toBe(true);
+    expect(missing).toEqual([]);
+  });
+
+  it("다른 시도와 함께 와도 빠지지 않는다", () => {
+    const keys = resolve(["충청남도 서천군", "전라북도 익산시"]).shapes.map((s) => s.key.slice(0, 2));
+    expect(keys).toEqual(["44", "52"]);
+  });
+
+  it("옛 읍면동 이름은 52 읍면동 파일을 받아 그린다", () => {
+    const now = emd52.find((r) => r.n.startsWith("전북특별자치도 완주군 "))!;
+    const old = now.n.replace("전북특별자치도", "전라북도");
+    expect(emdSidoCodes([old], KOREA_SIDO, sigungu)).toEqual(["52"]);
+    const { shapes, missing } = resolveRecipientRegions({
+      names: [old],
+      originalRegion: old,
+      sidos: KOREA_SIDO,
+      sigungu,
+      emd: emd52,
+    });
+    expect(shapes.map((s) => s.key)).toEqual([now.c]);
+    expect(missing).toEqual([]);
+  });
+
+  it("명칭이 옛 이름이고 원문이 지금 이름이어도 빠진 지역으로 안내하지 않는다", () => {
+    expect(resolve(["전라북도"], "전북특별자치도 전체").missing).toEqual([]);
+  });
+
+  it("강원도 옛 이름도 지금 경계로 그린다", () => {
+    const { shapes, missing } = resolve(["강원도 평창군"]);
+    expect(shapes.map((s) => s.key.slice(0, 2))).toEqual(["51"]);
+    expect(missing).toEqual([]);
+  });
+
+  it("그리지 못한 옛 지역은 원문 이름 그대로 남긴다", () => {
+    expect(resolve(["전라북도 없는군"]).missing).toEqual(["전라북도 없는군"]);
+  });
+});
+
+describe("parentShapes", () => {
+  const town = emd51.find((r) => r.n === "강원특별자치도 평창군 대관령면")!;
+  const county = sigungu.find((r) => r.n === "강원특별자치도 평창군")!;
+  const resolve51 = (names: string[]) =>
+    resolveRecipientRegions({ names, originalRegion: names.join(","), sidos: KOREA_SIDO, sigungu, emd: emd51 });
+
+  it("읍면동만 칠할 때는 속한 시군을 함께 돌려준다", () => {
+    const { shapes, parents } = resolve51([town.n]);
+    expect(shapes.map((s) => s.key)).toEqual([town.c]);
+    expect(parents).toEqual([{ key: county.c, d: county.d }]);
+  });
+
+  it("같은 시군의 읍면동이 여럿이면 시군은 한 번만 넣는다", () => {
+    const towns = emd51.filter((r) => r.c.startsWith(county.c)).slice(0, 2);
+    expect(resolve51(towns.map((r) => r.n)).parents).toHaveLength(1);
+  });
+
+  it("시군 전체를 칠하면 옅게 칠할 시군이 없다", () => {
+    expect(resolve51([county.n]).parents).toEqual([]);
+    expect(resolve51([county.n, town.n]).parents).toEqual([]);
   });
 });
 

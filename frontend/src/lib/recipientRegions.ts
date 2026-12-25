@@ -14,9 +14,26 @@ export interface RecipientShape {
   box: BBox;
   /** 위치 표시(원)의 중심을 잡을 때 쓰는 상자. 읍면동은 기준점 하나다 */
   mark: BBox;
+  /** 읍면동일 때 속한 시군구 경계. 어느 시군 안인지 보이게 옅게 칠한다 */
+  parent?: ParentShape;
 }
 
-const sigunguBoxOf = (sigungu: MapRegion[], code: string) => sigungu.find((r) => r.c === code.slice(0, 5))?.b;
+export interface ParentShape {
+  key: string;
+  d: string;
+}
+
+// 개편 뒤에도 법정동 매핑이 옛 시도명(폐지 코드)으로 남은 문자. 하위 지명은 그대로라 시도명만 바꿔 지금 경계에서 찾는다.
+const OLD_SIDO: Record<string, string> = {
+  강원도: "강원특별자치도",
+  전라북도: "전북특별자치도",
+};
+
+/** 예: "전라북도 전주시 완산구" → "전북특별자치도 전주시 완산구" */
+function currentName(name: string): string {
+  const sido = name.split(" ", 1)[0];
+  return sido in OLD_SIDO ? OLD_SIDO[sido] + name.slice(sido.length) : name;
+}
 
 const shapeOfSigungu = (r: MapRegion): RecipientShape[] => (r.b ? [{ key: r.c, d: r.d, box: r.b, mark: r.b }] : []);
 
@@ -26,6 +43,7 @@ const shapeOfSigungu = (r: MapRegion): RecipientShape[] => (r.b ? [{ key: r.c, d
  */
 export function emdSidoCodes(names: string[], sidos: SidoName[], sigungu: MapRegion[]): string[] {
   const codes = names
+    .map(currentName)
     .filter((n) => !sidos.some((s) => s.ko === n) && !sigungu.some((r) => r.n === n || r.n.startsWith(`${n} `)))
     .map((n) => sidos.find((s) => n.startsWith(`${s.ko} `))?.code)
     .filter((c): c is string => c !== undefined);
@@ -45,8 +63,9 @@ function shapesOf(name: string, sidos: SidoName[], sigungu: MapRegion[], emd: Ma
   const city = sigungu.filter((r) => r.n.startsWith(`${name} `));
   if (city.length > 0) return city.flatMap(shapeOfSigungu);
   const town = emd.find((r) => r.n === name);
-  const box = town && sigunguBoxOf(sigungu, town.c);
-  return town && box ? [{ key: town.c, d: town.d, box, mark: [...town.p, ...town.p] }] : [];
+  const county = town && sigungu.find((r) => r.c === town.c.slice(0, 5));
+  if (!town || !county?.b) return [];
+  return [{ key: town.c, d: town.d, box: county.b, mark: [...town.p, ...town.p], parent: { key: county.c, d: county.d } }];
 }
 
 // 개편으로 마지막 단어까지 바뀐 옛 이름 → 지금 이름. 통합 전 문자의 원문에만 남아 있다.
@@ -74,20 +93,24 @@ export function unmappedParts(originalRegion: string, names: string[]): string[]
     .filter((p) => p !== "" && ![p, ...(RENAMED[p] ?? [])].some((n) => mapped.has(lastWord(n))));
 }
 
-/** 수신 지역을 그릴 경계와, 그리지 못한 지역 이름으로 나눈다. */
+/** 수신 지역을 그릴 경계, 읍면동이 속한 시군구 경계, 그리지 못한 지역 이름으로 나눈다. */
 export function resolveRecipientRegions(input: {
   names: string[];
   originalRegion: string;
   sidos: SidoName[];
   sigungu: MapRegion[];
   emd: MapRegion[];
-}): { shapes: RecipientShape[]; missing: string[] } {
+}): { shapes: RecipientShape[]; parents: ParentShape[]; missing: string[] } {
   const shapes = new Map<string, RecipientShape>();
-  const missing = new Set(unmappedParts(input.originalRegion, input.names));
+  const missing = new Set(unmappedParts(input.originalRegion, input.names.map(currentName)));
   for (const name of input.names) {
-    const found = shapesOf(name, input.sidos, input.sigungu, input.emd);
+    const found = shapesOf(currentName(name), input.sidos, input.sigungu, input.emd);
     if (found.length === 0) missing.add(name);
     for (const shape of found) shapes.set(shape.key, shape);
   }
-  return { shapes: [...shapes.values()], missing: [...missing] };
+  const parents = new Map<string, ParentShape>();
+  for (const { parent } of shapes.values()) {
+    if (parent && !shapes.has(parent.key)) parents.set(parent.key, parent);
+  }
+  return { shapes: [...shapes.values()], parents: [...parents.values()], missing: [...missing] };
 }

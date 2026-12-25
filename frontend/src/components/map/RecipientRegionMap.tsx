@@ -56,13 +56,13 @@ export default function RecipientRegionMap({ names, originalRegion }: Props) {
       {resolved && resolved.shapes.length > 0 && (
         <div className={`grid gap-4 ${showZoom ? "sm:grid-cols-2" : ""}`}>
           <figure className="mx-auto w-full max-w-sm">
-            <KoreaMap25D height="360px" recipient={{ shapes: resolved.shapes, ring, ariaLabel: t("alertDetail.recipientNationwide") }} />
+            <KoreaMap25D height="360px" recipient={{ shapes: resolved.shapes, parents: resolved.parents, ring, ariaLabel: t("alertDetail.recipientNationwide") }} />
             <figcaption className="text-center text-xs text-[var(--text-subtle)]">{t("alertDetail.recipientNationwide")}</figcaption>
           </figure>
           {showZoom && box && (
             <figure className="mx-auto w-full max-w-sm">
               <div className="overflow-hidden rounded-[var(--radius-control)] border border-[var(--line)]">
-                <KoreaMap25D height="360px" recipient={{ shapes: resolved.shapes, zoom: box, ariaLabel: t("alertDetail.recipientZoom") }} />
+                <KoreaMap25D height="360px" recipient={{ shapes: resolved.shapes, parents: resolved.parents, zoom: box, ariaLabel: t("alertDetail.recipientZoom") }} />
               </div>
               <figcaption className="text-center text-xs text-[var(--text-subtle)]">{t("alertDetail.recipientZoom")}</figcaption>
             </figure>

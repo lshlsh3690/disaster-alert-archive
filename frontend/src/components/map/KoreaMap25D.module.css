@@ -27,6 +27,12 @@
 .recipient {
   pointer-events: none;
 }
+.recipientParent {
+  stroke: #256ef4;
+  stroke-width: 1;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
 .recipientArea {
   stroke: #0b50d0;
   stroke-width: 2;
