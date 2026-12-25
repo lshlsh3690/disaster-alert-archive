@@ -6,6 +6,7 @@ import org.springframework.ai.openai.OpenAiChatOptions;
 import org.springframework.stereotype.Component;
 
 import java.util.Map;
+import java.util.regex.Pattern;
 
 /**
  * 재난문자 본문/유형·이벤트 제목 번역 클라이언트 (OpenAI).
@@ -27,36 +28,28 @@ import java.util.Map;
 @Component
 public class OpenAiTranslationClient {
     /**
-     * 번역만 {@code gpt-4o} 를 쓴다(임베딩·LLM 판정은 계속 {@code gpt-4o-mini}).
+     * 번역만 {@code gpt-6-luna} 를 쓴다(LLM 판정은 {@code gpt-4o-mini}).
      *
-     * <p><b>최초 상향 사유(2026-08-10)는 태국어 음차였다.</b> {@code gpt-4o-mini} 에서
-     * {@code [태안군]} 이 {@code [เทศบาลตำบลแท안]} 로, "태"만 태국 문자로 옮기고 "안"은 한글로
-     * 남는 부분 실패가 재현됐다. 프롬프트로 세 번 시도했으나(규칙 강화 → 로마자 경유 2단계 음차
-     * → 예시 분리) 해결되지 않았고, 특히 {@code 태안 → Taean} 을 예시로 넣었을 때만 통과하고
-     * 빼면 글자 하나까지 동일하게 실패해 규칙이 일반화되지 않음이 확인됐다.
-     *
-     * <p><b>그 사유는 2026-08-11 TH 제거로 소멸했지만, 모델은 {@code gpt-4o} 로 유지한다.</b>
-     * mini 복귀를 실제로 시도했다가 되돌렸다 — 남은 언어(JA)에서 품질 저하가 실측됐기 때문이다.
-     * 동일 원문 10건 기준:
+     * <p>이전 모델 {@code gpt-4o} 는 2027-01-14 에 OpenAI API 에서 종료된다. 2026-12-25 에 재난문자 100건을
+     * 3개 언어로 번역해 비교했다(각 300회, 기계 확인).
      * <ul>
-     *   <li>발신 기관 대괄호의 통용 한자 표기: {@code gpt-4o} 7/10 → mini 5/10.
-     *       곡성군이 {@code 谷城郡} 에서 {@code ゴクソン郡} 로, 성수JC 가 {@code 聖水JC} 에서
-     *       {@code ソンスJC} 로 후퇴했고, 음차 자체도 틀렸다(염치 → {@code エムチ}, "염"은 {@code ヨム})</li>
-     *   <li>{@code 폭염} → {@code 猛暑}(기상 경보 표준어): {@code gpt-4o} 6/6 → mini 2/6.
-     *       나머지는 {@code 熱波} 로 옮겼다. 뜻이 안 통하는 말은 아니나 경보 용어가 아니고,
-     *       무엇보다 같은 표본 안에서 {@code 熱波警報} 과 {@code 猛暑警報} 이 섞였다</li>
-     *   <li>지연시간은 mini 가 오히려 느렸다(1.55s vs 1.26s). 이득은 요금뿐이다</li>
+     *   <li>발신 기관 지명 일치 : {@code gpt-4o} 214/261 -> {@code gpt-6-luna} 260/261</li>
+     *   <li>재난 용어 일치 : 211/219 -> 206/219</li>
+     *   <li>한글 잔존 : 1 -> 0, 형식 실패 : 0 -> 1(전각 대괄호)</li>
      * </ul>
-     *
-     * <p><b>mini 로 내리려면 먼저 지명·용어를 모델에서 떼어내야 한다.</b> 위 두 지표는 각각
-     * "지명을 {@code legal_district_translation} 시드에서 주입·치환"과 "재난 용어 대조표를
-     * 프롬프트에 주입"으로 결정론적으로 해결되는 항목이다. 그 둘이 들어가면 모델 능력 의존이
-     * 사라지므로 mini 재검토가 의미를 갖는다. 그 전에는 요금만 보고 내리지 말 것.
-     *
-     * <p>참고로 {@code gpt-4o} 도 모르는 지명은 한자를 날조한다(수락 → {@code 修楽},
-     * 염치 → {@code 廉置}, 염성 → {@code 廉城}). 지명을 모델에 맡기는 구조 자체가 한계다.
+     * 용어와 형식은 미리 정한 통과 기준에 조금 못 미쳤고, 알고 바꿨다(2026-12-26). 일본어 번역이 중국어로
+     * 나온 사례가 있어 {@link #isJapaneseWithoutKana} 로 막는다. 기준과 후보는
+     * {@code specs/005-translation-pipeline/model-selection.md}.
      */
-    private static final String MODEL = "gpt-4o";
+    private static final String MODEL = "gpt-6-luna";
+    private static final String REASONING_EFFORT = "none";            // 기본값 medium 은 출력 요금과 지연이 는다
+    private static final int KANA_CHECK_MIN_LENGTH = 20;              // 이보다 짧은 JA 는 한자만으로 정상일 수 있다
+    /**
+     * 가나(히라가나·가타카나) 한 글자.
+     *
+     * <p>예 : "強風です" -> 있음, "大雨・洪水警報" -> 없음(가운뎃점은 가나가 아니다)
+     */
+    private static final Pattern KANA = Pattern.compile("[\\p{IsHiragana}\\p{IsKatakana}]");
     private static final double TEMPERATURE = 0.0;                    // 결정적 출력을 요청하는 온도 (재현성 보장은 아님)
     private static final int MAX_LENGTH_RATIO = 6;                    // 원문 길이의 이 배수를 넘으면 설명 혼입으로 보고 버림
     private static final int MIN_LENGTH_ALLOWANCE = 60;               // 이 길이까지는 길이 가드를 적용하지 않음
@@ -75,6 +68,8 @@ public class OpenAiTranslationClient {
 
     /**
      * @param targetLang {@link SupportedLanguage#getDbCode()} 대문자 코드 (예: "JA")
+     *
+     * <p>일본어 결과에 가나가 없으면 한 번 다시 부르므로 호출은 최대 2번이다.
      * @return 번역문. 실패 시 예외를 던져 호출 측이 스킵하고 원문으로 폴백하도록 한다.
      */
     public String translate(String text, String targetLang) {
@@ -83,8 +78,34 @@ public class OpenAiTranslationClient {
             throw new IllegalArgumentException("지원하지 않는 번역 대상 언어: " + targetLang);
         }
 
+        String result = requestTranslation(text, languageName, targetLang);
+        if (isJapaneseWithoutKana(targetLang, result)) {
+            log.warn("일본어 번역에 가나가 없어 다시 호출: 원문={}자", text.length());
+            result = requestTranslation(text, languageName, targetLang);
+            if (isJapaneseWithoutKana(targetLang, result)) {
+                throw new IllegalStateException("일본어 번역에 가나가 없음(중국어 출력 의심)");
+            }
+        }
+        return result;
+    }
+
+    /**
+     * OpenAI 를 한 번 부르고, 빈 응답과 비정상적으로 긴 응답은 예외로 거른다.
+     *
+     * <p>text : 원문 ("강풍주의보 발효 [태안군]")
+     * <p>languageName : 프롬프트용 언어 이름 ("일본어")
+     * <p>targetLang : 대상 언어 코드 ("JA")
+     *
+     * <p>(text, languageName, targetLang) -> 앞뒤 공백을 뗀 번역문
+     * <p>예 : ("강풍주의보 발효 [태안군]", "일본어", "JA") -> "強風注意報発令中 [泰安郡]"
+     */
+    private String requestTranslation(String text, String languageName, String targetLang) {
         String translated = chatClient.prompt()
-                .options(OpenAiChatOptions.builder().model(MODEL).temperature(TEMPERATURE).build())
+                .options(OpenAiChatOptions.builder()
+                        .model(MODEL)
+                        .temperature(TEMPERATURE)
+                        .reasoningEffort(REASONING_EFFORT)
+                        .build())
                 .user(buildPrompt(text, languageName))
                 .call()
                 .content();
@@ -100,6 +121,21 @@ public class OpenAiTranslationClient {
                             + ", 원문=" + text.length() + "자, 번역=" + result.length() + "자");
         }
         return result;
+    }
+
+    /**
+     * 일본어 번역이 가나 없이 나왔는지.
+     *
+     * <p>targetLang : 대상 언어 코드 ("JA")
+     * <p>translated : 번역문 ("大风注意报持续发布中……")
+     *
+     * <p>(targetLang, translated) -> boolean
+     * <p>예 : ("JA", 가나 없는 20자 이상) -> true, ("JA", "大雨警報") -> false, ("ZH", 무엇이든) -> false
+     */
+    static boolean isJapaneseWithoutKana(String targetLang, String translated) {
+        return "JA".equals(targetLang)
+                && translated.length() >= KANA_CHECK_MIN_LENGTH
+                && !KANA.matcher(translated).find();
     }
 
     /**
