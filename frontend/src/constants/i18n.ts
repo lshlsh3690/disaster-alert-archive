@@ -423,6 +423,7 @@ export const i18n = {
       expandAll: "모두 펼치기",
       collapseAll: "모두 접기",
       timelineTitle: "타임라인",
+      recipientNote: "재난이 발생한 위치가 아니라 이 사건의 문자를 받은 지역입니다.",
       daysSpan: "일간",
       sameDay: "당일",
       filter: {
@@ -1039,6 +1040,7 @@ export const i18n = {
       expandAll: "Expand all",
       collapseAll: "Collapse all",
       timelineTitle: "Timeline",
+      recipientNote: "These are the areas that received alerts for this incident, not where the disaster occurred.",
       daysSpan: " days",
       sameDay: "Same day",
       filter: {
@@ -1582,6 +1584,7 @@ export const i18n = {
       expandAll: "すべて展開",
       collapseAll: "すべて折りたたむ",
       timelineTitle: "タイムライン",
+      recipientNote: "災害の発生場所ではなく、この事案のメッセージを受信した地域です。",
       daysSpan: "日間",
       sameDay: "当日",
       filter: {
@@ -2125,6 +2128,7 @@ export const i18n = {
       expandAll: "全部展开",
       collapseAll: "全部折叠",
       timelineTitle: "时间线",
+      recipientNote: "这是收到该事件相关短信的地区，并非灾害发生地点。",
       daysSpan: "天",
       sameDay: "当日",
       filter: {
