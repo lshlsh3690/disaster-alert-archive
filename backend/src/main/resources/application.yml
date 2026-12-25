@@ -52,6 +52,10 @@ logging:
     #    org.hibernate.SQL: debug
     com.disaster.alert: info
     org.springframework.web: debug
+    # RestTemplate 은 debug 에서 요청 URL 을 그대로 찍는다. 재난문자·기상청 API 는 URL 에 서비스 키가 실린다.
+    # RestTemplate 로거만 낮추면 Spring 이 HttpLogging 로거로 대신 찍어 둘 다 낮춘다.
+    org.springframework.web.client.RestTemplate: info
+    org.springframework.web.HttpLogging: info
 
 server:
   port: 8080
