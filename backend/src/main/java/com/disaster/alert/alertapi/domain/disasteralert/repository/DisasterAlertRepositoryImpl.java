@@ -244,7 +244,38 @@ public class DisasterAlertRepositoryImpl implements DisasterAlertRepositoryCusto
         // regionName : 한 번만 만드는 지역 이름 조건 ("경기도 파주시")
         BooleanExpression regionName = regionNameOf(request);
 
-        // alertIds : 법정동별 문자 id 묶음 ({Region(4148000000, "경기도 파주시") = [170001, 170002]})
+        // region : 다중 지역 판별에 쓰는 지역 행 (바깥 조인의 disasterAlertRegion 과 별칭을 나눈다)
+        QDisasterAlertRegion region = new QDisasterAlertRegion("regionOfAlert");
+        // hasManyRegions : 지역이 2개 이상인 문자인지 가르는 DB 조건
+        // true : 지역끼리 겹칠 수 있어 문자 id 를 가져와 중복 제거, false : 겹칠 일이 없어 DB 에서 센다
+        // 문자 하나씩 기본키로 찾는다. 전체 지역 표를 묶어 세면 기간이 짧아도 느려진다
+        BooleanExpression hasManyRegions = JPAExpressions
+                .selectOne()
+                .from(region)
+                .where(
+                        region.id.alertId.eq(disasterAlert.id),
+                        region.id.districtCode.ne(disasterAlertRegion.id.districtCode))
+                .exists();
+
+        // singleCounts : 지역 1개 문자의 법정동별 건수 ({Region(4148000000, "경기도 파주시") = 2})
+        Map<Region, Long> singleCounts = queryFactory
+                .select(legalDistrict.code, legalDistrict.name, disasterAlert.count())
+                .from(disasterAlert)
+                .join(disasterAlert.disasterAlertRegions, disasterAlertRegion)
+                .join(disasterAlertRegion.legalDistrict, legalDistrict)
+                .where(
+                        byAlertCondition(request, regionName),
+                        regionFilterOnJoin(request, regionName),
+                        belowSido,
+                        hasManyRegions.not()
+                )
+                .groupBy(legalDistrict.code, legalDistrict.name)
+                .fetch().stream()
+                .collect(Collectors.toMap(
+                        row -> new Region(row.get(legalDistrict.code), row.get(legalDistrict.name)),
+                        row -> row.get(disasterAlert.count())));
+
+        // alertIds : 지역 여러 개 문자의 법정동별 문자 id 묶음 ({Region(4148000000, "경기도 파주시") = [170001, 170002]})
         // (4148000000, 170001), (4148000000, 170002) -> 4148000000 = [170001, 170002]
         Map<Region, Set<Long>> alertIds = queryFactory
                 .select(legalDistrict.code, legalDistrict.name, disasterAlert.id)
@@ -254,7 +285,8 @@ public class DisasterAlertRepositoryImpl implements DisasterAlertRepositoryCusto
                 .where(
                         byAlertCondition(request, regionName),
                         regionFilterOnJoin(request, regionName),
-                        belowSido
+                        belowSido,
+                        hasManyRegions
                 )
                 .fetch().stream()
                 .collect(Collectors.groupingBy(
@@ -279,7 +311,7 @@ public class DisasterAlertRepositoryImpl implements DisasterAlertRepositoryCusto
                 .fetch();
 
         // 집계 : {41111=2, 41113=1} -> [(41111, 2), (41113, 1)], 건수 내림차순, 같으면 코드순
-        return RegionAlertCounts.count(alertIds, targets, unit).entrySet().stream()
+        return RegionAlertCounts.count(singleCounts, alertIds, targets, unit).entrySet().stream()
                 .map(e -> new DisasterAlertStatResponse.RegionCodeStat(e.getKey(), e.getValue()))
                 .sorted(Comparator.comparingLong(DisasterAlertStatResponse.RegionCodeStat::getCount).reversed()
                         .thenComparing(DisasterAlertStatResponse.RegionCodeStat::getCode))

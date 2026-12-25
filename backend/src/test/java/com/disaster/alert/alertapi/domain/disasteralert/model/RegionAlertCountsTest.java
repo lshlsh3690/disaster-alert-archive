@@ -42,7 +42,7 @@ class RegionAlertCountsTest {
                 new Region("1224010100", "전남광주통합특별시 서구 양동"));
 
         // 호출 : 지역별 문자 번호를 읍면동 지도 기준의 (지역 코드, 건수) 로 센다
-        Map<String, Long> counts = RegionAlertCounts.count(alertIds, regions, EMD);
+        Map<String, Long> counts = RegionAlertCounts.count(Map.of(), alertIds, regions, EMD);
 
         // 송정동 : 문자 1, 2 -> 2건 (1번은 광산구 전체와 송정동에 모두 있어도 한 번)
         assertThat(counts).containsEntry("12330101", 2L);
@@ -65,7 +65,7 @@ class RegionAlertCountsTest {
         List<Region> regions = List.of(PAJU_GUNNAE);
 
         // 호출 : 지역별 문자 번호를 읍면동 지도 기준의 (지역 코드, 건수) 로 센다
-        Map<String, Long> counts = RegionAlertCounts.count(alertIds, regions, EMD);
+        Map<String, Long> counts = RegionAlertCounts.count(Map.of(), alertIds, regions, EMD);
 
         // 군내면 : 면 문자 1 + 리 문자 2 -> 2건
         assertThat(counts).containsEntry("41480380", 2L);
@@ -84,7 +84,7 @@ class RegionAlertCountsTest {
         List<Region> regions = List.of(PAJANG, SERYU);
 
         // 호출 : 지역별 문자 번호를 읍면동 지도 기준의 (지역 코드, 건수) 로 센다
-        Map<String, Long> counts = RegionAlertCounts.count(alertIds, regions, EMD);
+        Map<String, Long> counts = RegionAlertCounts.count(Map.of(), alertIds, regions, EMD);
 
         // 파장동(장안구) : 장안구 문자 1, 2 -> 2건
         assertThat(counts).containsEntry("41111129", 2L);
@@ -110,7 +110,7 @@ class RegionAlertCountsTest {
         List<Region> regions = List.of(SUWON, JANGAN, GWONSEON);
 
         // 호출 : 지역별 문자 번호를 시군구 지도 기준의 (지역 코드, 건수) 로 센다
-        Map<String, Long> counts = RegionAlertCounts.count(alertIds, regions, SIGUNGU);
+        Map<String, Long> counts = RegionAlertCounts.count(Map.of(), alertIds, regions, SIGUNGU);
 
         // 장안구 : 문자 1, 2 -> 2건
         assertThat(counts).containsEntry("41111", 2L);
@@ -128,14 +128,14 @@ class RegionAlertCountsTest {
         Map<Region, Set<Long>> alertIds = Map.of(YEONGDONG, Set.of(1L));
 
         // 호출 : 지역별 문자 id 를 시군구 지도 기준의 (지역 코드, 건수) 로 센다
-        Map<String, Long> sigungu = RegionAlertCounts.count(alertIds, List.of(YEONGDONG, JEUNGPYEONG), SIGUNGU);
+        Map<String, Long> sigungu = RegionAlertCounts.count(Map.of(), alertIds, List.of(YEONGDONG, JEUNGPYEONG), SIGUNGU);
         // 영동군 : 영동군 전체 1 -> 1건
         assertThat(sigungu).containsEntry("43740", 1L);
         // 증평군은 코드 앞 4자리가 같아도 결과에 없다
         assertThat(sigungu).hasSize(1);
 
         // 호출 : 지역별 문자 id 를 읍면동 지도 기준의 (지역 코드, 건수) 로 센다
-        Map<String, Long> emd = RegionAlertCounts.count(alertIds,
+        Map<String, Long> emd = RegionAlertCounts.count(Map.of(), alertIds,
                 List.of(new Region("4374025000", "충청북도 영동군 영동읍"), new Region("4374525000", "충청북도 증평군 증평읍")), EMD);
         // 영동읍 : 영동군 전체 1 -> 1건
         assertThat(emd).containsEntry("43740250", 1L);
@@ -154,7 +154,7 @@ class RegionAlertCountsTest {
                 SEJONG_BANGOK, Set.of(2L)); // 세종 반곡동 : 2번
 
         // 호출 : 지역별 문자 id 를 읍면동 지도 기준의 (지역 코드, 건수) 로 센다
-        Map<String, Long> emd = RegionAlertCounts.count(alertIds, List.of(SEJONG_BANGOK), EMD);
+        Map<String, Long> emd = RegionAlertCounts.count(Map.of(), alertIds, List.of(SEJONG_BANGOK), EMD);
         // 반곡동 : 세종 전체 1 + 반곡동 2 -> 2건
         assertThat(emd).containsEntry("36110101", 2L);
         // 세종 전체 행 : 문자 1 -> 1건
@@ -163,7 +163,7 @@ class RegionAlertCountsTest {
         assertThat(emd).hasSize(2);
 
         // 호출 : 지역별 문자 id 를 시군구 지도 기준의 (지역 코드, 건수) 로 센다
-        Map<String, Long> sigungu = RegionAlertCounts.count(alertIds, List.of(SEJONG), SIGUNGU);
+        Map<String, Long> sigungu = RegionAlertCounts.count(Map.of(), alertIds, List.of(SEJONG), SIGUNGU);
         // 세종 : 전체 1 + 반곡동 2 -> 2건
         assertThat(sigungu).containsEntry("36110", 2L);
         // 결과는 세종뿐
@@ -181,12 +181,37 @@ class RegionAlertCountsTest {
         List<Region> regions = List.of(SONGJEONG, DOSAN);
 
         // 호출 : 지역별 문자 번호를 읍면동 지도 기준의 (지역 코드, 건수) 로 센다
-        Map<String, Long> counts = RegionAlertCounts.count(alertIds, regions, EMD);
+        Map<String, Long> counts = RegionAlertCounts.count(Map.of(), alertIds, regions, EMD);
 
         // 송정동 : 자기 문자 2 만 -> 1건 (시도 전체 문자 1 은 안 받는다)
         assertThat(counts).containsEntry("12330101", 1L);
         // 도산동 : 시도 전체 문자 1 을 안 받으므로 결과에 없다
         assertThat(counts).doesNotContainKey("12330102");
+    }
+
+    @Test
+    @DisplayName("지역 1개 문자의 건수는 여러 지역 문자의 건수에 더하고, 시군구 전체 건수는 그 안의 읍면동에 들어간다")
+    void addsSingleRegionCounts() {
+        // 지역이 1개뿐인 문자의 건수
+        Map<Region, Long> singleCounts = Map.of(
+                GWANGSAN, 2L,   // 광산구 전체 : 2건
+                SONGJEONG, 3L); // 송정동 : 3건
+        // 지역이 여러 개인 문자 번호
+        Map<Region, Set<Long>> alertIds = Map.of(
+                GWANGSAN, Set.of(1L),    // 광산구 전체 : 1번
+                SONGJEONG, Set.of(1L));  // 송정동 : 1번(광산구 전체와 같은 문자)
+
+        // 호출 : 건수와 문자 번호를 합쳐 읍면동 지도 기준의 (지역 코드, 건수) 로 센다
+        Map<String, Long> counts = RegionAlertCounts.count(singleCounts, alertIds, List.of(SONGJEONG, DOSAN), EMD);
+
+        // 송정동 : 송정동 3 + 광산구 전체 2 + 1번 -> 6건
+        assertThat(counts).containsEntry("12330101", 6L);
+        // 도산동 : 광산구 전체 2 + 1번 -> 3건
+        assertThat(counts).containsEntry("12330102", 3L);
+        // 광산구 전체 행 : 전체 2 + 1번 -> 3건
+        assertThat(counts).containsEntry("12330000", 3L);
+        // 결과는 위 3개뿐
+        assertThat(counts).hasSize(3);
     }
 
     @Test
@@ -200,7 +225,7 @@ class RegionAlertCountsTest {
         List<Region> regions = List.of();
 
         // 호출 : 지역별 문자 번호를 읍면동 지도 기준의 (지역 코드, 건수) 로 센다
-        Map<String, Long> counts = RegionAlertCounts.count(alertIds, regions, EMD);
+        Map<String, Long> counts = RegionAlertCounts.count(Map.of(), alertIds, regions, EMD);
 
         // 광산구 전체 행 : 문자 1 -> 1건
         assertThat(counts).containsEntry("12330000", 1L);

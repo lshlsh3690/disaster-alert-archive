@@ -11,6 +11,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
+import java.util.stream.Stream;
 
 /**
  * 지도 구역(시군구·읍면동)별 재난문자 건수를 세는 규칙. 시군구 전체로 온 문자는 그 안의 모든 구와 읍면동에 온 문자로 보고,
@@ -41,9 +42,10 @@ public final class RegionAlertCounts {
     }
 
     /**
-     * 법정동별 문자 id 를 구역별 건수로 바꾼다.
+     * 법정동별 문자를 구역별 건수로 바꾼다.
      *
-     * <p>alertIds : 문자가 온 법정동별 문자 id ({수원시=[1], 파장동=[2]})
+     * <p>singleCounts : 지역이 1개뿐인 문자의 법정동별 건수 ({파장동=3}). 다른 지역과 겹치지 않아 DB 에서 센 값을 더하기만 한다
+     * <p>alertIds : 지역이 여러 개인 문자의 법정동별 문자 id ({수원시=[1], 파장동=[2]})
      * <p>targets : 건수를 셀 현존 구역 ([수원시, 장안구, 권선구]). 여기에 없는 코드는 코드 앞자리가 같은 문자만 센다
      * <p>unit : 구역 코드 단위 (SIGUNGU)
      *
@@ -51,7 +53,8 @@ public final class RegionAlertCounts {
      * <p>예 : {수원시=[1], 파장동=[2]} -> {41110=1, 41111=2, 41113=1}
      */
     public static Map<String, Long> count(
-            Map<Region, Set<Long>> alertIds, Collection<Region> targets, RegionCodeUnit unit) {
+            Map<Region, Long> singleCounts, Map<Region, Set<Long>> alertIds,
+            Collection<Region> targets, RegionCodeUnit unit) {
         // targetNames : 건수를 셀 구역 이름 (["경기도 수원시 장안구"])
         Set<String> targetNames = targets.stream().map(Region::name).collect(Collectors.toSet());
         // idsByCode : 코드 앞자리별 문자 id ({41111=[2]})
@@ -61,23 +64,31 @@ public final class RegionAlertCounts {
         // idsOfWhole : 시군구 전체로 온 문자 id ({"경기도 수원시"=[1]})
         Map<String, Set<Long>> idsOfWhole = new HashMap<>();
 
+        // singleByCode, singleWithin, singleOfWhole : 지역 1개 문자의 건수, idsByCode 등과 같은 기준으로 더한다
+        Map<String, Long> singleByCode = new HashMap<>();
+        Map<String, Long> singleWithin = new HashMap<>();
+        Map<String, Long> singleOfWhole = new HashMap<>();
+
         // 분류 : 법정동별 문자 id -> idsByCode, idsOfWhole, idsWithin
         alertIds.forEach((region, ids) -> {
             add(idsByCode, unit.prefixOf(region.code()), ids);
             if (region.isWholeSigungu()) {
                 add(idsOfWhole, region.name(), ids);
             }
-            if (targetNames.contains(region.name())) {
-                add(idsWithin, region.name(), ids);
+            namesCovering(region, targetNames).forEach(name -> add(idsWithin, name, ids));
+        });
+        // 분류 : 법정동별 건수 -> singleByCode, singleOfWhole, singleWithin
+        singleCounts.forEach((region, count) -> {
+            singleByCode.merge(unit.prefixOf(region.code()), count, Long::sum);
+            if (region.isWholeSigungu()) {
+                singleOfWhole.merge(region.name(), count, Long::sum);
             }
-            // 하위 법정동의 문자를 감싸는 구역에도 넣는다 (파장동 -> 장안구)
-            containingNames(region.name()).stream().filter(targetNames::contains)
-                    .forEach(name -> add(idsWithin, name, ids));
+            namesCovering(region, targetNames).forEach(name -> singleWithin.merge(name, count, Long::sum));
         });
 
         // counts : 구역 코드별 건수. 먼저 코드 앞자리 기준으로 채운다 ({41111=1})
-        Map<String, Long> counts = new HashMap<>();
-        idsByCode.forEach((code, ids) -> counts.put(code, (long) ids.size()));
+        Map<String, Long> counts = new HashMap<>(singleByCode);
+        idsByCode.forEach((code, ids) -> counts.merge(code, (long) ids.size(), Long::sum));
 
         // citiesWithGu : 안에 구역이 있는 상위 이름. 구가 있는 시가 여기에 들어간다 ("경기도 수원시")
         Set<String> citiesWithGu = targets.stream()
@@ -86,18 +97,40 @@ public final class RegionAlertCounts {
         // 구역별로 다시 세어 덮어쓴다
         for (Region target : targets) {
             Set<Long> ids = new HashSet<>(); // ids : 이 구역의 문자 id, Set 이라 같은 문자는 한 번 ([1, 2])
+            long single = 0; // single : 이 구역에 더할 지역 1개 문자 건수
             if (citiesWithGu.contains(target.name())) {
                 // 구가 있는 시 : 시 전체로 온 문자만 (수원시 -> [1])
                 ids.addAll(idsOfWhole.getOrDefault(target.name(), Set.of()));
+                single = singleOfWhole.getOrDefault(target.name(), 0L);
             } else {
                 // 그 밖의 구역 : 자기와 하위 문자 + 감싸는 시군구 전체 문자 (장안구 -> [2] + [1])
                 ids.addAll(idsWithin.getOrDefault(target.name(), Set.of()));
-                containingNames(target.name()).forEach(name -> ids.addAll(idsOfWhole.getOrDefault(name, Set.of())));
+                single = singleWithin.getOrDefault(target.name(), 0L);
+                for (String name : containingNames(target.name())) {
+                    ids.addAll(idsOfWhole.getOrDefault(name, Set.of()));
+                    single += singleOfWhole.getOrDefault(name, 0L);
+                }
             }
-            counts.put(unit.prefixOf(target.code()), (long) ids.size());
+            counts.put(unit.prefixOf(target.code()), single + ids.size());
         }
         counts.values().removeIf(count -> count == 0); // 0건 구역은 뺀다
         return counts;
+    }
+
+    /**
+     * 그 지역의 문자가 들어가는 구역 이름을 모은다. 자기 자신과 감싸는 지역 중 구역인 것이다.
+     *
+     * <p>region : 법정동 (파장동)
+     * <p>targetNames : 건수를 셀 구역 이름 (["경기도 수원시 장안구"])
+     *
+     * <p>(region, targetNames) -> [구역 이름]
+     * <p>예 : 파장동 -> "경기도 수원시 장안구"
+     */
+    private static List<String> namesCovering(Region region, Set<String> targetNames) {
+        // 자기 이름과 상위 이름 중 구역만 남긴다
+        return Stream.concat(Stream.of(region.name()), containingNames(region.name()).stream())
+                .filter(targetNames::contains)
+                .toList();
     }
 
     /**
