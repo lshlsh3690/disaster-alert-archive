@@ -6,7 +6,7 @@ import org.springframework.stereotype.Repository;
 
 /**
  * disaster_alert.embedding_qwen3 컬럼(Qwen3-Embedding-0.6B, 1024차원) 전용 native 접근.
- * 옛 embedding 컬럼(text-embedding-3-small, 1536차원)은 되돌리기용으로 DB 에만 남아 있고 코드는 읽지 않는다.
+ * 옛 embedding 컬럼(text-embedding-3-small, 1536차원)은 V156 으로 지웠다.
  *
  * <p>임베딩 컬럼은 JPA 엔티티({@code DisasterAlert})에 매핑하지 않는다. 이유:
  * <ul>

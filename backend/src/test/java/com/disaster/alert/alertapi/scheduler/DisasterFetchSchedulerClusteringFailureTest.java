@@ -8,7 +8,6 @@ import com.disaster.alert.alertapi.domain.notification.service.AlertNotification
 import com.disaster.alert.alertapi.global.translation.TranslationService;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
-import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.transaction.UnexpectedRollbackException;
 
 import java.util.List;
@@ -36,7 +35,6 @@ class DisasterFetchSchedulerClusteringFailureTest {
     void clusteringFailure_doesNotStopNextAlert() {
         DisasterFetchScheduler scheduler = new DisasterFetchScheduler(openApiClient, alertService, translationService,
                 notificationService, alertKindService, clusteringService);
-        ReflectionTestUtils.setField(scheduler, "fetchEnabled", true);
         when(openApiClient.fetchData()).thenReturn("응답");
         when(alertService.saveData("응답")).thenReturn(List.of(1L, 2L));
         doThrow(new UnexpectedRollbackException("rollback-only")).when(clusteringService).clusterNewAlert(1L);
