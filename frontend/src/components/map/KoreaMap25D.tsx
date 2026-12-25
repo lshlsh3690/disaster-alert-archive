@@ -96,6 +96,8 @@ const colorForCount = (n: number, cap: number) => {
 /** 재난문자 수신 지역 표시. 건수 색·통계·조작 없이 넘겨받은 구역만 칠한다 */
 export interface MapRecipient {
   shapes: Pick<RenderRegion, "key" | "d">[];
+  /** 읍면동 수신 지역이 속한 시군구. shapes 아래에 옅게 칠한다 */
+  parents: Pick<RenderRegion, "key" | "d">[];
   /** 주면 이 상자로 확대하고 시군구 경계를 바탕에 깐다. 없으면 전국 */
   zoom?: BBox;
   /** 작아서 안 보이는 수신 지역의 위치를 알려 주는 원의 중심 */
@@ -104,6 +106,7 @@ export interface MapRecipient {
 }
 const RECIPIENT_FILL = "#256ef4"; // 사이트 기본 파랑. 긴급 단계 색(주황·빨강)과 겹치지 않는다
 const recipientFill = () => RECIPIENT_FILL;
+const recipientParentFill = () => RAMP[1];
 
 interface KoreaMap25DProps {
   /** 주면 건수 지도가 아니라 수신 지역 지도가 된다 */
@@ -725,6 +728,7 @@ export default function KoreaMap25D({
 
           {recipient && (
             <g className={styles.recipient}>
+              <RegionLayer regions={recipient.parents} fillFor={recipientParentFill} className={styles.recipientParent} fillRule="evenodd" />
               <RegionLayer regions={recipient.shapes} fillFor={recipientFill} className={styles.recipientArea} fillRule="evenodd" />
               {recipient.ring && <circle cx={recipient.ring[0]} cy={recipient.ring[1]} r={24} className={styles.recipientRing} />}
             </g>
