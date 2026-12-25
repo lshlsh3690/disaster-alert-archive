@@ -13,15 +13,29 @@ import com.disaster.alert.alertapi.domain.common.exception.ErrorCode;
  */
 @RequiredArgsConstructor
 public enum RegionCodeUnit {
-    /** 시군구(5자리, 구가 있는 시는 구 단위). 시도 전체 코드(xx00000000)는 제외한다. */
+    /**
+     * 시군구(5자리, 구가 있는 시는 구 단위). 시 전체로 온 문자를 그 시의 모든 구에 넣고({@link RegionAlertCounts}),
+     * 시 전체 건수는 시 코드(수원시 41110) 행으로도 내려준다. 시도 전체 코드(xx00000000)는 제외한다.
+     */
     SIGUNGU(5),
-    /** 읍면동(8자리). 시도·시군구 전체 코드와 리 단위(10자리)는 읍면동으로 합산한다. */
+    /**
+     * 읍면동(8자리). 리 단위(10자리)와 그 읍면동을 감싸는 시군구 전체 문자를 읍면동 건수에 넣고({@link RegionAlertCounts}),
+     * 시군구 전체 건수는 "시군구코드+000" 행으로도 내려준다. 시도 전체 코드는 제외한다.
+     */
     EMD(8);
 
     private final int prefixLength;
 
-    public int prefixLength() {
-        return prefixLength;
+    /**
+     * 법정동 코드에서 이 단위의 앞자리만 남긴다.
+     *
+     * <p>legalDistrictCode : 법정동 10자리 코드 (4111112900)
+     *
+     * <p>legalDistrictCode -> 구역 코드
+     * <p>예 : SIGUNGU, 4111112900 -> 41111 / EMD, 4111112900 -> 41111129
+     */
+    public String prefixOf(String legalDistrictCode) {
+        return legalDistrictCode.substring(0, prefixLength);
     }
 
     /**

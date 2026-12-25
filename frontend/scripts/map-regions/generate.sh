@@ -22,7 +22,8 @@ OY=4138.969
 mkdir -p "$OUT/emd"
 
 # 값이 NULL/비어 있어 export 가 빈 줄을 내면 minify 단계에서 실패하도록 한다(조용히 빈 파일을 만들지 않는다).
-minify() { node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{const j=JSON.parse(s);process.stdout.write(JSON.stringify(j))})'; }
+# setEncoding 이 없으면 한글 한 글자가 두 조각으로 나뉘어 들어올 때 깨진다(안동시 풍천면이 그렇게 깨졌었다).
+minify() { node -e 'let s="";process.stdin.setEncoding("utf8").on("data",d=>s+=d).on("end",()=>{const j=JSON.parse(s);process.stdout.write(JSON.stringify(j))})'; }
 
 echo "1) build.sql — 3857 -> 화면 좌표, 읍면동 -> 시군구 병합"
 # grep -v 는 NOTICE 만 걸러내고 일치하는 줄이 없을 때의 종료코드 1 만 무시한다(중괄호 안). psql 이 실패하면 pipefail 로
