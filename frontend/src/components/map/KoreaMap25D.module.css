@@ -23,6 +23,26 @@
   stroke-linejoin: round;
   pointer-events: none;
 }
+/* 수신 지역 지도: 선을 화면 기준 두께로 둘러 아주 작은 읍면동도 점으로는 보이게 한다 */
+.recipient {
+  pointer-events: none;
+}
+.recipientArea {
+  stroke: #0b50d0;
+  stroke-width: 2;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+.recipientRing {
+  fill: none;
+  stroke: #0b50d0;
+  stroke-width: 2;
+  vector-effect: non-scaling-stroke;
+}
+/* 확대한 수신 지역 지도는 바탕의 전국 시군구가 영역 밖으로 번지지 않게 자른다 */
+.svg.svgClipped {
+  overflow: hidden;
+}
 /* 옆벽: 내부선 없이 색만 채워 솔리드한 측면 */
 .wall {
   stroke: none;

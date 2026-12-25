@@ -9,7 +9,11 @@ import { useAuthStore } from "@/store/authStore";
 import { useLanguageStore } from "@/store/languageStore";
 import { useComments, useCreateComment, useDeleteComment, useInfiniteComments, useUpdateComment } from "@/lib/queries/useComments";
 import { useEffect, useRef, useState } from "react";
+import dynamic from "next/dynamic";
 import { disasterTypeChipStyle } from "@/ui/disasterTypeColor";
+
+// 시도 경계 데이터가 커서 상세 진입 시 초기 JS 에서 분리한다.
+const RecipientRegionMap = dynamic(() => import("@/components/map/RecipientRegionMap"), { ssr: false });
 
 const LEVEL_BADGE: Record<string, { backgroundColor: string; color: string }> = {
   안전안내: { backgroundColor: "var(--blue-soft)", color: "var(--blue)" },
@@ -156,6 +160,9 @@ export default function AlertDetailClient() {
           )}
         </div>
         </div>
+        {!isUser && offData?.originalRegion && (
+          <RecipientRegionMap names={offData.legalDistrictNames ?? []} originalRegion={offData.originalRegion} />
+        )}
         <section className="space-y-3 rounded-[var(--radius-panel-card)] border border-[var(--line)] bg-[var(--surface)] p-5 shadow-[0_10px_30px_rgba(28,39,60,0.04)]">
           <h2 className="text-lg font-semibold text-[var(--ink)]">{t("alertDetail.comments")}</h2>
           {authUser ? (
