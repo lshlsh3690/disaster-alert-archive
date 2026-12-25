@@ -55,6 +55,9 @@ public class SecurityConfig {
                         // 재난 기록관 — 연구자·기자가 로그인 없이 인용하는 공개 기록(specs/007)
                         .requestMatchers(HttpMethod.GET, "/api/v1/archive/**").permitAll()
                         .requestMatchers("/api/v1/districts/**").permitAll()
+                        // 공개 후원자 목록과 Buy Me a Coffee 웹훅(서명으로 검증)
+                        .requestMatchers(HttpMethod.GET, "/api/v1/supporters").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/v1/supporters/webhook").permitAll()
                         // /api/v1/admin/** 은 인증만 여기서 요구하고(anyRequest().authenticated()),
                         // ADMIN 권한 검증은 각 컨트롤러의 @PreAuthorize("hasRole('ADMIN')")에서 수행.
                         // 게스트(비로그인) FCM 토큰 등록/삭제 — FcmTokenController에 @PreAuthorize 없이

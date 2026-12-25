@@ -52,6 +52,10 @@ logging:
 server:
   port: 8080
 
+# Buy Me a Coffee 웹훅의 Signing Secret. 비어 있으면 모든 웹훅을 거절한다.
+bmc:
+  webhook-secret: ${BMC_WEBHOOK_SECRET:}
+
 cookie:
   secure: false  # 로컬 http 개발용. 운영은 application-prod.yml 에서 true
   domain: ${COOKIE_DOMAIN:}  # 로컬은 비워둠, 운영은 env로 주입
@@ -60,10 +64,6 @@ cookie:
 disaster-alert:
   api:
     service-key: ${DISASTER_ALERT_SERVICE_KEY}
-  # false 면 수집 주기와 관리자 수동 수집(/api/v1/admin/trigger-fetch) 모두 공공데이터 API 를 부르지 않는다.
-  # 임베딩 교체처럼 새 알림을 처리하면 안 되는 운영 작업 동안 끈다.
-  fetch:
-    enabled: ${DISASTER_ALERT_FETCH_ENABLED:true}
 
 # 기상청 초단기실황 API (공공데이터포털 게이트웨이)
 # - 매시 정각 관측값을 매시 40분에 발표 → 스케줄러가 매시 45분에 호출

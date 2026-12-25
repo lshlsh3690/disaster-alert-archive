@@ -41,6 +41,9 @@ public enum ErrorCode {
     OPEN_API_TOKEN_NOT_FOUND(404, "OA404", "OpenAPI Token을 찾을 수 없습니다."),
     INVALID_OPEN_API_TOKEN(401, "OA401", "OpenAPI Token이 유효하지 않습니다."),
 
+    WEBHOOK_SIGNATURE_INVALID(401, "BMC401", "웹훅 서명이 올바르지 않습니다."),
+    WEBHOOK_PAYLOAD_TOO_LARGE(413, "BMC413", "웹훅 본문이 너무 큽니다."),
+
     FAVORITE_REGION_ALREADY_EXISTS(409, "MR409", "이미 등록된 관심 지역입니다."),
     FAVORITE_REGION_NOT_FOUND(404, "MR404", "등록되지 않은 관심 지역입니다."),
 

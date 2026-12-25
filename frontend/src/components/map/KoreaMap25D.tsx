@@ -285,8 +285,8 @@ export default function KoreaMap25D({
 
   const countFor = useCallback((key: string) => countMap.get(key) ?? 0, [countMap]);
 
-  // 상위 단위 전체로 발송돼 하위 구역 어디에도 귀속시킬 수 없는 알림 수. 구역 건수와 섞지 않고 따로 보여 준다
-  // (섞으면 한 알림이 여러 구역에 중복돼 합계가 어긋난다). 백엔드는 "시군구코드+000"(읍면동 보기)·"시 전체 코드"(시군구 보기)로 내려준다.
+  // 상위 단위 전체로 발송된 알림 수. 백엔드가 "시군구코드+000"(읍면동 보기)·"시 전체 코드"(시군구 보기) 행으로 따로 내려준다.
+  // 구와 읍면동 건수에는 백엔드가 이미 넣어 주므로 여기서 더하지 않고 "포함"으로만 알린다.
   const wideNames = useMemo(() => {
     const m = new Map<string, string>();
     for (const r of sigunguQuery.data ?? []) {
@@ -297,6 +297,12 @@ export default function KoreaMap25D({
     }
     return m;
   }, [sigunguQuery.data]);
+  // 구가 있는 시의 구이면 그 시의 코드("41111" → "41110"), 아니면 null. 코드만 보면 증평군(43745)이 영동군(43740)의 구처럼 보여
+  // 이름("수원시 장안구")으로 가린다. 백엔드 RegionAlertCounts 와 같은 규칙이다.
+  const cityOf = useCallback(
+    (sigungu: string) => (wideNames.get(sigungu)?.includes(" ") ? `${sigungu.slice(0, 4)}0` : null),
+    [wideNames]
+  );
   const wideEntry = useCallback(
     (statKey: string, nameKey: string) => {
       const count = countMap.get(statKey) ?? 0;
@@ -304,23 +310,16 @@ export default function KoreaMap25D({
     },
     [countMap, wideNames]
   );
-  // 읍면동 단계: 확대한 시군구(구가 있는 시는 구, 또는 시 전체)에 해당하는 전체 단위 알림
-  const emdWide = useMemo(() => {
-    if (level !== "emd" || drillSigungu === null || statsPending) return [];
-    const base = drillSigungu.padEnd(5, "0");
-    const out = wideEntry(`${base}000`, base);
-    return base.endsWith("0") ? out : [...out, ...wideEntry(`${base.slice(0, 4)}0000`, `${base.slice(0, 4)}0`)];
-  }, [level, drillSigungu, statsPending, wideEntry]);
-  // 시군구 단계: 구가 있는 시의 구 위에 올리면 "시 전체 단위" 알림을 알려 준다
+  // 툴팁에 알릴, 건수에 들어 있는 전체 단위 알림. 읍면동은 그 시군구 전체와 (구라면) 그 시 전체, 구는 그 시 전체다.
   const wideFor = useCallback(
     (key: string) => {
-      if (statsPending) return [];
-      if (level === "emd") return emdWide;
-      if (level !== "sigungu" || key.endsWith("0")) return [];
-      const city = `${key.slice(0, 4)}0`;
-      return wideEntry(city, city);
+      if (statsPending || level === "sido") return [];
+      const sigungu = key.slice(0, 5);
+      const city = cityOf(sigungu);
+      if (level === "sigungu") return city ? wideEntry(city, city) : [];
+      return [...wideEntry(`${sigungu}000`, sigungu), ...(city ? wideEntry(`${city}000`, city) : [])];
     },
-    [statsPending, level, emdWide, wideEntry]
+    [statsPending, level, wideEntry, cityOf]
   );
   // 폴리곤이 없는 코드(예: 구가 있는 시 전체 알림)가 최댓값을 키우지 않도록 그려지는 지역만으로 계산한다.
   const maxCount = useMemo(() => {
@@ -654,12 +653,6 @@ export default function KoreaMap25D({
               </div>
             )}
 
-            {emdWide.length > 0 && (
-              <div className={styles.wideNote} role="note">
-                {emdWide.map((w) => t("dashboard.mapWideBanner", { name: w.name, count: w.count })).join(" · ")}
-              </div>
-            )}
-
             {zoomed && (
               <div className={styles.drillBar}>
                 <button type="button" className={styles.drillBack} onClick={goBack}>
@@ -834,7 +827,7 @@ export default function KoreaMap25D({
             </div>
             {wideFor(hoveredRegion.key).map((w) => (
               <div key={w.name} className={styles.tipWide}>
-                {t("dashboard.mapWideTip", { name: w.name, count: w.count })}
+                {t("dashboard.mapWideIncludedTip", { name: w.name, count: w.count })}
               </div>
             ))}
           </div>

@@ -132,6 +132,16 @@ export const i18n = {
     footer: "© 2025 재난 안전문자 플랫폼 | 문의: lshlsh3690@gmail.com",
     donation: "☕ 후원하기 (Buy Me a Coffee)",
 
+    // 후원 감사 페이지
+    thanks: {
+      title: "후원해 주신 분들",
+      breadcrumbHome: "홈",
+      description: "Buy Me a Coffee로 후원해 주셔서 고맙습니다. 공개로 후원하신 분만 표시합니다.",
+      empty: "아직 공개로 후원해 주신 분이 없습니다.",
+      unavailable: "지금은 후원자 목록을 보여 드릴 수 없습니다.",
+      anonymous: "익명의 후원자",
+    },
+
     login: {
       title: "로그인",
       submit: "로그인",
@@ -471,8 +481,7 @@ export const i18n = {
       mapAriaLabel: "지역별 오늘 재난문자 지도",
       mapAriaLabelRange: "지역별 {label} 지도",
       mapLevelEmd: "읍면동",
-      mapWideBanner: "{name} 전체 단위 알림 {count}건 (읍면동 구분 없음)",
-      mapWideTip: "{name} 전체 단위 +{count}건",
+      mapWideIncludedTip: "{name} 전체 단위 {count}건 포함",
       mapViewAlerts: "알림 목록 보기",
       mapLoading: "지도를 불러오는 중…",
       mapLoadError: "지도를 불러오지 못했습니다.",
@@ -728,6 +737,15 @@ export const i18n = {
 
     footer: "© 2025 Disaster Alert Platform | Contact: lshlsh3690@gmail.com",
     donation: "☕ Support us (Buy Me a Coffee)",
+
+    thanks: {
+      title: "Our supporters",
+      breadcrumbHome: "Home",
+      description: "Thank you for supporting us on Buy Me a Coffee. Only public supporters are listed.",
+      empty: "No public supporters yet.",
+      unavailable: "The supporter list can't be shown right now.",
+      anonymous: "Anonymous supporter",
+    },
 
     login: {
       title: "Log In",
@@ -1069,8 +1087,7 @@ export const i18n = {
       mapAriaLabel: "Map of today's disaster alerts by region",
       mapAriaLabelRange: "Map of {label} by region",
       mapLevelEmd: "Neighborhoods",
-      mapWideBanner: "{count} alerts sent to all of {name} (no neighborhood given)",
-      mapWideTip: "+{count} sent to all of {name}",
+      mapWideIncludedTip: "Includes {count} sent to all of {name}",
       mapViewAlerts: "View alerts",
       mapLoading: "Loading map…",
       mapLoadError: "Failed to load the map.",
@@ -1253,6 +1270,15 @@ export const i18n = {
 
     footer: "© 2025 災害速報プラットフォーム | お問い合わせ: lshlsh3690@gmail.com",
     donation: "☕ 支援する (Buy Me a Coffee)",
+
+    thanks: {
+      title: "ご支援くださった方々",
+      breadcrumbHome: "ホーム",
+      description: "Buy Me a Coffee でのご支援、ありがとうございます。公開でご支援くださった方のみ表示しています。",
+      empty: "まだ公開でご支援くださった方はいません。",
+      unavailable: "現在、支援者の一覧を表示できません。",
+      anonymous: "匿名の支援者",
+    },
 
     login: {
       title: "ログイン",
@@ -1594,8 +1620,7 @@ export const i18n = {
       mapAriaLabel: "地域別の本日の災害メッセージ地図",
       mapAriaLabelRange: "地域別の{label}地図",
       mapLevelEmd: "邑面洞",
-      mapWideBanner: "{name}全体宛ての通知 {count}件(町・村の区別なし)",
-      mapWideTip: "{name}全体宛て +{count}件",
+      mapWideIncludedTip: "{name}全体宛て {count}件を含む",
       mapViewAlerts: "通知一覧を見る",
       mapLoading: "地図を読み込み中…",
       mapLoadError: "地図を読み込めませんでした。",
@@ -1778,6 +1803,15 @@ export const i18n = {
 
     footer: "© 2025 灾害预警平台 | 联系方式: lshlsh3690@gmail.com",
     donation: "☕ 赞助我们 (Buy Me a Coffee)",
+
+    thanks: {
+      title: "赞助者名单",
+      breadcrumbHome: "首页",
+      description: "感谢您通过 Buy Me a Coffee 赞助我们。这里只显示公开赞助的赞助者。",
+      empty: "目前还没有公开赞助的赞助者。",
+      unavailable: "暂时无法显示赞助者名单。",
+      anonymous: "匿名赞助者",
+    },
 
     login: {
       title: "登录",
@@ -2119,8 +2153,7 @@ export const i18n = {
       mapAriaLabel: "按地区显示今日灾害消息的地图",
       mapAriaLabelRange: "按地区显示{label}的地图",
       mapLevelEmd: "邑面洞",
-      mapWideBanner: "发送至{name}全域的消息 {count}条(未区分乡镇街道)",
-      mapWideTip: "发送至{name}全域 +{count}条",
+      mapWideIncludedTip: "含发送至{name}全域的 {count}条",
       mapViewAlerts: "查看预警列表",
       mapLoading: "正在加载地图…",
       mapLoadError: "地图加载失败。",

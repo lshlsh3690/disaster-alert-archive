@@ -32,7 +32,14 @@ public interface DisasterAlertRepositoryCustom {
 
     List<DisasterAlertStatResponse.RegionLevelStat> getStatsSigunguBreakdown(AlertSearchRequest request);
 
-    /** 법정동 코드 앞 N자리(시군구 5 / 읍면동 8) 기준 건수. 지도 폴리곤 코드와 직접 매칭하는 용도. */
+    /**
+     * 지도 구역별 재난문자 건수를 센다. 시군구 전체로 온 문자는 그 안의 구와 읍면동에도 들어간다.
+     *
+     * <p>request : {@link AlertSearchRequest}
+     * <p>unit : 구역 단위 (SIGUNGU, EMD)
+     *
+     * <p>(request, unit) -> [(구역 코드, 건수)]
+     */
     List<DisasterAlertStatResponse.RegionCodeStat> getStatsByRegionCode(AlertSearchRequest request, RegionCodeUnit unit);
 
     List<DisasterAlertStatResponse.DailyStat> getStatsByDate(AlertSearchRequest request);

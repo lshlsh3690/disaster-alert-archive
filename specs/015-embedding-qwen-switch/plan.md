@@ -165,10 +165,10 @@ P5 와 따로 두는 이유는 P5 를 revert 해도 이 설정이 남아야 하�
 
 ## P6. 옛 컬럼과 수집 끄기 설정 삭제
 
-- [ ] 의존: P5 배포 뒤 2주 이상 문제 없음
-- [ ] 파일: 새 마이그레이션
-- [ ] 변경: `embedding` 컬럼과 그 인덱스를 지운다
-- [ ] 변경: P3b 의 수집 끄기 설정을 지운다(`DisasterFetchScheduler`, `application.yml`, `.env.example`, `CLAUDE.md`, `DisasterFetchSchedulerSwitchTest`, 운영 `.env` 의 `DISASTER_ALERT_FETCH_ENABLED`). P5 를 되돌릴 일이 없어진 뒤라 필요 없다
+- [x] 의존: P5 배포 뒤 2주 이상 문제 없음
+- [x] 파일: 새 마이그레이션
+- [x] 변경: `embedding` 컬럼과 그 인덱스를 지운다
+- [x] 변경: P3b 의 수집 끄기 설정을 지운다(`DisasterFetchScheduler`, `application.yml`, `.env.example`, `CLAUDE.md`, `DisasterFetchSchedulerSwitchTest`, 운영 `.env` 의 `DISASTER_ALERT_FETCH_ENABLED`). P5 를 되돌릴 일이 없어진 뒤라 필요 없다
 - [ ] 보이는 결과: 되돌리기는 백업에서만 가능해진다
 - [ ] unit: Flyway 통과, 옛 컬럼을 참조하는 코드 0건
 - [ ] live: 배포 뒤 새 알림 클러스터링 정상

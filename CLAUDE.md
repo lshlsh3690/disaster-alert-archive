@@ -77,7 +77,7 @@ docker compose -f docker-compose.dev.yml up postgres   # Postgres(pgvector/pgvec
 `backend/src/main/java/com/disaster/alert/alertapi/`
 - `domain/*` — bounded context별 패키지 (`disasteralert`, `event`, `weather`, `notification`, `member`, `auth`, `legaldistrict`, `community`, `comment`, `useralert`, `openapi`, `common`). 각각 `controller → service → repository` 구조를 따르며, `model/`(JPA 엔티티)과 `dto/`(엔드포인트별 응답 DTO 1개 타입, 리스트는 별도 타입이 아니라 내부에 중첩)로 구성됩니다. 모든 컨트롤러는 `/api/v1/*` 아래에 매핑됩니다. **실종자 전용 도메인 패키지는 없습니다** — 실종자는 재난문자에서 파생되는 개념이라 `domain/event/model/MissingPersonIdentity`(동일 실종 사건 판정)와 `domain/disasteralert` 조회 필터로 구현되어 있습니다.
 - `global/` — 공통 관심사: `security/jwt`(JWT 인증 필터/프로바이더), `exception`(`GlobalExceptionHandler` + `CustomException`/`ErrorCode` 패턴 — 항상 ErrorCode를 통해 예외를 던지고 임의로 에러 바디를 만들지 말 것), `dto`(모든 컨트롤러가 사용하는 `ApiResponse`/`ApiErrorResponse` 응답 포맷), `translation`(OpenAI 기반 — DeepL Free는 계정당 평생 누적 쿼터라 예비 키까지 소진돼 2026-08-09 교체), `logtrace`(김영한 LogTrace 스타일 AOP 호출 로깅 — controller/service 계층에 트랜잭션 ID + 들여쓰기 로그 자동 부착), `service`(`EmailService`, `LegalDistrictCache`), `controller/AdminController`, `util/CookieUtil`, `config`.
-- `scheduler/DisasterFetchScheduler` 및 도메인별 `*/scheduler/` 패키지(`weather/scheduler/WeatherCollectScheduler`·`WeatherDailySummaryScheduler`) — `@Scheduled` 작업들. 백그라운드 파이프라인의 진입점이므로 "왜 X가 실행되지 않았는지" 디버깅할 때 가장 먼저 확인할 곳입니다. 재난문자 수집은 `DISASTER_ALERT_FETCH_ENABLED=false`(`disaster-alert.fetch.enabled`)면 주기 실행과 관리자 수동 수집 모두 "수집 꺼짐" `warn` 만 남기고 멈춥니다.
+- `scheduler/DisasterFetchScheduler` 및 도메인별 `*/scheduler/` 패키지(`weather/scheduler/WeatherCollectScheduler`·`WeatherDailySummaryScheduler`) — `@Scheduled` 작업들. 백그라운드 파이프라인의 진입점이므로 "왜 X가 실행되지 않았는지" 디버깅할 때 가장 먼저 확인할 곳입니다.
 - `api/DisasterOpenApiClient.java` — 재난문자 공공데이터포털 API 클라이언트.
 - `*/tool/*BackfillTool` — 과거 데이터를 현재 로직으로 재처리하는 수동 실행 도구 (`EventClusteringBackfillTool`, `DisasterAlertRegionBackfillTool`).
 
@@ -88,7 +88,7 @@ docker compose -f docker-compose.dev.yml up postgres   # Postgres(pgvector/pgvec
 ### 이벤트 클러스터링 파이프라인 (가장 복잡한 서브시스템)
 
 원본 알림(`disasteralert`)은 임베딩 기반 클러스터링을 통해 `DisasterEvent`로 그룹핑됩니다. 관련 로직은 `domain/event/service/`에 모여 있습니다.
-- `EventClusteringService` — 메인 클러스터링 진입점. 지역(같은 시군구)으로 후보를 하드 필터링하고, 시간 윈도우 내에서 코사인 거리가 `clustering.merge-max-distance`(0.191) 이하여야 기존 이벤트에 병합됩니다. 임베딩은 Qwen3-Embedding-0.6B(llama.cpp, 1024차원, `disaster_alert.embedding_qwen3`)이고, 본문 앞에 `backend/src/main/resources/embedding/instruction.txt` 지시문을 바이트 그대로 붙여 보냅니다 — 저장된 벡터가 이 파일 + 본문으로 만들어졌으므로 이 파일을 바꾸면 저장된 벡터를 모두 다시 만들어야 합니다. 거리 기준 셋(이 값·`llm-fallback.distance-ceil`·`cross-region.similarity-floor`)은 같은 문자라도 모델마다 거리가 달라 모델과 함께 바꿉니다(`specs/012-embedding-model-selection/decision.md`). 옛 `embedding` 컬럼(text-embedding-3-small, 1536차원)은 되돌리기용으로만 남아 있습니다(`specs/015-embedding-qwen-switch/plan.md`). 사고성 유형은 같은 시군구 후보에서 병합에 실패하면 `region_adjacency` 인접 시군구 후보(`clustering.adjacent-window-hours` 48h)를 임계값으로만 추가 검사합니다(LLM 폴백 없음).
+- `EventClusteringService` — 메인 클러스터링 진입점. 지역(같은 시군구)으로 후보를 하드 필터링하고, 시간 윈도우 내에서 코사인 거리가 `clustering.merge-max-distance`(0.191) 이하여야 기존 이벤트에 병합됩니다. 임베딩은 Qwen3-Embedding-0.6B(llama.cpp, 1024차원, `disaster_alert.embedding_qwen3`)이고, 본문 앞에 `backend/src/main/resources/embedding/instruction.txt` 지시문을 바이트 그대로 붙여 보냅니다 — 저장된 벡터가 이 파일 + 본문으로 만들어졌으므로 이 파일을 바꾸면 저장된 벡터를 모두 다시 만들어야 합니다. 거리 기준 셋(이 값·`llm-fallback.distance-ceil`·`cross-region.similarity-floor`)은 같은 문자라도 모델마다 거리가 달라 모델과 함께 바꿉니다(`specs/012-embedding-model-selection/decision.md`). 옛 `embedding` 컬럼(text-embedding-3-small, 1536차원)은 `V156__drop_openai_embedding.sql` 로 지웠습니다(`specs/015-embedding-qwen-switch/plan.md`). 사고성 유형은 같은 시군구 후보에서 병합에 실패하면 `region_adjacency` 인접 시군구 후보(`clustering.adjacent-window-hours` 48h)를 임계값으로만 추가 검사합니다(LLM 폴백 없음).
 - 동물 탈출·출몰은 `EventClusteringService.clusterAnimal`(실종자 `clusterPerson` 바로 다음)이 판정 순간에 처리합니다 — 같은 종(`AnimalIdentity`) 알림이 든 직전 14일 이벤트 중 footprint 가 같거나 인접한 지역(토착종 시군구·이동종 시도)인 후보를 LLM 이 같은 개체인지 판정해 붙입니다. 2026-10-27 까지는 클러스터링 뒤 이벤트끼리 합치던 별도 패스(`EventCrossRegionService`)였으나, 원래 이벤트를 지워 평가에서 빠져 옮겼습니다(설정 키 `clustering.cross-region.*` 는 그대로).
 - `EventLLMDecisionService` — 위 서비스들이 borderline 병합 판정에 공용으로 사용하는 LLM 판정 호출부 (Spring AI + `gpt-4o-mini`). 호출당 비용이 들지만 on/off 플래그 없이 항상 동작하며, 사고성 유형 화이트리스트(`llm-fallback.accident-types`)·borderline 거리 구간(`llm-fallback.distance-ceil`)·이동 키워드(`mover-keywords`/`animal-keywords`) 게이트로 호출 대상을 좁힙니다.
 - `application.yml`의 `clustering.*` 블록 값들은 별도 `@ConfigurationProperties` 클래스 없이 `EventClusteringService`에 개별 `@Value` 필드로 흩어져 바인딩됩니다. 각 임계값/키워드 목록이 존재하는 이유(blob 방지, 유형별 머지 윈도우 등)가 한국어 주석으로 설명되어 있습니다. **클러스터링 임계값을 변경하기 전에 반드시 그 주석들을 먼저 읽으세요** — 대부분의 값은 임의가 아니라 실제 사건 데이터로 튜닝된 값입니다. (지속형 유형[폭염·한파·대설·강풍·가축질병]은 시군구 1개 알림이면 `sustained-types` 키 병합을 타고, 다지역(시군구 2개 이상) 알림은 지역 이벤트와 섞이지 않게 광역(broadcast) 경로로 갑니다(사고성 유형은 전파 허용이라 제외). 지속형 유형에만 임베딩 병합 하한을 0.65로 낮추던 `relaxed-threshold-types`·`relaxed-similarity-threshold`는 지속형 유형이 임베딩 경로에 오지 않아 실행되지 않는 분기라 2026-11-11 삭제했습니다.)
@@ -174,14 +174,19 @@ VI/TH 는 2026-08-11 에 제거했습니다 — 법정동 명칭 시드가 EN/JA
 - 백엔드: controller → service → repository 계층 구조. DTO는 응답 형태별로 1개 타입, 리스트는 별도 타입이 아니라 내부에 중첩. 모든 응답은 공용 `ApiResponse`/`ApiErrorResponse` 포맷 사용. 요청 DTO는 `@Valid`로 검증. 도메인 상태 변경은 서비스에서 setter가 아닌 엔티티 메서드를 통해서만 수행. 예외는 `CustomException` + `ErrorCode`로 던지고 임의 방식 금지.
 - 메서드는 가독성을 위해 대략 30~50줄 이내로 유지하고, 사소한 필요로 새 라이브러리를 들이지 않기.
 - **도메인 규칙은 순수 클래스로**(헌법 VI, 2026-11-18): 판정·계산 규칙은 JPA·Spring 을 import 하지 않는 클래스에 두고 service 는 조율만 한다. SQL 에서 돌아야 하는 규칙(벡터 검색 등)은 예외로 이유를 주석에 남긴다. 헥사고날 전면 전환(도메인 모델/엔티티 분리)은 하지 않는다.
-- **백엔드 주석 형식**(2026-12-04 사용자 지시): 함수·record·정규식 상수의 설명은 IDE 설명 창에 보이도록
-  `/** */` 로 쓴다. 첫 줄은 무엇을 하는지 한 문장, 다음 줄은 `<p>예: 입력 → 결과`. 예시는 실제 동작과 같아야 한다.
-  함수 안의 설명이 필요한 줄은 줄 오른쪽 `//` 한 줄로 쓰고 시작 열을 맞춘다. 예:
+- **백엔드 주석 형식**(2026-12-25 사용자 지시): 원본은 `.agents/skills/code-comment/SKILL.md` 이고 여기에는 요지만 둔다.
+  함수·record·정규식 상수의 설명은 IDE 설명 창에 보이도록 `/** */` 로 쓴다. 순서는 한 줄 요약, 파라미터(`이름 : 설명 (예시)`),
+  `입력 -> 출력` 과 예시이고, 예시는 실제 동작과 같아야 한다. 함수 안의 설명은 그 줄 **위에** `//` 로 쓰며 설명은 ` : `,
+  데이터 변화는 `->` 로 적는다. 테스트 코드는 함수 위에 주석을 달지 않고 안의 입력·호출·기대값 줄에 단다. 예:
 
   ```java
   /**
    * 문자에 나온 장소를 모두 모은다.
-   * <p>예: "옹정리 325-13, 상마리 169 화재" → (옹정리, 325), (상마리, 169)
+   *
+   * <p>message : 재난문자 본문 ("옹정리 325-13, 상마리 169 화재")
+   *
+   * <p>message -> [(리, 번지)]
+   * <p>예 : "옹정리 325-13, 상마리 169 화재" -> (옹정리, 325), (상마리, 169)
    */
   ```
 - **맥락 경계**(헌법 VII, 2026-11-18): 새 코드는 다른 `domain/*` 맥락의 리포지토리를 직접 주입하지 않고 그 맥락의 service 를 거치며, 맥락을 넘는 참조는 `@ManyToOne` 대신 ID 로 한다. 기존 위반(JPA 연관 18건·리포지토리 주입 12건)은 만질 때 정리한다.

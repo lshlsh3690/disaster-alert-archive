@@ -14,8 +14,8 @@ class RegionCodeUnitTest {
 
     @Test
     void 집계_단위별_코드_접두어_길이는_시군구_5_읍면동_8이다() {
-        assertEquals(5, RegionCodeUnit.SIGUNGU.prefixLength());
-        assertEquals(8, RegionCodeUnit.EMD.prefixLength());
+        assertEquals("41111", RegionCodeUnit.SIGUNGU.prefixOf("4111112900"));
+        assertEquals("41111129", RegionCodeUnit.EMD.prefixOf("4111112900"));
     }
 
     @Test
