@@ -3,11 +3,13 @@ package com.disaster.alert.alertapi.api;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.log4j.Log4j2;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.core.NestedExceptionUtils;
 import org.springframework.http.HttpEntity;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Component;
+import org.springframework.web.client.RestClientResponseException;
 import org.springframework.web.client.RestTemplate;
 
 import java.time.LocalDateTime;
@@ -40,7 +42,7 @@ public class DisasterOpenApiClient {
             log.info("Response from Disaster Open API fetched (length={}): {}", forObject != null ? forObject.length() : 0, "...");
             return forObject;
         } catch (Exception e) {
-            log.warn("DisasterOpenApiClient.fetchData() 실패 - url={}", url );
+            log.warn("DisasterOpenApiClient.fetchData() 실패: {}", describe(e));
             return null; // 장애 시 null 반환
         }
     }
@@ -57,7 +59,7 @@ public class DisasterOpenApiClient {
                     crtDt, pageNo, forObject != null ? forObject.length() : 0);
             return forObject;
         } catch (Exception e) {
-            log.warn("DisasterOpenApiClient.fetchData(crtDt={}, pageNo={}) 실패", crtDt, pageNo);
+            log.warn("DisasterOpenApiClient.fetchData(crtDt={}, pageNo={}) 실패: {}", crtDt, pageNo, describe(e));
             return null;
         }
     }
@@ -73,8 +75,23 @@ public class DisasterOpenApiClient {
             ResponseEntity<String> response = restTemplate.exchange(url, HttpMethod.GET, entity, String.class);
             return response.getBody();
         } catch (Exception e) {
-            log.warn("DisasterOpenApiClient.fetchData(page={}, size={}) 실패 - msg={}", pageNo, numOfRows, e.getMessage());
+            log.warn("DisasterOpenApiClient.fetchData(page={}, size={}) 실패: {}", pageNo, numOfRows, describe(e));
             return null;
         }
+    }
+
+    /**
+     * 호출 실패 원인을 키 없이 적는다. 요청 URL 에 서비스 키가 있어 예외 메시지와 stack trace 는 로그에 넘기지 않는다
+     * (메시지에는 URL 이나 요청을 되돌려준 응답 본문이 들어갈 수 있다).
+     *
+     * <p>e : 호출 중 난 예외
+     *
+     * <p>예 : HTTP 401 응답 -> "HTTP 401", 연결 거부 -> "HttpHostConnectException"
+     */
+    private static String describe(Exception e) {
+        if (e instanceof RestClientResponseException response) {
+            return "HTTP " + response.getStatusCode().value();
+        }
+        return NestedExceptionUtils.getMostSpecificCause(e).getClass().getSimpleName();
     }
 }
