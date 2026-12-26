@@ -43,7 +43,7 @@ public class ClusteringDailyScoreService {
     // 판정 쌍의 간격 상한(시간). 평가 셋을 뽑은 틀(168시간)과 같다
     private static final int WINDOW_HOURS = 168;
     // 하루 판정 쌍 상한. 후보 쌍은 알림 수의 제곱으로 늘어 큰 사건 날 비용이 튄다(2025-03-25 경북 산불 12,122쌍 ≈ $46,
-    // gpt-4o 쌍당 ≈ $0.0038). 상한이면 하루 최대 ≈ $1.1 이다
+    // 당시 gpt-4o 쌍당 ≈ $0.0038, 지금 gpt-5.6-luna 쌍당 ≈ $0.0003). 상한이면 하루 최대 ≈ $0.09 이다
     private static final int MAX_PAIRS_PER_DAY = 300;
     // 판정이 오래 걸리는 하루치라 멈춘 건지 알 수 있게 이 간격마다 진행을 남긴다
     private static final int PROGRESS_INTERVAL = 100;

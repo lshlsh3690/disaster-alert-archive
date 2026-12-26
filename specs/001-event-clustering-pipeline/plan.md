@@ -22,7 +22,7 @@
 
 - **임베딩 기반 로컬 클러스터링**을 기본 경로로 삼되(llama.cpp 의 Qwen3-Embedding-0.6B + pgvector 코사인 거리, 같은 시군구·7일 윈도우·바로 병합 거리 0.191), 실측 데이터에서 드러난 실패 모드마다 **결정적 규칙 기반 특수 경로를 우선 분기**시켜 임베딩 경로 앞에서 가로챈다: 인물 신원(IDENTITY) → 전국 통합 유형(GLOBAL_TYPE) → 지역 한정 유형(REGIONAL_TYPE) → (그 다음 광역 span 게이트) → 로컬 임베딩(EMBEDDING) → LLM 폴백(LLM_FALLBACK).
 - **광역/전국 브로드캐스트**는 별도 판정(시군구 span > 10, 시도 span 기준 8)으로 로컬 이벤트와 영구히 분리해(`is_broadcast` 플래그) 다지역 blob을 원천 차단한다.
-- **동물 탈출·출몰**은 `clusterNewAlert` 안의 동물 경로(`clusterAnimal`, 실종 인물 다음)가 종(species) 하드게이트 + 지역 인접 + LLM(`gpt-4o-mini`) 판정으로 판정 순간에 처리한다(2026-10-27 전에는 별도 서비스 `EventCrossRegionService`가 사후 병합).
+- **동물 탈출·출몰**은 `clusterNewAlert` 안의 동물 경로(`clusterAnimal`, 실종 인물 다음)가 종(species) 하드게이트 + 지역 인접 + LLM(`gpt-6-luna`, 2026-12-26 전에는 `gpt-4o-mini`) 판정으로 판정 순간에 처리한다(2026-10-27 전에는 별도 서비스 `EventCrossRegionService`가 사후 병합).
 - **비용이 드는 LLM 경로(동물 경로, local borderline fallback)는 on/off 플래그 없이 항상 동작한다**(2026-10-10 플래그 삭제). 호출 대상은 유형 화이트리스트·borderline 거리 구간·동물 키워드 게이트로 좁힌다.
 - **"진행 중" 상태는 저장하지 않고 조회 시점에 유형별 cooldown으로 파생 계산**해, 행안부가 주지 않는 "사건 종료" 신호를 대체한다.
 - **백필 도구**(`backfill` 프로파일 전용)가 임베딩 생성과 클러스터링을 분리해, 임계값 튜닝 시 OpenAI 재호출 없이 반복 재구성할 수 있게 한다.
@@ -31,7 +31,7 @@
 
 **언어/버전**: Java 17+ / Spring Boot 3.x (다른 백엔드 도메인과 동일 프로젝트, 별도 버전 아님)
 
-**주요 의존성**: Spring AI(OpenAI 호환 API 로 llama.cpp 의 Qwen3-Embedding-0.6B 임베딩 + OpenAI `gpt-4o-mini` 챗 모델), Spring Data JPA + QueryDSL, pgvector(PostgreSQL 확장), Spring `ApplicationEventPublisher`(도메인 이벤트 발행)
+**주요 의존성**: Spring AI(OpenAI 호환 API 로 llama.cpp 의 Qwen3-Embedding-0.6B 임베딩 + OpenAI 챗 모델 — 폴백·동물 판정은 `gpt-6-luna`), Spring Data JPA + QueryDSL, pgvector(PostgreSQL 확장), Spring `ApplicationEventPublisher`(도메인 이벤트 발행)
 
 **저장소**: PostgreSQL(pgvector) — `disaster_events`, `event_alert_mapping`, `disaster_alert.embedding_qwen3`(vector(1024)), `region_adjacency`
 
@@ -41,7 +41,7 @@
 
 **성능 목표**: 코드/설정에 명시된 목표치 없음. 백필 도구 주석에 "llama.cpp(CPU) 8건 묶음에 보통 13초, 느릴 때 25초"(일화적 관찰치, SLA 아님)라는 실측 경험치가 있을 뿐, SLA로 정의된 값은 아니다 (`EventClusteringBackfillTool.java:31`).
 
-**제약사항**: LLM 폴백·동물 경로는 호출당 비용이 발생한다(`gpt-4o-mini`, 2026-10-10 부터 항상 켜짐). 임베딩은 알림당 1회만 생성해 재사용(재클러스터링 비용 절감). 클러스터링 실패가 재난문자 수집·번역·FCM 발송 사이클을 막아서는 안 된다(각 진입점 try/catch 격리).
+**제약사항**: LLM 폴백·동물 경로는 호출당 비용이 발생한다(`gpt-6-luna`, 2026-10-10 부터 항상 켜짐). 임베딩은 알림당 1회만 생성해 재사용(재클러스터링 비용 절감). 클러스터링 실패가 재난문자 수집·번역·FCM 발송 사이클을 막아서는 안 된다(각 진입점 try/catch 격리).
 
 **규모/범위**: 이 문서 작성 시점 기준 정량 데이터 없음(운영 지표 미수집, spec.md SC 섹션 참고). 코드 주석에 남은 유일한 규모 근거는 튜닝 당시 실측 사례(산불 6,639건 등)로, 지속 집계되는 값이 아니다.
 
@@ -86,7 +86,7 @@ backend/src/main/java/com/disaster/alert/alertapi/
 ├── domain/event/
 │   ├── service/
 │   │   ├── EventClusteringService.java      # 메인 클러스터링 (로컬 임베딩 + 인물/전국유형/지역 한정/광역 분기)
-│   │   ├── EventLLMDecisionService.java     # LLM 판정 공용 호출부 (Spring AI ChatModel, gpt-4o-mini)
+│   │   ├── EventLLMDecisionService.java     # LLM 판정 공용 호출부 (Spring AI ChatModel, gpt-6-luna)
 │   │   ├── EventQueryService.java           # [스코프 밖] 조회 전용 — 클러스터링 산출물을 읽기만 함
 │   │   └── EventTranslationService.java     # [스코프 밖] 이벤트 제목/타임라인 번역
 │   ├── model/

@@ -3,6 +3,8 @@ package com.disaster.alert.alertapi.domain.event.service;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.ai.chat.model.ChatModel;
+import org.springframework.ai.chat.prompt.Prompt;
+import org.springframework.ai.openai.OpenAiChatOptions;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
@@ -16,13 +18,22 @@ import java.util.regex.Pattern;
  * 임베딩만으론 동명이인(0.897) {@literal >} 진짜 같은사람(0.834) 이라 분리 불가.
  * → LLM 이 이름·나이·키·몸무게·개체 특징을 비교해 "동일 인물/개체의 같은 사건"인지 판정한다.
  *
- * <p>공유 {@link ChatModel}(gpt-4o-mini, SSAFY GMS 프록시) 사용 — 애플리케이션 공용 빈.
+ * <p>공유 {@link ChatModel} 을 쓰되 모델은 호출마다 {@link #MODEL} 로 지정한다 — 기본 모델은 문자 분류도 같이 쓴다.
  * 후보 K개를 한 프롬프트에 넣어 <b>알림 1건당 LLM 1콜</b>(비용 최소).
  */
 @Service
 @RequiredArgsConstructor
 @Slf4j
 public class EventLLMDecisionService {
+
+    /**
+     * 폴백 판정 모델. 고른 근거는 {@code specs/judge-candidate-selection/candidate-selection.md} 6절이다.
+     * <p>예: 앱 기본 모델이 gpt-4o-mini 여도 이 서비스의 요청은 gpt-6-luna 로 나간다
+     */
+    public static final String MODEL = "gpt-6-luna";
+    // 비교 때와 같은 값. 새 모델은 max_tokens 대신 max_completion_tokens 를 받고, 추론을 끄지 않으면 출력 한도를 추론에 쓴다.
+    private static final OpenAiChatOptions OPTIONS = OpenAiChatOptions.builder()
+            .model(MODEL).temperature(0.0).reasoningEffort("none").maxCompletionTokens(100).build();
 
     private final ChatModel chatModel;
 
@@ -115,7 +126,7 @@ public class EventLLMDecisionService {
     private Integer callAndParse(String prompt, int size, String tag) {
         String answer;
         try {
-            answer = chatModel.call(prompt);
+            answer = chatModel.call(new Prompt(prompt, OPTIONS)).getResult().getOutput().getText();
         } catch (Exception e) {
             log.warn("{} LLM 판정 실패 — NONE 처리: {}", tag, e.getMessage());
             return null;

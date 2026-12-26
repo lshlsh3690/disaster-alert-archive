@@ -26,19 +26,21 @@ public class ClusteringJudge {
 
     /**
      * 프롬프트 본문이나 모델이 바뀌면 올리고, {@link JudgeModels} 에 새 버전의 모델을 더한다.
-     * <p>예: v2(gpt-4o-mini) → 모델을 gpt-4o 로 바꿔 v3
+     * <p>예: v3(gpt-4o) → 모델을 gpt-5.6-luna 로 바꿔 v4
      */
-    public static final String PROMPT_VERSION = "v3";
+    public static final String PROMPT_VERSION = "v4";
 
     /**
-     * 판사 모델. 클러스터링의 LLM 폴백 판정이 gpt-4o-mini 라서, 같은 모델이 낸 의견을 판사 판정으로 다시 세지 않도록 다른 모델을 쓴다.
-     * <p>예: 폴백이 gpt-4o-mini 로 붙인 두 문자 → 판사는 gpt-4o 로 다시 본다
+     * 판사 모델. 클러스터링의 LLM 폴백 판정이 gpt-6-luna 라서, 같은 모델이 낸 의견을 판사 판정으로 다시 세지 않도록 다른 모델을 쓴다.
+     * <p>예: 폴백이 gpt-6-luna 로 붙인 두 문자 → 판사는 gpt-5.6-luna 로 다시 본다
      */
-    public static final String MODEL = "gpt-4o";
+    public static final String MODEL = "gpt-5.6-luna";
     // 같은 쌍은 같은 답이 나와야 프롬프트 버전끼리 건수를 비교할 수 있어 온도 0.
     private static final double TEMPERATURE = 0.0;
     // 답은 SAME/DIFF/UNSURE 한 단어다. 이유를 덧붙이려 해도 잘리게 막아 비용을 줄인다(잘린 응답은 형식 실패로 센다).
     private static final int MAX_TOKENS = 5;
+    // 추론을 켜면 출력 한도 5토큰을 추론에 써 답이 비므로 끈다.
+    private static final String REASONING_EFFORT = "none";
 
     /**
      * 기준 문서(CLUSTERING_CRITERIA.md 1절)의 원칙·경계 사례·적용 순서를 옮긴 지시문. few-shot 은 두지 않는다.
@@ -113,7 +115,8 @@ public class ClusteringJudge {
      */
     public JudgeResult judge(JudgeInput input) {
         OpenAiChatOptions options = OpenAiChatOptions.builder()
-                .model(MODEL).temperature(TEMPERATURE).maxTokens(MAX_TOKENS).build();
+                .model(MODEL).temperature(TEMPERATURE)
+                .reasoningEffort(REASONING_EFFORT).maxCompletionTokens(MAX_TOKENS).build();
 
         // 1) 토큰 수(usage)는 content() 로는 못 얻어 chatResponse() 로 받는다
         ChatResponse response = chatClient.prompt().options(options).user(buildPrompt(input)).call().chatResponse();

@@ -15,11 +15,12 @@ public final class JudgeModels {
     private static final Map<String, String> MODEL_BY_VERSION = Map.of(
             "v1", "gpt-4o",
             "v2", "gpt-4o-mini",
-            "v3", "gpt-4o");
+            "v3", "gpt-4o",
+            "v4", "gpt-5.6-luna");
 
     /**
      * 판사 버전의 모델 이름을 찾는다. 모르는 버전이면 비어 있다.
-     * <p>예: "v2" → gpt-4o-mini, "v3" → gpt-4o, "v9" → 없음
+     * <p>예: "v2" → gpt-4o-mini, "v4" → gpt-5.6-luna, "v9" → 없음
      */
     public static Optional<String> modelOf(String version) {
         return Optional.ofNullable(MODEL_BY_VERSION.get(version));
