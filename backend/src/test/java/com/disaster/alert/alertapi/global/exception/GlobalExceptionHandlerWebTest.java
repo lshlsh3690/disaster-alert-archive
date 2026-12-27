@@ -4,6 +4,8 @@ import ch.qos.logback.classic.Level;
 import ch.qos.logback.classic.Logger;
 import ch.qos.logback.classic.spi.ILoggingEvent;
 import ch.qos.logback.core.read.ListAppender;
+import com.disaster.alert.alertapi.domain.common.exception.CustomException;
+import com.disaster.alert.alertapi.domain.common.exception.ErrorCode;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -42,6 +44,11 @@ class GlobalExceptionHandlerWebTest {
         void brokenPipe() throws IOException {
             throw new AsyncRequestNotUsableException("ServletOutputStream failed to flush",
                     new IOException("Broken pipe"));
+        }
+
+        @GetMapping("/server-error")
+        void serverError() {
+            throw new CustomException(ErrorCode.RANDOM_CODE_GENERATION_FAILED);
         }
 
         @GetMapping("/boom")
@@ -101,6 +108,14 @@ class GlobalExceptionHandlerWebTest {
         assertThat(logs.list).extracting(ILoggingEvent::getLevel).containsExactly(Level.WARN);
         // 스택트레이스를 남기면 예외 클래스 이름이 든 줄이 생겨 점검 도구가 다시 에러로 센다
         assertThat(logs.list.get(0).getThrowableProxy()).isNull();
+    }
+
+    @Test
+    void 코드가_5xx인_CustomException도_error를_남긴다() throws Exception {
+        MockHttpServletResponse response = call("/server-error");
+
+        assertThat(response.getStatus()).isEqualTo(500);
+        assertThat(errorCount()).isEqualTo(1);
     }
 
     @Test

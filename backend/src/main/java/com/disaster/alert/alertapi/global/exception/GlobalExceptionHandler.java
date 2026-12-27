@@ -8,6 +8,9 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.security.access.AccessDeniedException;
+import org.springframework.web.HttpRequestMethodNotSupportedException;
+import org.springframework.web.context.request.async.AsyncRequestNotUsableException;
+import org.springframework.web.servlet.resource.NoResourceFoundException;
 import org.springframework.web.bind.MissingServletRequestParameterException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
@@ -102,6 +105,42 @@ public class GlobalExceptionHandler {
         log.debug("필수 파라미터 누락 {} 파라미터={}", request.getRequestURI(), e.getParameterName());
         return ResponseEntity.status(ec.getHttpStatus())
                 .body(ApiErrorResponse.of(ec, request.getRequestURI(), "필수 파라미터가 없습니다: " + e.getParameterName()));
+    }
+
+    /**
+     * 없는 주소 요청은 404 로 답한다. 클라이언트 입력 문제라 debug 로만 남긴다.
+     *
+     * <p>GET /api/v1/alerts -> 404 C404
+     */
+    @ExceptionHandler(NoResourceFoundException.class)
+    public ResponseEntity<ApiErrorResponse> handleNoResource(NoResourceFoundException e, HttpServletRequest request) {
+        ErrorCode ec = ErrorCode.ENDPOINT_NOT_FOUND;
+        log.debug("없는 주소 {} {}", request.getMethod(), request.getRequestURI());
+        return ResponseEntity.status(ec.getHttpStatus()).body(ApiErrorResponse.of(ec, request.getRequestURI()));
+    }
+
+    /**
+     * 지원하지 않는 메서드는 405 로 답하고 Allow 헤더로 되는 메서드를 알려 준다.
+     *
+     * <p>GET /api/v1/auth/login -> 405 C405, Allow: POST
+     */
+    @ExceptionHandler(HttpRequestMethodNotSupportedException.class)
+    public ResponseEntity<ApiErrorResponse> handleMethodNotSupported(HttpRequestMethodNotSupportedException e,
+                                                                     HttpServletRequest request) {
+        ErrorCode ec = ErrorCode.METHOD_NOT_ALLOWED;
+        log.debug("지원하지 않는 메서드 {} {}", request.getMethod(), request.getRequestURI());
+        return ResponseEntity.status(ec.getHttpStatus())
+                .headers(e.getHeaders())
+                .body(ApiErrorResponse.of(ec, request.getRequestURI()));
+    }
+
+    /**
+     * 응답을 보내는 중 상대가 연결을 끊었다. 보낼 곳이 없어 본문을 쓰지 않고 warn 한 줄만 남긴다.
+     */
+    @ExceptionHandler(AsyncRequestNotUsableException.class)
+    public void handleClientDisconnected(HttpServletRequest request) {
+        // 예외를 함께 넘기지 않는다 : 스택트레이스의 예외 이름을 점검 도구가 에러로 센다
+        log.warn("상대가 연결을 끊음 {} {}", request.getMethod(), request.getRequestURI());
     }
 
     // 알 수 없는 모든 예외 — 미처리 예외는 항상 버그이므로 스택트레이스와 함께 error 로 남긴다.

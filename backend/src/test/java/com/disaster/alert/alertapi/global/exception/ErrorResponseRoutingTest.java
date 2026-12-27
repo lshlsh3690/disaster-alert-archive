@@ -2,7 +2,10 @@ package com.disaster.alert.alertapi.global.exception;
 
 import com.disaster.alert.alertapi.domain.auth.controller.AuthController;
 import com.disaster.alert.alertapi.domain.auth.service.AuthService;
+import com.disaster.alert.alertapi.domain.member.model.Member;
+import com.disaster.alert.alertapi.domain.member.model.MemberRole;
 import com.disaster.alert.alertapi.domain.member.service.CustomUserDetailsService;
+import com.disaster.alert.alertapi.domain.member.service.MemberDetails;
 import com.disaster.alert.alertapi.domain.useralert.controller.UserDisasterAlertController;
 import com.disaster.alert.alertapi.domain.useralert.service.UserDisasterAlertService;
 import com.disaster.alert.alertapi.domain.openapi.service.OpenApiTokenService;
@@ -20,7 +23,10 @@ import org.springframework.test.web.servlet.MockMvc;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.isNull;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -65,6 +71,18 @@ class ErrorResponseRoutingTest {
 
         // GET /api/v1/user-alerts (쿠키 없음) -> 200
         mockMvc.perform(get("/api/v1/user-alerts")).andExpect(status().isOk());
+        verify(userDisasterAlertService).list(any(), isNull());
+    }
+
+    @Test
+    void 로그인하면_내_제보를_회원_id로_조회한다() throws Exception {
+        Member member = Member.builder().id(7L).email("a@b.c").password("x").role(MemberRole.USER).build();
+        when(userDisasterAlertService.list(any(), eq(7L))).thenReturn(Page.empty());
+
+        // GET /api/v1/user-alerts?mine=true (7번 회원) -> 작성자 7 로 조회
+        mockMvc.perform(get("/api/v1/user-alerts").param("mine", "true").with(user(new MemberDetails(member))))
+                .andExpect(status().isOk());
+        verify(userDisasterAlertService).list(any(), eq(7L));
     }
 
     @Test
