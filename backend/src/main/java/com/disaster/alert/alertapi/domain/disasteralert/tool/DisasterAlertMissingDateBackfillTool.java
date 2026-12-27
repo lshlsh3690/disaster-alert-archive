@@ -95,7 +95,7 @@ public class DisasterAlertMissingDateBackfillTool implements ApplicationRunner {
                 break;
             }
 
-            List<Long> savedIds = disasterAlertService.saveData(raw);
+            List<Long> savedIds = disasterAlertService.saveData(raw).savedIds();
             totalSaved += savedIds.size();
             totalSeen += bodySize;
             log.info("page {} 처리: 응답 {}건 중 신규 저장 {}건 (누적 조회 {}/{}, 누적 저장 {})",
