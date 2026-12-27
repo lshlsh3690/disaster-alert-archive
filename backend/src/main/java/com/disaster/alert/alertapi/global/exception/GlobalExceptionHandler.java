@@ -8,6 +8,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.security.access.AccessDeniedException;
+import org.springframework.web.HttpMediaTypeNotSupportedException;
 import org.springframework.web.HttpRequestMethodNotSupportedException;
 import org.springframework.web.context.request.async.AsyncRequestNotUsableException;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
@@ -28,7 +29,9 @@ public class GlobalExceptionHandler {
         if (ec.getHttpStatus() >= 500) {
             log.error("서버 오류 [{}] {} {}", ec.getCode(), request.getRequestURI(), e.getDetail(), e);
         }
-        ApiErrorResponse body = ApiErrorResponse.of(ec, request.getRequestURI(), e.getDetail());
+        // 5xx 의 상세는 하위 예외 문구라 위 로그에만 남기고 응답에는 싣지 않는다
+        String detail = ec.getHttpStatus() >= 500 ? null : e.getDetail();
+        ApiErrorResponse body = ApiErrorResponse.of(ec, request.getRequestURI(), detail);
         return ResponseEntity.status(ec.getHttpStatus()).body(body);
     }
 
@@ -135,6 +138,21 @@ public class GlobalExceptionHandler {
     }
 
     /**
+     * 지원하지 않는 Content-Type 은 415 로 답하고 Accept 헤더로 되는 형식을 알려 준다.
+     *
+     * <p>POST /api/v1/auth/login (text/plain) -> 415 C415, Accept: application/json
+     */
+    @ExceptionHandler(HttpMediaTypeNotSupportedException.class)
+    public ResponseEntity<ApiErrorResponse> handleMediaTypeNotSupported(HttpMediaTypeNotSupportedException e,
+                                                                        HttpServletRequest request) {
+        ErrorCode ec = ErrorCode.UNSUPPORTED_MEDIA_TYPE;
+        log.debug("지원하지 않는 Content-Type {} {}", request.getMethod(), request.getRequestURI());
+        return ResponseEntity.status(ec.getHttpStatus())
+                .headers(e.getHeaders())
+                .body(ApiErrorResponse.of(ec, request.getRequestURI()));
+    }
+
+    /**
      * 응답을 보내는 중 상대가 연결을 끊었다. 보낼 곳이 없어 본문을 쓰지 않고 warn 한 줄만 남긴다.
      */
     @ExceptionHandler(AsyncRequestNotUsableException.class)
@@ -148,7 +166,8 @@ public class GlobalExceptionHandler {
     public ResponseEntity<ApiErrorResponse> handleException(Exception e, HttpServletRequest request) {
         ErrorCode ec = ErrorCode.INTERNAL_SERVER_ERROR;
         log.error("처리되지 않은 예외 {}", request.getRequestURI(), e);
-        ApiErrorResponse body = ApiErrorResponse.of(ec, request.getRequestURI(), e.getMessage());
+        // 예외 문구에는 SQL, 내부 주소 같은 것이 들어 있을 수 있어 응답에는 고정 문구만 싣는다
+        ApiErrorResponse body = ApiErrorResponse.of(ec, request.getRequestURI());
         return ResponseEntity.status(ec.getHttpStatus()).body(body);
     }
 }
