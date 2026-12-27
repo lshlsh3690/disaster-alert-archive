@@ -12,6 +12,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpMethod;
+import org.springframework.http.MediaType;
 import org.springframework.mock.web.MockHttpServletResponse;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
@@ -22,9 +23,11 @@ import org.springframework.web.context.request.async.AsyncRequestNotUsableExcept
 import org.springframework.web.servlet.resource.NoResourceFoundException;
 
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 
 @DisplayName("GlobalExceptionHandler 응답 상태와 로그 레벨")
 class GlobalExceptionHandlerWebTest {
@@ -48,12 +51,16 @@ class GlobalExceptionHandlerWebTest {
 
         @GetMapping("/server-error")
         void serverError() {
-            throw new CustomException(ErrorCode.RANDOM_CODE_GENERATION_FAILED);
+            throw new CustomException(ErrorCode.RANDOM_CODE_GENERATION_FAILED, "jdbc:secret-detail");
+        }
+
+        @PostMapping(value = "/json-only", consumes = MediaType.APPLICATION_JSON_VALUE)
+        void jsonOnly() {
         }
 
         @GetMapping("/boom")
         void boom() {
-            throw new IllegalStateException("boom");
+            throw new IllegalStateException("jdbc:secret-detail");
         }
     }
 
@@ -108,6 +115,38 @@ class GlobalExceptionHandlerWebTest {
         assertThat(logs.list).extracting(ILoggingEvent::getLevel).containsExactly(Level.WARN);
         // 스택트레이스를 남기면 예외 클래스 이름이 든 줄이 생겨 점검 도구가 다시 에러로 센다
         assertThat(logs.list.get(0).getThrowableProxy()).isNull();
+    }
+
+    @Test
+    void 지원하지_않는_ContentType은_415이고_error를_남기지_않는다() throws Exception {
+        MockHttpServletResponse response = mockMvc.perform(post("/json-only").contentType(MediaType.TEXT_PLAIN))
+                .andReturn().getResponse();
+
+        assertThat(response.getStatus()).isEqualTo(415);
+        assertThat(response.getHeader("Accept")).isEqualTo("application/json");
+        assertThat(errorCount()).isZero();
+    }
+
+    @Test
+    void 처리되지_않은_예외의_내용은_응답에_없고_로그에만_남는다() throws Exception {
+        MockHttpServletResponse response = call("/boom");
+
+        // 응답 : 고정 문구만
+        assertThat(response.getContentAsString(StandardCharsets.UTF_8))
+                .contains("\"message\":\"서버 내부 오류입니다.\"")
+                .doesNotContain("secret-detail");
+        // 로그 : 예외 내용이 그대로 남는다
+        assertThat(logs.list.get(0).getThrowableProxy().getMessage()).isEqualTo("jdbc:secret-detail");
+    }
+
+    @Test
+    void 코드가_5xx인_CustomException의_상세는_응답에_없고_로그에만_남는다() throws Exception {
+        MockHttpServletResponse response = call("/server-error");
+
+        assertThat(response.getContentAsString(StandardCharsets.UTF_8))
+                .contains("\"message\":\"랜덤 코드 생성에 실패했습니다.\"")
+                .doesNotContain("secret-detail");
+        assertThat(logs.list.get(0).getFormattedMessage()).contains("jdbc:secret-detail");
     }
 
     @Test

@@ -17,6 +17,7 @@ import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.data.domain.Page;
 import org.springframework.data.jpa.mapping.JpaMetamodelMappingContext;
+import org.springframework.http.MediaType;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
@@ -28,6 +29,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 // 운영에서 500 이 난 요청을 실제 보안 설정과 MVC 라우팅으로 보낸다. DB 는 쓰지 않는다.
@@ -62,6 +64,13 @@ class ErrorResponseRoutingTest {
     void POST_전용_주소를_GET하면_405다() throws Exception {
         // GET /api/v1/auth/login -> 405
         mockMvc.perform(get("/api/v1/auth/login")).andExpect(status().isMethodNotAllowed());
+    }
+
+    @Test
+    void 로그인_주소에_JSON이_아닌_본문을_보내면_415다() throws Exception {
+        // POST /api/v1/auth/login (text/plain) -> 415
+        mockMvc.perform(post("/api/v1/auth/login").contentType(MediaType.TEXT_PLAIN).content("a"))
+                .andExpect(status().isUnsupportedMediaType());
     }
 
     @Test
