@@ -148,14 +148,14 @@ GROUP BY a.event_id ORDER BY dist LIMIT 3;
 | `cluster-eval-2026-11.json` | **유일한 쌍 평가 셋**(272쌍, 같은 사건 144 / 다른 사건 81 / 모르겠음 47 — 2026-11-17 재확인 뒤). 사본 `disaster_alert_eval_v5` 에서 잰다. 구성·판정 기준·라벨 변경 기록은 `.rubric.md` |
 | `bcubed-2026-05.labels.json` | B-cubed 정답(2026-05 한 달 사건 알림 전부를 사건별로 나눔). `--eval.bcubed` 로 넘긴다 |
 | `bcubed-2025-08.labeling.html` | 2025-08 B-cubed 라벨링 화면(291건). 2026-11-13 기준 불안정으로 중단 |
-| `alert-kind-*.json` | 사건/비사건 분류기 평가용 사람 라벨(개발 150·검증 100·테스트 100·R 100, 재판정 54건 `alert-kind-recheck-labels.json` 이 우선). 결과는 research.md 8절 |
+| `alert_kind_label` 테이블(`V157`) | 사건/비사건 분류기 평가용 사람 라벨(`dev` 150·`val` 100·`test` 100·`r` 100, 재판정 `recheck` 54건이 우선). 2026-12-27 JSON 파일에서 옮겼다. 결과는 research.md 8절 |
 
 쌍 셋 JSON 은 배열이고, 항목마다 `q`(문항 번호), `label`(SAME·DIFF·UNSURE), `relation`, `gap`, `a`·`b`(각각 `id`, `at`, `type`, `region`, `message`)가 있다. 평가 계산에는 `a.id`·`b.id`·`label` 만 쓰고 나머지는 사람이 판정을 대조하려고 둔 필드다. 데이터셋 이름은 파일명에서 확장자를 뗀 것이다.
 
 ## 이 도구가 하지 않는 것
 - **왜 놓쳤는지(검색 단계인지 판정 단계인지) 계산하지 않는다.** 어느 단계가 막혔는지는 필요할 때 별도로 조사한다.
 - **클러스터링을 다시 하지 않는다.** DB 에 저장된 이벤트 배정을 읽을 뿐이다. 클러스터링 코드를 바꿨다면 먼저 재클러스터링(백필)으로 새 스냅샷을 만든 뒤 그 DB 를 평가해야 바뀐 결과가 나온다. 평가와 재클러스터링은 일부러 분리했다.
-- **분류기는 재지 않는다.** 사건/비사건 분류는 `AlertKindEvalTool`(프로필 `alert-kind-eval`)이 라벨 셋의 알림을 실제 `AlertKindClassifier` 로 분류해(저장 안 함) 사람 라벨과 대조해 결과 파일과 로그로 남긴다. 특보·안내는 비사건으로 합쳐 센다. `--alert-kind-eval.labels=<라벨 json>` `--alert-kind-eval.override=alert-kind-recheck-labels.json`. 검증 셋 1회 약 $0.02. 모델 바꿔 재기, 결과 파일 비교, 저장된 분류와 견주기는 [`backend/evaluation/alert-kind/`](../../backend/evaluation/alert-kind/README.md).
+- **분류기는 재지 않는다.** 사건/비사건 분류는 `AlertKindEvalTool`(프로필 `alert-kind-eval`)이 라벨 셋의 알림을 실제 `AlertKindClassifier` 로 분류해(저장 안 함) 사람 라벨과 대조해 결과 파일과 로그로 남긴다. 특보·안내는 비사건으로 합쳐 센다. `--alert-kind-eval.datasets=val,test,r` `--alert-kind-eval.override=recheck`. 검증 셋 1회 약 $0.02. 모델 바꿔 재기, 결과 파일 비교, 저장된 분류와 견주기는 [`backend/evaluation/alert-kind/`](../../backend/evaluation/alert-kind/README.md).
 
 ## 구현 후 검증 시나리오 ([plan.md](plan.md), 아직 구현 전)
 

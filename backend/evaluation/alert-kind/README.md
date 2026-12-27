@@ -4,17 +4,15 @@
 
 ## 준비
 
-- 원문은 연결한 DB 에서 읽는다. 평가할 알림이 든 로컬 평가 사본이 필요하다. 사본에 없는 id 는 빼고 결과의 `notInDb` 에 남긴다. 운영 DB 에는 연결하지 않는다(앱이 기동하면서 Flyway 가 돈다).
+- 라벨(`alert_kind_label` 테이블, `V157` 이 시딩)과 원문은 연결한 DB 에서 읽는다. 평가할 알림이 든 로컬 평가 사본이 필요하다. 사본에 없는 id 는 빼고 결과의 `notInDb` 에 남긴다. 운영 DB 에는 연결하지 않는다(앱이 기동하면서 Flyway 가 돈다).
 - [공통 준비](../README.md#공통-준비)를 마친 `backend/` 에서 실행한다.
 
 ## 측정
 
 ```bash
-LABELS=evaluation/datasets/alert-kind-val-labels.json,evaluation/datasets/alert-kind-test-labels.json,evaluation/datasets/alert-kind-r-labels.json
-
 ./gradlew bootRun --args="--spring.profiles.active=alert-kind-eval --spring.datasource.url=$EVAL_DB \
-  --alert-kind-eval.labels=$LABELS \
-  --alert-kind-eval.override=evaluation/datasets/alert-kind-recheck-labels.json \
+  --alert-kind-eval.datasets=val,test,r \
+  --alert-kind-eval.override=recheck \
   --alert-kind-eval.out=evaluation/alert-kind/results/luna.json"
 ```
 
@@ -36,12 +34,24 @@ LABELS=evaluation/datasets/alert-kind-val-labels.json,evaluation/datasets/alert-
 
 LLM 을 부르지 않는다. 프롬프트 해시나 평가 셋 해시가 다르면 비교하지 않고 멈춘다. 프롬프트를 고친 효과는 두 결과 파일의 건수를 직접 읽는다.
 
+## 라벨 셋
+
+| 이름 | 내용 |
+|---|---|
+| `dev` | 개발 150 |
+| `val` | 검증 100 |
+| `test` | 테스트 100 |
+| `r` | 100 |
+| `recheck` | 분류기와 어긋난 것 재판정 54. `override` 로 주면 다른 셋의 같은 알림 라벨을 덮는다 |
+
+라벨은 `사건|특보|안내|비사건|UNSURE` 이고 특보·안내는 비사건으로 합치며 UNSURE 는 뺀다. 라벨을 더하거나 고칠 때는 새 마이그레이션을 쓴다.
+
 ## 저장된 분류와 견주기
 
-운영에 저장된 `alert_kind` 를 라벨처럼 넣는다. 정답이 아니라, 모델이나 프롬프트를 바꾸면 어떤 문자의 분류가 달라지는지 보는 기준이다. 사람 라벨과 섞지 않고 따로 잰다. 표본은 저장소 루트에서 만든다.
+운영에 저장된 `alert_kind` 를 라벨처럼 쓴다. 정답이 아니라, 모델이나 프롬프트를 바꾸면 어떤 문자의 분류가 달라지는지 보는 기준이다. 사람 라벨과 섞지 않고 따로 잰다. 평가 사본 DB 에 `stored` 셋을 만든다(쓰기이므로 사본에서만). 사본에 `V157` 이 적용돼 있어야 한다(앱을 그 사본에 한 번 띄우면 적용된다). 저장소 루트에서 실행한다.
 
 ```bash
-docker exec -i disaster-postgres sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -qAt -v ON_ERROR_STOP=1' < backend/evaluation/alert-kind/export_sample.sql > backend/evaluation/alert-kind/stored.json
+psql "<평가 사본 접속 문자열>" -v ON_ERROR_STOP=1 -f backend/evaluation/alert-kind/load_stored_labels.sql
 ```
 
-그다음 `--alert-kind-eval.labels=evaluation/alert-kind/stored.json` 으로 측정한다.
+그다음 `--alert-kind-eval.datasets=stored` 로 측정한다.

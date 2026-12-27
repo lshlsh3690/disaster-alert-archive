@@ -15,6 +15,7 @@ import org.springframework.ai.openai.OpenAiChatOptions;
 import org.springframework.boot.SpringApplication;
 import org.springframework.context.ConfigurableApplicationContext;
 import org.springframework.context.annotation.Profile;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Component;
 
 import java.io.IOException;
@@ -36,15 +37,15 @@ import java.util.stream.Collectors;
  *
  * <p><b>옵션</b>
  * <ul>
- *   <li>{@code --alert-kind-eval.labels=a.json,b.json}: 측정할 때 필수. {@code [{"id":..,"label":"사건|특보|안내|비사건|UNSURE"}]} 형식</li>
- *   <li>{@code --alert-kind-eval.override=recheck.json}: 선택. 같은 형식의 재판정 라벨, 앞 파일보다 우선</li>
+ *   <li>{@code --alert-kind-eval.datasets=val,test,r}: 측정할 때 필수. alert_kind_label 의 라벨 셋 이름</li>
+ *   <li>{@code --alert-kind-eval.override=recheck}: 선택. 재판정 라벨 셋, 앞의 셋보다 우선</li>
  *   <li>{@code --alert-kind-eval.out=result.json}: 선택. 결과 파일. 없으면 evaluation/alert-kind/results/ 에 모델·시각 이름으로. 이미 있는 경로는 거절</li>
  *   <li>{@code --alert-kind-eval.compare=a.json,b.json}: 결과 파일 둘을 비교만 한다. LLM 을 부르지 않는다</li>
  *   <li>{@code --alert-kind.model}, {@code --alert-kind.reasoning-effort}: 잴 모델({@link AlertKindClassifier})</li>
  * </ul>
- * 알림 원문은 연결된 DB(평가 사본)에서 읽는다. 끝나면 앱을 종료한다.
+ * 라벨과 알림 원문은 연결된 DB(평가 사본)에서 읽는다. 끝나면 앱을 종료한다.
  * <pre>
- * ./gradlew bootRun --args='--spring.profiles.active=alert-kind-eval --alert-kind-eval.labels=evaluation/datasets/alert-kind-val-labels.json --alert-kind-eval.override=evaluation/datasets/alert-kind-recheck-labels.json'
+ * ./gradlew bootRun --args='--spring.profiles.active=alert-kind-eval --alert-kind-eval.datasets=val --alert-kind-eval.override=recheck'
  * </pre>
  */
 @Component
@@ -58,6 +59,7 @@ public class AlertKindEvalTool implements ApplicationRunner {
 
     private final DisasterAlertRepository disasterAlertRepository;
     private final AlertKindClassifier alertKindClassifier;
+    private final JdbcTemplate jdbcTemplate;
     private final ConfigurableApplicationContext context;
 
     @Override
@@ -75,13 +77,13 @@ public class AlertKindEvalTool implements ApplicationRunner {
     }
 
     private void measure(ApplicationArguments args) {
-        List<String> labelFiles = ToolOptions.optionList(args, "alert-kind-eval.labels");
-        if (labelFiles.isEmpty()) {
-            throw new IllegalArgumentException("--alert-kind-eval.labels 옵션이 필요합니다");
+        List<String> datasets = ToolOptions.optionList(args, "alert-kind-eval.datasets");
+        if (datasets.isEmpty()) {
+            throw new IllegalArgumentException("--alert-kind-eval.datasets 옵션이 필요합니다");
         }
-        // 1) 라벨 읽기 — 재판정 파일은 평가 대상 id 의 라벨만 덮어쓰고, 모르겠음은 빠진다
-        Map<Long, AlertKind> human = AlertKindLabelFiles.read(
-                labelFiles, ToolOptions.optionList(args, "alert-kind-eval.override"));
+        // 1) 라벨 읽기 — 재판정 셋은 평가 대상 id 의 라벨만 덮어쓰고, 모르겠음은 빠진다
+        Map<Long, AlertKind> human = AlertKindLabels.read(
+                jdbcTemplate, datasets, ToolOptions.optionList(args, "alert-kind-eval.override"));
         Path out = outPath(args);
         requireNewFile(out);   // 유료 호출을 다 하고 나서 못 쓰거나 앞 결과를 덮어쓰는 일이 없게 먼저 본다
 
@@ -94,8 +96,8 @@ public class AlertKindEvalTool implements ApplicationRunner {
 
         // 3) 결과는 파일로, 요약은 로그로
         write(out, report);
-        log.info("사건/비사건 분류 평가 결과 -> {}\n라벨 파일: {}\n{}{}", out.toAbsolutePath(),
-                String.join(", ", labelFiles), report.summary(), mistakes(report, alerts));
+        log.info("사건/비사건 분류 평가 결과 -> {}\n라벨 셋: {}\n{}{}", out.toAbsolutePath(),
+                String.join(", ", datasets), report.summary(), mistakes(report, alerts));
     }
 
     /**
