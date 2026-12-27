@@ -24,7 +24,7 @@
 **언어/버전**: Java 17 (Spring Boot 3.4.4), TypeScript (Next.js App Router)
 
 **주요 의존성**:
-- 백엔드: Spring Web(`RestClient`), Spring Data JPA, Spring AI(`ChatModel`, 기본 gpt-4o-mini), JDK XML 파서. 새 라이브러리는 없다.
+- 백엔드: Spring Web(`RestClient`), Spring Data JPA, Spring AI(`ChatModel`, 핵심어 추출은 gpt-6-luna), JDK XML 파서. 새 라이브러리는 없다.
 - 프론트엔드: React Query, zod, react-i18next.
 
 **저장소**: PostgreSQL. 새 표 2개(`event_news_search`, `event_news_article`), Flyway `V153`.

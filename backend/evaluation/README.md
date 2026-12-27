@@ -214,17 +214,17 @@ echo "CREATE INDEX idx_disaster_alert_embedding_hnsw ON disaster_alert USING hns
 
 ## 사건/비사건 분류기 평가
 
-사람 라벨과 실제 분류기를 대조해 결과를 로그로 남긴다. DB 에는 저장하지 않는다.
+사람 라벨과 실제 분류기를 대조해 결과를 파일과 로그로 남긴다. DB 에는 저장하지 않는다. 모델 바꿔 재기, 결과 파일 비교, 저장된 분류와 견주기는 [alert-kind/README.md](alert-kind/README.md).
 
 ```bash
 ./gradlew bootRun --args="--spring.profiles.active=alert-kind-eval \
   --spring.datasource.url=$EVAL_DB \
-  --alert-kind-eval.labels=evaluation/datasets/alert-kind-test-labels.json,evaluation/datasets/alert-kind-r-labels.json \
-  --alert-kind-eval.override=evaluation/datasets/alert-kind-recheck-labels.json"
+  --alert-kind-eval.datasets=test,r \
+  --alert-kind-eval.override=recheck"
 ```
 
-- `--alert-kind-eval.labels`: 필수. 쉼표로 여러 파일을 줄 수 있다.
-- `--alert-kind-eval.override`: 재판정 라벨. 앞 파일보다 우선한다.
+- `--alert-kind-eval.datasets`: 필수. `alert_kind_label` 의 셋 이름. 쉼표로 여러 개를 줄 수 있다.
+- `--alert-kind-eval.override`: 재판정 셋(`recheck`). 앞의 셋보다 우선한다.
 
 ## 사건/비사건 분류 백필
 

@@ -217,6 +217,9 @@ news:
   refresh-hours: 6            # 다시 검색하는 주기
   grace-days: 3               # 마지막 알림 뒤 며칠까지 발행된 기사를 사건 기사로 보나(FR-004). 화재는 1일
   max-articles: 5             # 사건당 표시·저장 기사 수(FR-001)
+  # 기타 유형 핵심어 추출(OpenAI)의 요청 시간 제한. 기사 조회 요청이 기다리는 시간이고, 넘기면 추출 실패다(재시도 없음).
+  keyword-connect-timeout: 5s
+  keyword-read-timeout: 10s   # 실측 응답은 1초 안팎(specs/010-news-event-link/research.md R1)
   feed-urls:                  # 연합뉴스 공개 RSS. 피드마다 최신 120건만 준다
     - https://www.yna.co.kr/rss/local.xml
     - https://www.yna.co.kr/rss/society.xml

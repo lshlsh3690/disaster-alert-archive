@@ -10,7 +10,6 @@ import org.springframework.ai.chat.model.ChatResponse;
 import org.springframework.ai.chat.prompt.Prompt;
 import org.springframework.ai.openai.OpenAiChatOptions;
 import org.springframework.ai.openai.api.ResponseFormat;
-import org.springframework.stereotype.Service;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -22,13 +21,14 @@ import java.util.Optional;
  * <p>낙석·축제·에어쇼처럼 미리 단어 표를 만들 수 없는 사건이 대부분이라 사전 대신 LLM 을 쓴다.
  * 사건당 평생 한 번 부르고(결과는 검색 기록에 저장), 결과는 {@link NewsKeywordSanitizer} 가 한 번 더 거른다 —
  * 프롬프트가 이름·지역명을 빼라고 해도 모델이 지키지 않을 수 있어서다(FR-011).
+ *
+ * <p>빈은 {@code NewsKeywordClientConfig} 가 요청 시간 제한이 있는 전용 {@link ChatModel} 을 넣어 만든다.
  */
-@Service
 @RequiredArgsConstructor
 @Slf4j
 public class NewsKeywordExtractor {
 
-    private static final String MODEL = "gpt-4o-mini";
+    private static final String MODEL = "gpt-6-luna";
     // 같은 사건은 같은 핵심어가 나와야 실측(kw.js)과 운영 결과를 비교할 수 있어 온도 0
     private static final double TEMPERATURE = 0.0;
     // 답은 단어 두 개짜리 JSON 이다 — 설명을 덧붙이려 해도 잘리게 막는다(잘리면 JSON 이 깨져 실패로 센다)
@@ -69,7 +69,9 @@ public class NewsKeywordExtractor {
             OpenAiChatOptions options = OpenAiChatOptions.builder()
                     .model(MODEL)
                     .temperature(TEMPERATURE)
-                    .maxTokens(MAX_TOKENS)
+                    // 새 모델은 max_tokens 대신 max_completion_tokens 를 받고, 추론을 끄지 않으면 출력 한도를 추론에 쓴다
+                    .reasoningEffort("none")
+                    .maxCompletionTokens(MAX_TOKENS)
                     .responseFormat(ResponseFormat.builder().type(ResponseFormat.Type.JSON_OBJECT).build())
                     .build();
             ChatResponse response = chatModel.call(new Prompt(buildPrompt(bodies), options));
