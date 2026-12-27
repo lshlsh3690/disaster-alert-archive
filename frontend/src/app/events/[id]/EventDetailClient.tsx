@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useMemo } from "react";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useEvent } from "@/lib/queries/useEvents";
@@ -12,14 +13,18 @@ import type { TFunction } from "i18next";
 import { disasterTypeChipStyle } from "@/ui/disasterTypeColor";
 import { formatEventPeriod } from "@/utils/eventDate";
 import { REPETITIVE_TYPES } from "@/constants/eventTypes";
+import { unionRegionNames } from "@/lib/recipientRegions";
 import type { EventAlertItem } from "@/types/events";
 import PermalinkCopy from "@/components/PermalinkCopy";
 import EventNewsSection from "@/components/EventNewsSection";
 
+// 시도 경계 데이터가 커서 상세 진입 시 초기 JS 에서 분리한다.
+const RecipientRegionMap = dynamic(() => import("@/components/map/RecipientRegionMap"), { ssr: false });
+
 // 관련 기사 칸을 본문 오른쪽에 두는 배치(2026-11-29 사용자 결정). 본문 카드 720 + 사이 32 + 기사 칸 340 +
 // 좌우 여백 24×2 = 1140px 이 필요하고, 윈도 기본 스크롤바(17px)가 뷰포트 폭에서 빠져도 들어가도록 1157px 부터
-// 옆에 둔다. 그보다 좁으면 기사 칸은 타임라인 아래에 그대로 쌓인다.
-// 기사 칸은 1·2행(제목 카드·타임라인)에 걸쳐 따라오고, 화면보다 길면 칸 안에서 스크롤된다.
+// 옆에 둔다. 그보다 좁으면 기사 칸은 수신 지역 지도 아래에 그대로 쌓인다.
+// 기사 칸은 1·2행(제목 카드, 타임라인과 수신 지역 지도)에 걸쳐 따라오고, 화면보다 길면 칸 안에서 스크롤된다.
 const NEWS_SIDE_LAYOUT =
   "min-[1157px]:grid min-[1157px]:max-w-[1140px] min-[1157px]:grid-cols-[minmax(0,1fr)_340px] min-[1157px]:grid-rows-[auto_1fr] min-[1157px]:items-start min-[1157px]:gap-x-8 min-[1157px]:gap-y-5 min-[1157px]:space-y-0";
 const NEWS_SIDE_COLUMN =
@@ -92,6 +97,9 @@ export default function EventDetailClient({ eventId }: { eventId?: number } = {}
     return Array.from(map.entries()).map(([date, items]) => ({ date, items }));
   }, [data, isRepetitive]);
 
+  // 지도는 한국어 지역명으로 경계를 찾으므로 translatedRegionNames 를 쓰지 않는다
+  const recipientNames = useMemo(() => unionRegionNames(data?.timeline ?? []), [data]);
+
   const toggleDate = (date: string) => {
     setCollapsedDates((prev) => {
       const next = new Set(prev);
@@ -154,7 +162,8 @@ export default function EventDetailClient({ eventId }: { eventId?: number } = {}
         )}
       </div>
 
-      {/* 타임라인 */}
+      {/* 타임라인과 수신 지역 지도. 한 칸에 묶어 기사 칸이 길어도 둘 사이가 벌어지지 않게 한다 */}
+      <div className="min-w-0 space-y-5">
       <section className="space-y-3 rounded-[var(--radius-panel-card)] border border-[var(--line)] bg-[var(--surface)] p-4 shadow-[0_10px_30px_rgba(28,39,60,0.04)]">
         <div className="flex items-center justify-between">
           <h2 className="font-semibold text-[var(--ink)]">{t("events.timelineTitle")}</h2>
@@ -214,6 +223,8 @@ export default function EventDetailClient({ eventId }: { eventId?: number } = {}
           })}
         </div>
       </section>
+      {recipientNames.length > 0 && <RecipientRegionMap names={recipientNames} note={t("events.recipientNote")} />}
+      </div>
       {showNews && <EventNewsSection sn={sn} className={NEWS_SIDE_COLUMN} />}
       </div>
     </main>

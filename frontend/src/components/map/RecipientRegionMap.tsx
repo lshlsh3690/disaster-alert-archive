@@ -1,6 +1,6 @@
 "use client";
 
-// 재난문자 상세의 수신 지역 카드. 지도는 대시보드 지도(KoreaMap25D)를 수신 지역 표시 모드로 쓴다.
+// 재난문자 상세와 사건 상세의 수신 지역 카드. 지도는 대시보드 지도(KoreaMap25D)를 수신 지역 표시 모드로 쓴다.
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import KoreaMap25D from "./KoreaMap25D";
@@ -16,10 +16,13 @@ const RING_BELOW = 30;
 
 interface Props {
   names: string[];
-  originalRegion: string;
+  /** 문자 원문의 수신 지역. 여러 문자를 합친 사건에는 없다 */
+  originalRegion?: string;
+  /** 제목 아래 안내 문구. 없으면 재난문자용 문구를 쓴다 */
+  note?: string;
 }
 
-export default function RecipientRegionMap({ names, originalRegion }: Props) {
+export default function RecipientRegionMap({ names, originalRegion = "", note }: Props) {
   const { t } = useTranslation();
   const sigunguQuery = useSigunguRegions(true);
   const sigungu = sigunguQuery.data;
@@ -45,7 +48,7 @@ export default function RecipientRegionMap({ names, originalRegion }: Props) {
     <section className="space-y-3 rounded-[var(--radius-panel-card)] border border-[var(--line)] bg-[var(--surface)] p-5 shadow-[0_10px_30px_rgba(28,39,60,0.04)]">
       <div>
         <h2 className="text-lg font-semibold text-[var(--ink)]">{t("alertDetail.recipientTitle")}</h2>
-        <p className="text-[13px] text-[var(--text-muted)]">{t("alertDetail.recipientNote")}</p>
+        <p className="text-[13px] text-[var(--text-muted)]">{note ?? t("alertDetail.recipientNote")}</p>
       </div>
 
       {(sigunguQuery.isError || emdQuery.isError) && (

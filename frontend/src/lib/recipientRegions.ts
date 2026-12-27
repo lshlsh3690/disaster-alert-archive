@@ -93,6 +93,14 @@ export function unmappedParts(originalRegion: string, names: string[]): string[]
     .filter((p) => p !== "" && ![p, ...(RENAMED[p] ?? [])].some((n) => mapped.has(lastWord(n))));
 }
 
+/**
+ * 여러 문자의 수신 지역을 처음 나온 순서대로 중복 없이 모은다.
+ * <p>예 : [{ regionNames: ["함안군"] }, { regionNames: ["의령군", "함안군"] }] -> ["함안군", "의령군"]
+ */
+export function unionRegionNames(items: { regionNames: string[] }[]): string[] {
+  return [...new Set(items.flatMap((item) => item.regionNames))];
+}
+
 /** 수신 지역을 그릴 경계, 읍면동이 속한 시군구 경계, 그리지 못한 지역 이름으로 나눈다. */
 export function resolveRecipientRegions(input: {
   names: string[];

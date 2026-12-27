@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { KOREA_SIDO } from "@/components/map/koreaSido.data";
 import type { MapRegion } from "@/lib/queries/useMapRegions";
-import { emdSidoCodes, resolveRecipientRegions, unmappedParts } from "./recipientRegions";
+import { emdSidoCodes, resolveRecipientRegions, unionRegionNames, unmappedParts } from "./recipientRegions";
 
 // 실제로 배포되는 경계 파일로 검증한다
 const load = (file: string): MapRegion[] =>
@@ -114,7 +114,27 @@ describe("parentShapes", () => {
   });
 });
 
+describe("unionRegionNames", () => {
+  it("여러 문자의 수신 지역을 처음 나온 순서대로 한 번씩만 모은다", () => {
+    const names = unionRegionNames([
+      { regionNames: ["경상남도 함안군", "경상남도 창원시"] },
+      { regionNames: [] },
+      { regionNames: ["경상남도 의령군", "경상남도 함안군"] },
+    ]);
+    expect(names).toEqual(["경상남도 함안군", "경상남도 창원시", "경상남도 의령군"]);
+  });
+
+  it("수신 지역이 있는 문자가 없으면 빈 배열이다", () => {
+    expect(unionRegionNames([])).toEqual([]);
+    expect(unionRegionNames([{ regionNames: [] }])).toEqual([]);
+  });
+});
+
 describe("unmappedParts", () => {
+  it("원문이 없으면 빠진 지역도 없다", () => {
+    expect(unmappedParts("", ["경상남도 함안군"])).toEqual([]);
+  });
+
   it("통합 전 시도명만 다른 원문은 빠진 것으로 보지 않는다", () => {
     expect(unmappedParts("전라남도 무안군", ["전남광주통합특별시 무안군"])).toEqual([]);
   });
