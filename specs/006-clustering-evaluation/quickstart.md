@@ -155,7 +155,7 @@ GROUP BY a.event_id ORDER BY dist LIMIT 3;
 ## 이 도구가 하지 않는 것
 - **왜 놓쳤는지(검색 단계인지 판정 단계인지) 계산하지 않는다.** 어느 단계가 막혔는지는 필요할 때 별도로 조사한다.
 - **클러스터링을 다시 하지 않는다.** DB 에 저장된 이벤트 배정을 읽을 뿐이다. 클러스터링 코드를 바꿨다면 먼저 재클러스터링(백필)으로 새 스냅샷을 만든 뒤 그 DB 를 평가해야 바뀐 결과가 나온다. 평가와 재클러스터링은 일부러 분리했다.
-- **분류기는 재지 않는다.** 사건/비사건 분류는 `AlertKindEvalTool`(프로필 `alert-kind-eval`)이 라벨 셋의 알림을 실제 `AlertKindClassifier` 로 분류해(저장 안 함) 사람 라벨과 대조하고 로그로 남긴다. 특보·안내는 비사건으로 합쳐 센다. `--alert-kind-eval.labels=<라벨 json>` `--alert-kind-eval.override=alert-kind-recheck-labels.json`. 검증 셋 1회 약 $0.02. 운영에 저장된 분류와 다른 모델의 답을 견주는 것은 [`backend/evaluation/alert-kind/`](../../backend/evaluation/alert-kind/README.md).
+- **분류기는 재지 않는다.** 사건/비사건 분류는 `AlertKindEvalTool`(프로필 `alert-kind-eval`)이 라벨 셋의 알림을 실제 `AlertKindClassifier` 로 분류해(저장 안 함) 사람 라벨과 대조해 결과 파일과 로그로 남긴다. 특보·안내는 비사건으로 합쳐 센다. `--alert-kind-eval.labels=<라벨 json>` `--alert-kind-eval.override=alert-kind-recheck-labels.json`. 검증 셋 1회 약 $0.02. 모델 바꿔 재기, 결과 파일 비교, 저장된 분류와 견주기는 [`backend/evaluation/alert-kind/`](../../backend/evaluation/alert-kind/README.md).
 
 ## 구현 후 검증 시나리오 ([plan.md](plan.md), 아직 구현 전)
 

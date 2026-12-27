@@ -1,22 +1,14 @@
--- compare.py 가 읽는 원문. 읽기만 한다.
--- 1) 저장 분류 표본(sampled=true) : 2026년 발송분을 (유형, 저장 분류) 칸마다 md5(id) 순서로 최대 12건.
---    id 상한은 다시 뽑아도 같은 표본이 나오게 하려는 것이다.
--- 2) 본문이 없는 라벨 파일(val, r)의 문자
+-- 저장된 분류를 AlertKindEvalTool 의 라벨 파일 형식으로 뽑는다. 읽기만 한다. 본문은 담지 않는다.
+-- 2026년 발송분을 (유형, 저장 분류) 칸마다 md5(id) 순서로 최대 12건. id 상한은 다시 뽑아도 같은 표본이 나오게 하려는 것이다.
 BEGIN READ ONLY;
-WITH sample AS (
-    SELECT disaster_alert_id AS id
-    FROM (SELECT disaster_alert_id,
-                 row_number() OVER (PARTITION BY disaster_type, alert_kind
-                                    ORDER BY md5(disaster_alert_id::text)) AS rn
-          FROM disaster_alert
-          WHERE alert_kind IS NOT NULL AND message IS NOT NULL
-            AND created_at >= '2026-01-01' AND disaster_alert_id <= 175574) t
-    WHERE rn <= 12
-)
-SELECT json_agg(json_build_object('id', disaster_alert_id, 'type', disaster_type, 'message', message, 'stored', alert_kind,
-                                  'sampled', disaster_alert_id IN (SELECT id FROM sample))
-                ORDER BY disaster_type, alert_kind, disaster_alert_id)
-FROM disaster_alert
-WHERE disaster_alert_id IN (SELECT id FROM sample)
-   OR disaster_alert_id = ANY ('{760,799,976,1302,1959,2259,2276,2853,2982,3149,3288,3587,3598,3697,3776,3899,3973,4265,4785,4808,6490,7376,7385,7826,8057,8276,8795,9062,9137,9618,9707,10201,10511,11643,11875,12517,14843,14845,15581,16250,16703,17029,17129,17673,17859,18586,19547,19626,20169,20705,20782,21019,21606,21953,22948,23888,24137,24154,24294,24310,24565,24585,24663,24896,25046,25393,25572,25585,26040,26112,26117,26379,26587,26592,26715,26960,27074,27473,27584,27633,27962,28088,28527,28564,29329,29547,29879,30487,30580,30626,30680,30868,31280,31300,31874,32029,32298,32522,32743,32875,33205,33521,33856,33985,34202,34437,34508,34781,34870,34878,36213,36223,36228,36234,36444,36829,36936,37038,37725,37816,37975,38218,38576,39243,39622,39702,39869,40333,40578,41124,41277,41623,42791,42943,42977,43457,43857,43963,44227,44468,44481,44505,44552,44591,45065,45126,45130,45525,45745,45931,45938,46763,46764,47340,47533,48435,48465,48562,48821,48851,48889,49622,49692,49699,50021,50050,50324,50445,50474,50679,50951,51035,51043,51367,51478,51702,54015,64533,65565,66036,74129,78522,78625,78837,79017,80170,80289,80327,83565,84051,84100,85501,92502,107012,107066,107174,115182,121482,128003,129015}'::bigint[]);
+SELECT json_agg(json_build_object('id', disaster_alert_id,
+                                  'label', CASE alert_kind WHEN 'INCIDENT' THEN '사건' ELSE '비사건' END)
+                ORDER BY disaster_alert_id)
+FROM (SELECT disaster_alert_id, alert_kind,
+             row_number() OVER (PARTITION BY disaster_type, alert_kind
+                                ORDER BY md5(disaster_alert_id::text)) AS rn
+      FROM disaster_alert
+      WHERE alert_kind IS NOT NULL AND message IS NOT NULL
+        AND created_at >= '2026-01-01' AND disaster_alert_id <= 175574) t
+WHERE rn <= 12;
 COMMIT;

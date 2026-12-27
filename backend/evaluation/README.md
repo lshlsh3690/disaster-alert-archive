@@ -214,7 +214,7 @@ echo "CREATE INDEX idx_disaster_alert_embedding_hnsw ON disaster_alert USING hns
 
 ## 사건/비사건 분류기 평가
 
-사람 라벨과 실제 분류기를 대조해 결과를 로그로 남긴다. DB 에는 저장하지 않는다.
+사람 라벨과 실제 분류기를 대조해 결과를 파일과 로그로 남긴다. DB 에는 저장하지 않는다. 모델 바꿔 재기, 결과 파일 비교, 저장된 분류와 견주기는 [alert-kind/README.md](alert-kind/README.md).
 
 ```bash
 ./gradlew bootRun --args="--spring.profiles.active=alert-kind-eval \
