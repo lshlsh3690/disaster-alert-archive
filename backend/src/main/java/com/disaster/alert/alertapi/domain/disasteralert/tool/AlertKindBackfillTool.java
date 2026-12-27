@@ -29,7 +29,7 @@ import java.util.concurrent.atomic.AtomicInteger;
  * 미분류만 대상으로 삼으므로 중간에 멈춰도 같은 명령으로 다시 실행하면 이어서 진행한다(이미 분류한 알림은 다시 과금하지 않는다).
  * 분류 실패(OpenAI 오류·속도 제한 등)는 미분류로 남으므로, 다시 실행하면 그 알림만 재시도된다.
  *
- * <p><b>실행 예</b> (알림 1건당 gpt-4o-mini 1회 호출, 실측 약 $0.0003/건)
+ * <p><b>실행 예</b> (알림 1건당 {@code AlertKindClassifier.MODEL} 1회 호출, 약 $0.0002/건 추정)
  * <pre>
  * cd backend && set -a && source ../.env && set +a
  * grep -E '^DB_HOST|^POSTGRES_DB' ../.env   # 연결될 DB 확인 — 운영 값이 든 .env 로는 실행하지 않는다(개발 .env 는 DB_HOST=localhost)

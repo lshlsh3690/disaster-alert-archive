@@ -1,9 +1,17 @@
 package com.disaster.alert.alertapi.domain.disasteralert.service;
 
+import com.disaster.alert.alertapi.domain.disasteralert.model.AlertKind;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
+import org.springframework.ai.chat.messages.AssistantMessage;
 import org.springframework.ai.chat.model.ChatModel;
+import org.springframework.ai.chat.model.ChatResponse;
+import org.springframework.ai.chat.model.Generation;
 import org.springframework.ai.chat.prompt.Prompt;
+import org.springframework.ai.openai.OpenAiChatOptions;
+
+import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
@@ -24,5 +32,25 @@ class AlertKindClassifierTest {
 
         assertThat(new AlertKindClassifier(chatModel).classify("산불", "OO읍 산24 산불 발생")).isEmpty();
         verify(chatModel).call(any(Prompt.class));
+    }
+
+    @Test
+    @DisplayName("분류 요청은 gpt-6-luna 를 추론 없이 부른다")
+    void requestsLunaWithoutReasoning() {
+        ChatModel chatModel = mock(ChatModel.class);
+        when(chatModel.call(any(Prompt.class)))
+                .thenReturn(new ChatResponse(List.of(new Generation(new AssistantMessage("INCIDENT")))));
+        ArgumentCaptor<Prompt> prompt = ArgumentCaptor.forClass(Prompt.class);
+
+        // "INCIDENT" 응답 -> AlertKind.INCIDENT
+        assertThat(new AlertKindClassifier(chatModel).classify("산불", "OO읍 산24 산불 발생")).contains(AlertKind.INCIDENT);
+
+        verify(chatModel).call(prompt.capture());
+        OpenAiChatOptions options = (OpenAiChatOptions) prompt.getValue().getOptions();
+        assertThat(options.getModel()).isEqualTo("gpt-6-luna");
+        assertThat(options.getTemperature()).isZero();
+        assertThat(options.getReasoningEffort()).isEqualTo("none");
+        assertThat(options.getMaxCompletionTokens()).isEqualTo(100);
+        assertThat(options.getMaxTokens()).isNull(); // 새 모델은 max_tokens 를 거절한다
     }
 }

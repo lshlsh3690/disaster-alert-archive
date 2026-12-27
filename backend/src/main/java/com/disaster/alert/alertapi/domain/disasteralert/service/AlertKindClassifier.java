@@ -10,6 +10,7 @@ import org.springframework.ai.chat.messages.SystemMessage;
 import org.springframework.ai.chat.messages.UserMessage;
 import org.springframework.ai.chat.model.ChatModel;
 import org.springframework.ai.chat.prompt.Prompt;
+import org.springframework.ai.openai.OpenAiChatOptions;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.stereotype.Service;
 
@@ -22,7 +23,7 @@ import java.util.Optional;
 /**
  * 재난문자를 LLM 으로 사건/비사건 분류한다. 수집 루프가 새 알림마다 동기로 부르며,
  * 실패는 예외 대신 empty(=미분류)로 돌려줘 수집·클러스터링을 막지 않는다.
- * 공유 ChatModel(온도는 설정 기본값 0)을 그대로 쓰고, 프롬프트·예시는 alert-kind/ 리소스에서 기동 시 1회 읽는다.
+ * 공유 ChatModel 을 쓰되 모델은 호출마다 {@link #MODEL} 로 지정하고, 프롬프트·예시는 alert-kind/ 리소스에서 기동 시 1회 읽는다.
  * <p>예: "양평사거리 화재 발생, 진화 중" → INCIDENT, "산불 발생 위험이 높으니 주의" → ADVISORY
  */
 @Slf4j
@@ -30,8 +31,17 @@ import java.util.Optional;
 public class AlertKindClassifier {
 
     /**
+     * 분류 모델. 앱 기본 모델과 따로 지정한다.
+     * <p>예 : 앱 기본 모델이 gpt-4o-mini -> 이 서비스의 요청은 gpt-6-luna
+     */
+    public static final String MODEL = "gpt-6-luna";
+    // 새 모델은 max_tokens 대신 max_completion_tokens 를 받고, 추론을 끄지 않으면 출력 한도를 추론에 쓴다.
+    private static final OpenAiChatOptions OPTIONS = OpenAiChatOptions.builder()
+            .model(MODEL).temperature(0.0).reasoningEffort("none").maxCompletionTokens(100).build();
+
+    /**
      * 직접 만들지 않고 spring-ai-starter-model-openai 가 application.yml 의 spring.ai.openai 로 만든 빈을 주입받는다.
-     * <p>예: api-key=${OPENAI_API_KEY}, base-url=https://api.openai.com, chat.options.model=gpt-4o-mini, chat.options.temperature=0.0
+     * <p>예: api-key=${OPENAI_API_KEY}, base-url=https://api.openai.com. 모델과 온도는 {@code OPTIONS} 가 덮어쓴다.
      * (spring.ai.openai.embedding 아래 값은 임베딩용이라 이 모델과 무관하다)
      */
     private final ChatModel chatModel;
@@ -72,11 +82,11 @@ public class AlertKindClassifier {
             // 앞의 예시(few-shot)와 같은 형식이라 모델이 예시처럼 INCIDENT/ADVISORY 한 단어로 답한다.
             messages.add(new UserMessage(userText(disasterType, message)));
             // 아래 한 줄은 네 단계다.
-            //  ① new Prompt(messages)  : 시스템 프롬프트 + 예시 + 이번 질문을 하나의 요청으로 묶는다
-            //  ② chatModel.call(...)   : OpenAI(gpt-4o-mini)에 동기로 요청하고 응답이 올 때까지 기다린다(수집 루프가 이 시간만큼 멈춘다)
+            //  ① new Prompt(..)        : 시스템 프롬프트 + 예시 + 이번 질문에 모델 옵션을 붙여 하나의 요청으로 묶는다
+            //  ② chatModel.call(...)   : OpenAI(gpt-6-luna)에 동기로 요청하고 응답이 올 때까지 기다린다(수집 루프가 이 시간만큼 멈춘다)
             //  ③ getResult().getOutput(): 응답 후보 중 첫 번째의 모델 답변 메시지를 꺼낸다
             //  ④ getText()             : 메시지에서 글자만 꺼낸다. 예: "INCIDENT"
-            String answer = chatModel.call(new Prompt(messages)).getResult().getOutput().getText();
+            String answer = chatModel.call(new Prompt(messages, OPTIONS)).getResult().getOutput().getText();
             // 3) 정확히 읽히지 않는 답은 추측하지 않는다(null → empty)
             return Optional.ofNullable(AlertKind.fromModelAnswer(answer));      // "INCIDENT" 같은 한 단어만 인정한다
         } catch (Exception e) {

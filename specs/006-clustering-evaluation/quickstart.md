@@ -14,7 +14,7 @@
 
 1. **평가 사본**: 운영 스냅샷을 로컬 docker Postgres 에 복사한다(현재 기준선 사본 `disaster_alert_eval_v5`, 알림 62,554건).
 2. **분류 확인**: 사본의 `alert_kind` 가 채워져 있어야 한다. **평가는 반드시 분류가 채워진 사본에서 돌린다** — 비어 있으면 비사건도 클러스터링돼 산불 예방 안내가 산불 이벤트를 끝없이 이어 붙인다(research.md 3절 곁가지). 비었으면 `AlertKindBackfillTool`(프로필 `alert-kind-backfill`)로 채운다. 도구에 범위 지정 기능이 없어(`--alert-kind.limit`, `--alert-kind.threads` 뿐), 일부만 분류할 때는 대상 범위를 고르고 나머지를 `INCIDENT` 로 채우는 일을 도구를 돌리기 전에 SQL 로 한다.
-3. **재클러스터링**: 클러스터링 코드나 설정을 바꿨다면 사본을 다시 묶는다. 재클러스터링은 `embedding_qwen3` 가 있는 알림만 처리하므로, 비어 있는 사본은 llama.cpp 를 띄우고 `--backfill.embed-only=true` 로 먼저 채운다(아래 "틀린 쌍을 들여다보는 법"의 후보 SQL 도 이 컬럼이 없는 알림을 뺀다). 알림의 이벤트 배정(`disaster_alert` 의 `event_` 컬럼 5개)을 `NULL` 로 지우고, `disaster_events` 를 참조하는 `disaster_event_translation`·`event_region_impact`·`region_risk_index` 를 `TRUNCATE` 한 뒤, `disaster_events` 를 `DELETE` 한다. `disaster_alert.event_id` 가 `disaster_events` 를 참조해 `disaster_events` 는 `TRUNCATE` 할 수 없다(`TRUNCATE … CASCADE` 는 `disaster_alert` 까지 비우므로 절대 쓰지 않는다). 위험도 기능은 2026-11-05 에 삭제됐지만 그 두 테이블과 외래 키는 남아 있어 지금도 비워야 한다. 그다음 `EventClusteringBackfillTool --backfill.recluster=true` 를 돌린다. 명령은 `EventClusteringBackfillTool` javadoc 의 권장 절차와 [`backend/evaluation/README.md`](../../backend/evaluation/README.md). 로그를 파일로 남긴다(틀린 쌍을 들여다볼 때 쓴다). LLM 폴백은 켠 상태가 기준이고, borderline 사고성 건은 LLM 을 부르므로 비용이 든다(분류 1건·폴백 1회 각 약 $0.0003, `gpt-4o-mini`).
+3. **재클러스터링**: 클러스터링 코드나 설정을 바꿨다면 사본을 다시 묶는다. 재클러스터링은 `embedding_qwen3` 가 있는 알림만 처리하므로, 비어 있는 사본은 llama.cpp 를 띄우고 `--backfill.embed-only=true` 로 먼저 채운다(아래 "틀린 쌍을 들여다보는 법"의 후보 SQL 도 이 컬럼이 없는 알림을 뺀다). 알림의 이벤트 배정(`disaster_alert` 의 `event_` 컬럼 5개)을 `NULL` 로 지우고, `disaster_events` 를 참조하는 `disaster_event_translation`·`event_region_impact`·`region_risk_index` 를 `TRUNCATE` 한 뒤, `disaster_events` 를 `DELETE` 한다. `disaster_alert.event_id` 가 `disaster_events` 를 참조해 `disaster_events` 는 `TRUNCATE` 할 수 없다(`TRUNCATE … CASCADE` 는 `disaster_alert` 까지 비우므로 절대 쓰지 않는다). 위험도 기능은 2026-11-05 에 삭제됐지만 그 두 테이블과 외래 키는 남아 있어 지금도 비워야 한다. 그다음 `EventClusteringBackfillTool --backfill.recluster=true` 를 돌린다. 명령은 `EventClusteringBackfillTool` javadoc 의 권장 절차와 [`backend/evaluation/README.md`](../../backend/evaluation/README.md). 로그를 파일로 남긴다(틀린 쌍을 들여다볼 때 쓴다). LLM 폴백은 켠 상태가 기준이고, borderline 사고성 건은 LLM 을 부르므로 비용이 든다(분류 1건·폴백 1회 각 약 $0.0002 이하, `gpt-6-luna`).
 4. **평가**: 아래 "실행"으로 리포트를 만든다.
 5. **비교**: 튜닝 전 리포트와 diff 한다(아래 "튜닝 전후 비교").
 
@@ -155,7 +155,7 @@ GROUP BY a.event_id ORDER BY dist LIMIT 3;
 ## 이 도구가 하지 않는 것
 - **왜 놓쳤는지(검색 단계인지 판정 단계인지) 계산하지 않는다.** 어느 단계가 막혔는지는 필요할 때 별도로 조사한다.
 - **클러스터링을 다시 하지 않는다.** DB 에 저장된 이벤트 배정을 읽을 뿐이다. 클러스터링 코드를 바꿨다면 먼저 재클러스터링(백필)으로 새 스냅샷을 만든 뒤 그 DB 를 평가해야 바뀐 결과가 나온다. 평가와 재클러스터링은 일부러 분리했다.
-- **분류기는 재지 않는다.** 사건/비사건 분류는 `AlertKindEvalTool`(프로필 `alert-kind-eval`)이 라벨 셋의 알림을 실제 `AlertKindClassifier` 로 분류해(저장 안 함) 사람 라벨과 대조하고 로그로 남긴다. 특보·안내는 비사건으로 합쳐 센다. `--alert-kind-eval.labels=<라벨 json>` `--alert-kind-eval.override=alert-kind-recheck-labels.json`. 검증 셋 1회 약 $0.03.
+- **분류기는 재지 않는다.** 사건/비사건 분류는 `AlertKindEvalTool`(프로필 `alert-kind-eval`)이 라벨 셋의 알림을 실제 `AlertKindClassifier` 로 분류해(저장 안 함) 사람 라벨과 대조하고 로그로 남긴다. 특보·안내는 비사건으로 합쳐 센다. `--alert-kind-eval.labels=<라벨 json>` `--alert-kind-eval.override=alert-kind-recheck-labels.json`. 검증 셋 1회 약 $0.02. 운영에 저장된 분류와 다른 모델의 답을 견주는 것은 [`backend/evaluation/alert-kind/`](../../backend/evaluation/alert-kind/README.md).
 
 ## 구현 후 검증 시나리오 ([plan.md](plan.md), 아직 구현 전)
 
