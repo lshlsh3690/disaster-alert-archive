@@ -49,7 +49,8 @@ public class UserDisasterAlertController {
     public ResponseEntity<Page<UserAlertDtos.Response>> list(
             @PageableDefault(sort = "createdAt", direction = Sort.Direction.DESC) Pageable pageable,
             @RequestParam(required = false) Boolean mine,
-            @AuthenticationPrincipal(expression = "id") Long memberId
+            // 비로그인의 principal 은 문자열 "anonymousUser" 라 id 가 없다 -> null
+            @AuthenticationPrincipal(expression = "#this == 'anonymousUser' ? null : id") Long memberId
     ) {
         if (Boolean.TRUE.equals(mine) && memberId == null) {
             // 비로그인 상태에서 mine=true 요청 방지
